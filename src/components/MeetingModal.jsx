@@ -3,6 +3,16 @@ import { X, Calendar, Clock, FileText, Star, Loader } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+const formatTo12Hr = (time24) => {
+    if (!time24) return null;
+    let [hours, minutes] = time24.split(':');
+    hours = parseInt(hours);
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    return `${hours}:${minutes} ${ampm}`;
+};
+
 const MeetingModal = ({ leadId, onClose, onSuccess }) => {
     const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
@@ -23,7 +33,10 @@ const MeetingModal = ({ leadId, onClose, onSuccess }) => {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
                 },
-                body: JSON.stringify(formData)
+                body: JSON.stringify({
+                    ...formData,
+                    meetingTime: formatTo12Hr(formData.meetingTime)
+                })
             });
             if (res.ok) {
                 onSuccess();
