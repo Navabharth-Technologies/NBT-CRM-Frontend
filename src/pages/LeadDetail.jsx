@@ -6,13 +6,7 @@ import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-<<<<<<< HEAD
-import BackButton from '../components/BackButton';
-
-const LeadDetail = () => {
-=======
 const LeadDetail = ({ user }) => {
->>>>>>> 9c840ca (Implement role-based data isolation UI perfection pass and fix date-time validation)
     const { id } = useParams();
     const navigate = useNavigate();
     const [lead, setLead] = useState(null);
@@ -67,23 +61,6 @@ const LeadDetail = ({ user }) => {
     ];
 
     return (
-<<<<<<< HEAD
-        <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto' }} className="fade-in">
-            <BackButton to="/leads" label="Back to list" />
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '30px', marginTop: '30px' }}>
-                <div>
-                    <div className="glass-card" style={{ marginBottom: '30px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '30px' }}>
-                            <div>
-                                <h1 style={{ fontSize: '2.2rem' }}>{lead.FullName} <span style={{ fontSize: '1.2rem', color: '#94a3b8', fontWeight: '400', marginLeft: '10px' }}>#{lead.LeadID}</span></h1>
-                                <p style={{ color: '#6366f1', fontWeight: '600', marginTop: '5px' }}>{lead.ServiceInterested}</p>
-                            </div>
-                            <span style={{ padding: '6px 16px', background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1', borderRadius: '20px', fontSize: '0.9rem', fontWeight: '700' }}>
-                                {lead.Status}
-                            </span>
-                        </div>
-=======
         <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Lead Details" />
 
@@ -91,7 +68,6 @@ const LeadDetail = ({ user }) => {
                 <button onClick={() => navigate('/leads')} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', marginBottom: '30px', fontWeight: '600' }}>
                     <ChevronLeft size={20} /> Back to list
                 </button>
->>>>>>> 9c840ca (Implement role-based data isolation UI perfection pass and fix date-time validation)
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '30px' }}>
                     <div>

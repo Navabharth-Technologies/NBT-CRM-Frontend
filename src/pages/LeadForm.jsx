@@ -1,15 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-<<<<<<< HEAD
-import { Save, Loader, AlertCircle } from 'lucide-react';
-=======
 import { Save, Loader, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
->>>>>>> 9c840ca (Implement role-based data isolation UI perfection pass and fix date-time validation)
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
-import BackButton from '../components/BackButton';
 
 const LeadForm = ({ user }) => {
     const navigate = useNavigate();
@@ -18,11 +12,10 @@ const LeadForm = ({ user }) => {
         phone: '',
         email: '',
         company: '',
-        service: 'Web Development',
+        services: [{ type: '', custom: '' }],
         address: '',
-        callDate: '',
+        callDate: new Date().toISOString().split('T')[0],
         callNote: '',
-        otherService: '',
         status: 'Interested',
         followupDate: '',
         followupTime: '',
@@ -39,17 +32,37 @@ const LeadForm = ({ user }) => {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
+    const handleServiceChange = (index, field, value) => {
+        const newServices = [...formData.services];
+        newServices[index][field] = value;
+        setFormData(prev => ({ ...prev, services: newServices }));
+    };
+
+    const addService = () => {
+        setFormData(prev => ({ ...prev, services: [...prev.services, { type: '', custom: '' }] }));
+    };
+
+    const removeService = (index) => {
+        const newServices = formData.services.filter((_, i) => i !== index);
+        setFormData(prev => ({ ...prev, services: newServices }));
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSubmitError('');
         setSubmitting(true);
         try {
+            const serviceSummary = formData.services
+                .map(s => s.type === 'Other' ? s.custom : s.type)
+                .filter(Boolean)
+                .join(', ');
+
             const payload = {
                 fullName: formData.fullName,
                 phone: formData.phone,
                 email: formData.email,
                 companyName: formData.company,
-                serviceInterested: formData.service === 'Other' ? formData.otherService : formData.service,
+                serviceInterested: serviceSummary,
                 address: formData.address,
                 callDate: formData.callDate || null,
                 callNote: formData.callNote,
@@ -82,19 +95,8 @@ const LeadForm = ({ user }) => {
     };
 
     return (
-<<<<<<< HEAD
-        <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto' }}>
-            <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <BackButton to="/dashboard" />
-                    <h1 style={{ margin: 0 }}>Create New Lead</h1>
-                </div>
-                <button onClick={() => navigate('/dashboard')} style={{ padding: '10px 20px', background: 'none', border: '1px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: '8px', cursor: 'pointer' }}>Cancel</button>
-            </header>
-=======
         <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Create New Lead" />
->>>>>>> 9c840ca (Implement role-based data isolation UI perfection pass and fix date-time validation)
 
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', flex: 1, overflowY: 'auto' }}>
                 <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between' }}>
@@ -136,32 +138,6 @@ const LeadForm = ({ user }) => {
                         <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} />
                     </div>
 
-<<<<<<< HEAD
-                {/* Conditional Fields: Service Interested (Visible only if Interested) */}
-                {formData.status === 'Interested' && (
-                    <div style={{ gridColumn: 'span 2' }} className="fade-in">
-                        <label style={labelStyle}>Service Interested</label>
-                        <select name="service" className="input-field" value={formData.service} onChange={handleChange}>
-                            <option>Web Development</option>
-                            <option>App Development</option>
-                            <option>IVR</option>
-                            <option>Digital Marketing</option>
-                            <option value="Other">Other</option>
-                        </select>
-
-                        {formData.service === 'Other' && (
-                            <input
-                                name="otherService"
-                                className="input-field fade-in"
-                                style={{ marginTop: '12px' }}
-                                placeholder="Please specify the service"
-                                value={formData.otherService}
-                                onChange={handleChange}
-                            />
-                        )}
-                    </div>
-                )}
-=======
                     <div style={{ gridColumn: 'span 2' }}>
                         <label style={labelStyle}>Call Note</label>
                         <textarea name="callNote" className="input-field" rows="3" placeholder="Summary of the call..." value={formData.callNote} onChange={handleChange}></textarea>
@@ -229,7 +205,6 @@ const LeadForm = ({ user }) => {
                             </button>
                         </div>
                     )}
->>>>>>> 9c840ca (Implement role-based data isolation UI perfection pass and fix date-time validation)
 
                     {formData.status === 'Interested' && (
                         <div style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }} className="fade-in">

@@ -4,8 +4,6 @@ import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-import BackButton from '../components/BackButton';
-
 const getAuthHeader = () => ({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
@@ -204,7 +202,7 @@ const AdminPanel = ({ user }) => {
                         </div>
                     </div>
 
-                    <div className="glass-card" style={{ padding: 0 }}>
+                    <div className="glass-card" style={{ padding: 0, overflowX: 'auto' }}>
                         {loadingUsers ? (
                             <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                                 <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
@@ -253,24 +251,14 @@ const AdminPanel = ({ user }) => {
     }
 
     return (
-<<<<<<< HEAD
-        <div style={{ padding: '40px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px' }}>
-                <BackButton to="/dashboard" />
-                <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', margin: 0 }}>
-                    <Shield size={32} color="#6366f1" /> Admin Dashboard
-                </h1>
-            </div>
-=======
         <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Admin Control Center" />
             <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }}>
                 <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px' }}>
                     <Shield size={32} color="#6366f1" /> Admin Dashboard
                 </h1>
->>>>>>> 9c840ca (Implement role-based data isolation UI perfection pass and fix date-time validation)
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
                     <div className="glass-card">
                         <h3>Users Management</h3>
                         <ul style={{ listStyle: 'none', marginTop: '20px' }}>
