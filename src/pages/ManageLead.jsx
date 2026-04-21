@@ -141,12 +141,25 @@ const ManageLead = ({ user }) => {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                             <div style={{ width: '40px', height: '40px', background: 'rgba(99,102,241,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}><Calendar size={20} /></div>
-                            <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Follow-up Date</p><p style={{ fontWeight: '600' }}>{lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : '—'}</p></div>
+                            <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Lead Generation Follow-up</p><p style={{ fontWeight: '600' }}>{lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : '—'}</p></div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                             <div style={{ width: '40px', height: '40px', background: 'rgba(99,102,241,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}><Clock size={20} /></div>
-                            <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Preferred Time</p><p style={{ fontWeight: '600' }}>{lead.FollowupTime || '—'}</p></div>
+                            <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Lead Pref. Time</p><p style={{ fontWeight: '600' }}>{lead.FollowupTime || '—'}</p></div>
                         </div>
+
+                        {lead.MeetingFollowupDate && (
+                            <>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                                    <div style={{ width: '40px', height: '40px', background: 'rgba(245,158,11,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}><Calendar size={20} /></div>
+                                    <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Meeting Follow-up</p><p style={{ fontWeight: '600', color: '#f59e0b' }}>{new Date(lead.MeetingFollowupDate).toLocaleDateString()}</p></div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                                    <div style={{ width: '40px', height: '40px', background: 'rgba(245,158,11,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}><Clock size={20} /></div>
+                                    <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Meeting Pref. Time</p><p style={{ fontWeight: '600', color: '#f59e0b' }}>{lead.MeetingFollowupTime || '—'}</p></div>
+                                </div>
+                            </>
+                        )}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                             <div style={{ width: '40px', height: '40px', background: 'rgba(99,102,241,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}><CheckCircle2 size={20} /></div>
                             <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Current Status</p><span style={{ padding: '4px 12px', background: '#6366f11a', color: '#6366f1', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>{lead.Status}</span></div>
@@ -181,6 +194,46 @@ const ManageLead = ({ user }) => {
                             {lead.Status === 'Quatation' ? '✓ Quotation Sent' : lead.Status === 'Canceled' ? '✘ Rejected' : 'Attend Meeting / Finalize'}
                         </button>
                     </div>
+
+                    {lead.meetings && lead.meetings.length > 0 && (
+                        <div style={{ gridColumn: 'span 2', marginTop: '40px' }}>
+                            <h3 style={{ color: '#6366f1', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px', marginBottom: '20px' }}>Meeting & Followup History</h3>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                                {lead.meetings.map((m, idx) => (
+                                    <div key={idx} style={{ padding: '20px', background: '#fafbff', borderRadius: '12px', border: '1px solid #edf2f7', position: 'relative' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                                            <span style={{ fontWeight: '700', color: '#1e293b' }}>
+                                                {m.MeetingOutcome ? m.MeetingOutcome.toUpperCase() : 'MEETING'}
+                                            </span>
+                                            <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                                                {new Date(m.MeetingDate).toLocaleDateString()} at {m.MeetingTime}
+                                            </span>
+                                        </div>
+                                        <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: '1.5' }}>{m.MeetingNotes}</p>
+
+                                        {m.MeetingOutcome === 'followup' && m.NextFollowupDate && (
+                                            <div style={{ marginTop: '10px', padding: '10px', background: 'rgba(245, 158, 11, 0.05)', borderRadius: '8px', border: '1px solid rgba(245, 158, 11, 0.1)', display: 'flex', gap: '20px' }}>
+                                                <div style={{ fontSize: '0.85rem' }}><span style={{ color: '#f59e0b', fontWeight: '600' }}>Next Followup:</span> {new Date(m.NextFollowupDate).toLocaleDateString()}</div>
+                                                <div style={{ fontSize: '0.85rem' }}><span style={{ color: '#f59e0b', fontWeight: '600' }}>Preferred Time:</span> {m.PreferredTime}</div>
+                                            </div>
+                                        )}
+
+                                        {m.QuotationPath && (
+                                            <div style={{ marginTop: '10px' }}>
+                                                <a href={`${API_URL}${m.QuotationPath}`} target="_blank" rel="noreferrer" style={{ fontSize: '0.85rem', color: '#6366f1', fontWeight: '600', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                    <FileText size={14} /> View Quotation Sent
+                                                </a>
+                                            </div>
+                                        )}
+
+                                        <div style={{ marginTop: '10px', textAlign: 'right', fontSize: '0.75rem', color: '#cbd5e1', fontStyle: 'italic' }}>
+                                            Finalized by {m.FinalizedByRole} (ID: {m.FinalizedBy})
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

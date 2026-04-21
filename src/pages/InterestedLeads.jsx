@@ -47,16 +47,22 @@ const InterestedLeads = ({ user }) => {
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
-            <UserHeader user={user} title="Lead Generated Management" />
+            <UserHeader user={user} title="Interested Leads Management" />
 
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-                    <h1>Interested Leads
-                        <span style={{ fontSize: '0.85rem', fontWeight: '400', color: '#94a3b8', marginLeft: '12px' }}>{leads.length} total</span>
-                    </h1>
-                    <button onClick={fetchInterestedLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
-                        <RefreshCw size={16} />
-                    </button>
+                    <div>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Interested Leads</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Newly generated leads waiting for meeting scheduling.</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
+                            {leads.length} Active Leads
+                        </span>
+                        <button onClick={fetchInterestedLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
+                            <RefreshCw size={16} />
+                        </button>
+                    </div>
                 </header>
 
                 <div style={{ position: 'relative', marginBottom: '24px' }}>

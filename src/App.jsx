@@ -11,6 +11,8 @@ import ResetPassword from './pages/ResetPassword';
 import Profile from './pages/Profile';
 import InterestedLeads from './pages/InterestedLeads';
 import ManageLead from './pages/ManageLead';
+import MeetingFollowupLeads from './pages/MeetingFollowupLeads';
+import LeadGenFollowupLeads from './pages/LeadGenFollowupLeads';
 
 // Load persisted session
 const savedUser = (() => {
@@ -58,6 +60,8 @@ function App() {
             <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
             <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
             <Route path="/leads/interested" element={<ProtectedRoute element={<InterestedLeads user={user} />} />} />
+            <Route path="/leads/lead-gen-followup" element={<ProtectedRoute element={<LeadGenFollowupLeads user={user} />} />} />
+            <Route path="/leads/meeting-followup" element={<ProtectedRoute element={<MeetingFollowupLeads user={user} />} />} />
             <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
         </Routes>
     );
