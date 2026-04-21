@@ -1,0 +1,162 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Loader, RefreshCw, UserPlus, Eye, Search } from 'lucide-react';
+import BackButton from '../components/BackButton';
+import AssignModal from '../components/AssignModal';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const InterestedLeads = ({ user }) => {
+    const navigate = useNavigate();
+    const [leads, setLeads] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
+    const [selectingLead, setSelectingLead] = useState(null);
+
+    const fetchInterestedLeads = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const res = await fetch(`${API_URL}/api/leads/status/Interested`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (!res.ok) throw new Error('Failed to fetch interested leads');
+            const data = await res.json();
+            setLeads(data);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchInterestedLeads();
+    }, []);
+
+    const onAssign = (leadId, execId) => {
+        setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId } : l));
+    };
+
+    const filtered = leads.filter(l =>
+        l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+        l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+        l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
+    );
+
+    return (
+        <div style={{ padding: '40px' }}>
+            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <BackButton to="/dashboard" />
+                    <h1 style={{ margin: 0 }}>Lead Generated
+                        <span style={{ fontSize: '0.85rem', fontWeight: '400', color: '#94a3b8', marginLeft: '12px' }}>{leads.length} Interested</span>
+                    </h1>
+                </div>
+                <button onClick={fetchInterestedLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
+                    <RefreshCw size={16} />
+                </button>
+            </header>
+
+            <div style={{ position: 'relative', marginBottom: '24px' }}>
+                <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                <input
+                    className="input-field"
+                    style={{ paddingLeft: '44px' }}
+                    placeholder="Filter interested leads..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                />
+            </div>
+
+            <div className="glass-card" style={{ padding: '0' }}>
+                {loading ? (
+                    <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                        <Loader size={20} style={{ animation: 'spin 1s linear infinite' }} /> Loading interested leads...
+                    </div>
+                ) : filtered.length === 0 ? (
+                    <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>
+                        No interested leads to manage right now.
+                    </div>
+                ) : (
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <thead>
+                            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#64748b', fontSize: '0.85rem' }}>
+                                <th style={{ padding: '16px 20px' }}>Lead Name</th>
+                                <th style={{ padding: '16px 20px' }}>Company</th>
+                                <th style={{ padding: '16px 20px' }}>Service</th>
+                                <th style={{ padding: '16px 20px' }}>Assignment status</th>
+                                <th style={{ padding: '16px 20px' }}>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filtered.map(lead => (
+                                <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                    <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
+                                    <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || '—'}</td>
+                                    <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || '—'}</td>
+                                    <td style={{ padding: '16px 20px' }}>
+                                        {lead.AssignedTo ? (
+                                            <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600' }}>Assigned</span>
+                                        ) : (
+                                            <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600' }}>Unassigned</span>
+                                        )}
+                                    </td>
+                                    <td style={{ padding: '16px 20px', display: 'flex', gap: '12px' }}>
+                                        <button 
+                                            onClick={() => setSelectingLead(lead)}
+                                            style={{ 
+                                                display: 'flex', 
+                                                alignItems: 'center', 
+                                                gap: '6px', 
+                                                background: '#6366f1', 
+                                                color: 'white', 
+                                                border: 'none', 
+                                                padding: '6px 12px', 
+                                                borderRadius: '6px', 
+                                                fontSize: '0.8rem', 
+                                                fontWeight: '600', 
+                                                cursor: 'pointer' 
+                                            }}
+                                        >
+                                            <UserPlus size={14} /> Assign
+                                        </button>
+                                        <button 
+                                            onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                            style={{ 
+                                                display: 'flex', 
+                                                alignItems: 'center', 
+                                                gap: '6px', 
+                                                background: 'rgba(99,102,241,0.1)', 
+                                                color: '#6366f1', 
+                                                border: '1px solid rgba(99,102,241,0.2)', 
+                                                padding: '6px 12px', 
+                                                borderRadius: '6px', 
+                                                fontSize: '0.8rem', 
+                                                fontWeight: '600', 
+                                                cursor: 'pointer' 
+                                            }}
+                                        >
+                                            <Eye size={14} /> Manage
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </div>
+
+            {selectingLead && (
+                <AssignModal 
+                    lead={selectingLead} 
+                    onClose={() => setSelectingLead(null)} 
+                    onAssign={onAssign} 
+                />
+            )}
+        </div>
+    );
+};
+
+export default InterestedLeads;

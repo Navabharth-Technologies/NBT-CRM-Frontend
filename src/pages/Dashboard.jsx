@@ -58,6 +58,9 @@ const Dashboard = ({ user, onLogout }) => {
                     <Link to="/dashboard" style={navActiveStyle}><LayoutDashboard size={20} /> Dashboard</Link>
                     {user?.role !== 'Admin' && <Link to="/leads/new" style={navStyle}><UserPlus size={20} /> New Lead</Link>}
                     <Link to="/leads" style={navStyle}><List size={20} /> Leads List</Link>
+                    {user?.role === 'Field Marketing' && (
+                        <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Lead Generated</Link>
+                    )}
                     {user?.role === 'Admin' && <Link to="/admin" style={navStyle}><Settings size={20} /> Admin Tools</Link>}
                 </nav>
                 <button onClick={() => { onLogout(); navigate('/'); }} style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', padding: '15px', fontWeight: '600' }}>

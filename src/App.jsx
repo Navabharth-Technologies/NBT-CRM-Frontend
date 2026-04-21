@@ -8,7 +8,12 @@ import LeadList from './pages/LeadList';
 import LeadDetail from './pages/LeadDetail';
 import AdminPanel from './pages/AdminPanel';
 import ResetPassword from './pages/ResetPassword';
+<<<<<<< HEAD
 import Profile from './pages/Profile';
+=======
+import InterestedLeads from './pages/InterestedLeads';
+import ManageLead from './pages/ManageLead';
+>>>>>>> f536cc1 (Implemented Field Marketing Lead Generated workflow, Lead assignment, and meeting management)
 
 // Load persisted session
 const savedUser = (() => {
@@ -55,6 +60,8 @@ function App() {
             <Route path="/leads/:id" element={<ProtectedRoute element={<LeadDetail user={user} />} />} />
             <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
             <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
+            <Route path="/leads/interested" element={<ProtectedRoute element={<InterestedLeads user={user} />} />} />
+            <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
         </Routes>
     );
 }
