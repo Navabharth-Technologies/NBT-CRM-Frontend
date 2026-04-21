@@ -8,6 +8,7 @@ import LeadList from './pages/LeadList';
 import LeadDetail from './pages/LeadDetail';
 import AdminPanel from './pages/AdminPanel';
 import ResetPassword from './pages/ResetPassword';
+import Profile from './pages/Profile';
 
 // Load persisted session
 const savedUser = (() => {
@@ -52,6 +53,7 @@ function App() {
             <Route path="/leads/new" element={<ProtectedRoute element={<LeadForm user={user} />} />} />
             <Route path="/leads" element={<ProtectedRoute element={<LeadList user={user} />} />} />
             <Route path="/leads/:id" element={<ProtectedRoute element={<LeadDetail user={user} />} />} />
+            <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
             <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
         </Routes>
     );

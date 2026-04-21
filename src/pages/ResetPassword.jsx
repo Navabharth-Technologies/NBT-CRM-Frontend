@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, ShieldCheck, AlertCircle, Loader } from 'lucide-react';
+import { Lock, ShieldCheck, AlertCircle, Loader, Eye, EyeOff } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -8,6 +8,8 @@ const ResetPassword = ({ user, onComplete }) => {
     const navigate = useNavigate();
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -76,14 +78,21 @@ const ResetPassword = ({ user, onComplete }) => {
                         <div style={{ position: 'relative' }}>
                             <Lock size={16} style={iconStyle} />
                             <input
-                                type="password"
+                                type={showPassword ? 'text' : 'password'}
                                 className="input-field"
                                 placeholder="Enter new password"
-                                style={{ paddingLeft: '45px' }}
+                                style={{ paddingLeft: '45px', paddingRight: '45px' }}
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}
                                 required
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                style={toggleButtonStyle}
+                            >
+                                {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                            </button>
                         </div>
                     </div>
 
@@ -92,14 +101,21 @@ const ResetPassword = ({ user, onComplete }) => {
                         <div style={{ position: 'relative' }}>
                             <Lock size={16} style={iconStyle} />
                             <input
-                                type="password"
+                                type={showConfirmPassword ? 'text' : 'password'}
                                 className="input-field"
                                 placeholder="Confirm new password"
-                                style={{ paddingLeft: '45px' }}
+                                style={{ paddingLeft: '45px', paddingRight: '45px' }}
                                 value={confirmPassword}
                                 onChange={e => setConfirmPassword(e.target.value)}
                                 required
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                style={toggleButtonStyle}
+                            >
+                                {showConfirmPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                            </button>
                         </div>
                     </div>
 
@@ -113,6 +129,7 @@ const ResetPassword = ({ user, onComplete }) => {
 };
 
 const labelStyle = { display: 'block', marginBottom: '8px', fontSize: '0.85rem', fontWeight: '600', color: '#475569' };
-const iconStyle = { position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' };
+const iconStyle = { position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', zIndex: 5 };
+const toggleButtonStyle = { position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '5px', zIndex: 5 };
 
 export default ResetPassword;
