@@ -1,9 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2 } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const formatTo12Hr = (time24) => {
+    if (!time24) return null;
+    let [hours, minutes] = time24.split(':');
+    hours = parseInt(hours);
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    return `${hours}:${minutes} ${ampm}`;
+};
 
 const ManageLead = ({ user }) => {
     const { id } = useParams();
@@ -11,8 +21,14 @@ const ManageLead = ({ user }) => {
     const [lead, setLead] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [showNotesModal, setShowNotesModal] = useState(false);
+    const [showModal, setShowModal] = useState(false);
+
+    // Modal State
+    const [outcome, setOutcome] = useState('followup');
     const [notes, setNotes] = useState('');
+    const [followupDate, setFollowupDate] = useState('');
+    const [followupTime, setFollowupTime] = useState('');
+    const [quotationFile, setQuotationFile] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -34,21 +50,40 @@ const ManageLead = ({ user }) => {
     }, [id]);
 
     const handleAttendMeeting = async () => {
+        if (!outcome) return alert('Please select an outcome behavior');
+
         setSubmitting(true);
         try {
+            const formData = new FormData();
+            formData.append('notes', notes);
+            formData.append('outcome', outcome);
+
+            if (outcome === 'followup') {
+                formData.append('followupDate', followupDate);
+                formData.append('followupTime', formatTo12Hr(followupTime));
+            }
+
+            if (outcome === 'quotation' && quotationFile) {
+                formData.append('quotationPDF', quotationFile);
+            }
+
             const res = await fetch(`${API_URL}/api/leads/${id}/attend-meeting`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
                 },
-                body: JSON.stringify({ notes })
+                body: formData
             });
-            if (!res.ok) throw new Error('Failed to update status');
 
-            setLead(prev => ({ ...prev, Status: 'Meeting Attended' }));
-            setShowNotesModal(false);
-            alert('Meeting marked as attended successfully.');
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.message || 'Failed to update status');
+            }
+
+            const resData = await res.json();
+            setLead(prev => ({ ...prev, Status: resData.status }));
+            setShowModal(false);
+            alert(`Process completed: Status is now ${resData.status}`);
         } catch (err) {
             alert(err.message);
         } finally {
@@ -113,67 +148,135 @@ const ManageLead = ({ user }) => {
                             <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Preferred Time</p><p style={{ fontWeight: '600' }}>{lead.FollowupTime || '—'}</p></div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <div style={{ width: '40px', height: '40px', background: 'rgba(99,102,241,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}><Calendar size={20} /></div>
-                            <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Meeting Date</p><p style={{ fontWeight: '600' }}>{lead.MeetingDate ? new Date(lead.MeetingDate).toLocaleDateString() : '—'}</p></div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <div style={{ width: '40px', height: '40px', background: 'rgba(99,102,241,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}><Clock size={20} /></div>
-                            <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Meeting Time</p><p style={{ fontWeight: '600' }}>{lead.MeetingTime || '—'}</p></div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                             <div style={{ width: '40px', height: '40px', background: 'rgba(99,102,241,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}><CheckCircle2 size={20} /></div>
                             <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Current Status</p><span style={{ padding: '4px 12px', background: '#6366f11a', color: '#6366f1', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>{lead.Status}</span></div>
                         </div>
-                    </div>
-
-                    <div style={{ gridColumn: 'span 2', marginTop: '20px', borderTop: '1px solid #f1f5f9', paddingTop: '30px' }}>
-                        <h3 style={{ color: '#6366f1', marginBottom: '15px' }}>Notes History</h3>
-                        <p style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', color: '#64748b', fontSize: '0.9rem', lineHeight: '1.6' }}>{lead.CallNote || 'No notes recorded for this lead yet.'}</p>
+                        {lead.QuotationPDF && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                                <div style={{ width: '40px', height: '40px', background: 'rgba(16,185,129,0.1)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}><FileText size={20} /></div>
+                                <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Quotation</p><a href={`${API_URL}${lead.QuotationPDF}`} target="_blank" rel="noreferrer" style={{ fontWeight: '600', color: '#6366f1' }}>View PDF</a></div>
+                            </div>
+                        )}
                     </div>
 
                     <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
                         <button
-                            onClick={() => setShowNotesModal(true)}
-                            disabled={lead.Status === 'Meeting Attended'}
+                            onClick={() => setShowModal(true)}
+                            disabled={['Quatation', 'Canceled'].includes(lead.Status)}
                             style={{
                                 padding: '16px 40px',
-                                background: lead.Status === 'Meeting Attended' ? '#10b981' : '#6366f1',
+                                background: ['Quatation', 'Canceled'].includes(lead.Status) ? '#10b981' : '#6366f1',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '12px',
                                 fontSize: '1.1rem',
                                 fontWeight: '700',
-                                cursor: lead.Status === 'Meeting Attended' ? 'default' : 'pointer',
+                                cursor: ['Quatation', 'Canceled'].includes(lead.Status) ? 'default' : 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '12px',
                                 boxShadow: '0 10px 20px rgba(99, 102, 241, 0.2)'
                             }}
                         >
-                            {lead.Status === 'Meeting Attended' ? '✓ Meeting Attended' : 'Attend Meeting'}
+                            {lead.Status === 'Quatation' ? '✓ Quotation Sent' : lead.Status === 'Canceled' ? '✘ Rejected' : 'Attend Meeting / Finalize'}
                         </button>
                     </div>
                 </div>
             </div>
 
-            {/* Notes Modal */}
-            {showNotesModal && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={() => setShowNotesModal(false)}>
-                    <div style={{ background: 'white', width: '500px', borderRadius: '20px', padding: '30px' }} onClick={e => e.stopPropagation()}>
-                        <h2>Record Meeting Notes</h2>
-                        <p style={{ color: '#94a3b8', marginBottom: '20px' }}>Enter the details of the meeting before marking it as attended.</p>
-                        <textarea
-                            className="input-field"
-                            style={{ height: '150px', resize: 'none', marginBottom: '20px', padding: '15px' }}
-                            placeholder="Type meeting summary here..."
-                            value={notes}
-                            onChange={e => setNotes(e.target.value)}
-                        ></textarea>
-                        <div style={{ display: 'flex', gap: '15px' }}>
-                            <button className="btn-primary" style={{ flex: 1 }} onClick={handleAttendMeeting} disabled={submitting}>
-                                {submitting ? 'Updating...' : 'Submit & Mark Attended'}
-                            </button>
-                            <button style={{ flex: 1, background: '#f1f5f9', border: 'none', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowNotesModal(false)}>Cancel</button>
+            {/* Comprehensive Outcome Modal */}
+            {showModal && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
+                    <div style={{ background: 'white', width: '550px', borderRadius: '24px', padding: '40px', boxShadow: '0 30px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+                        <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>Finalize Lead Status</h2>
+                        <p style={{ color: '#94a3b8', marginBottom: '32px' }}>Review the meeting results and select the next step for this lead.</p>
+
+                        <div style={{ display: 'grid', gap: '24px' }}>
+                            <div>
+                                <label style={labelStyle}>Meeting Notes</label>
+                                <textarea
+                                    className="input-field"
+                                    style={{ height: '100px', resize: 'none', padding: '15px' }}
+                                    placeholder="Brief summary of the meeting..."
+                                    value={notes}
+                                    onChange={e => setNotes(e.target.value)}
+                                ></textarea>
+                            </div>
+
+                            <div>
+                                <label style={labelStyle}>Meeting Outcome</label>
+                                <div style={{ display: 'flex', gap: '12px' }}>
+                                    {[
+                                        { id: 'followup', label: 'Followup', color: '#f59e0b' },
+                                        { id: 'quotation', label: 'Quoted', color: '#10b981' },
+                                        { id: 'rejected', label: 'Rejected', color: '#ef4444' }
+                                    ].map(opt => (
+                                        <button
+                                            key={opt.id}
+                                            onClick={() => setOutcome(opt.id)}
+                                            style={{
+                                                flex: 1,
+                                                padding: '12px',
+                                                borderRadius: '12px',
+                                                border: '2px solid',
+                                                borderColor: outcome === opt.id ? opt.color : '#f1f5f9',
+                                                background: outcome === opt.id ? `${opt.color}10` : 'white',
+                                                color: outcome === opt.id ? opt.color : '#64748b',
+                                                fontWeight: '700',
+                                                cursor: 'pointer',
+                                                transition: '0.2s'
+                                            }}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {outcome === 'followup' && (
+                                <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                                    <div>
+                                        <label style={labelStyle}><Calendar size={14} style={{ marginRight: '6px' }} /> Next Followup</label>
+                                        <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}><Clock size={14} style={{ marginRight: '6px' }} /> Preferred Time</label>
+                                        <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} />
+                                    </div>
+                                </div>
+                            )}
+
+                            {outcome === 'quotation' && (
+                                <div className="fade-in">
+                                    <label style={labelStyle}><Upload size={14} style={{ marginRight: '6px' }} /> Upload Quotation PDF</label>
+                                    <div style={{ position: 'relative' }}>
+                                        <input
+                                            type="file"
+                                            accept="application/pdf"
+                                            onChange={e => setQuotationFile(e.target.files[0])}
+                                            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                                        />
+                                        <div style={{ padding: '20px', border: '2px dashed #e2e8f0', borderRadius: '12px', textAlign: 'center', color: '#94a3b8' }}>
+                                            {quotationFile ? <span style={{ color: '#10b981', fontWeight: '600' }}>✓ {quotationFile.name}</span> : 'Click or Drag to upload Quotation PDF'}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {outcome === 'rejected' && (
+                                <div className="fade-in" style={{ padding: '20px', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fee2e2' }}>
+                                    <p style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: '600', textAlign: 'center' }}>
+                                        Are you sure? This lead will be marked as "Canceled" and closed.
+                                    </p>
+                                </div>
+                            )}
+
+                            <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
+                                <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem' }} onClick={handleAttendMeeting} disabled={submitting}>
+                                    {submitting ? 'Processing...' : <><Send size={18} style={{ marginRight: '10px' }} /> Finalize Lead</>}
+                                </button>
+                                <button style={{ flex: 0.5, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowModal(false)}>Cancel</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -181,5 +284,7 @@ const ManageLead = ({ user }) => {
         </div>
     );
 };
+
+const labelStyle = { display: 'flex', alignItems: 'center', marginBottom: '8px', color: '#64748b', fontSize: '0.85rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' };
 
 export default ManageLead;
