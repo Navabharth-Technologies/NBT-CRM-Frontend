@@ -8,12 +8,9 @@ import LeadList from './pages/LeadList';
 import LeadDetail from './pages/LeadDetail';
 import AdminPanel from './pages/AdminPanel';
 import ResetPassword from './pages/ResetPassword';
-<<<<<<< HEAD
 import Profile from './pages/Profile';
-=======
 import InterestedLeads from './pages/InterestedLeads';
 import ManageLead from './pages/ManageLead';
->>>>>>> f536cc1 (Implemented Field Marketing Lead Generated workflow, Lead assignment, and meeting management)
 
 // Load persisted session
 const savedUser = (() => {

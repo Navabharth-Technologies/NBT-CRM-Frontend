@@ -5,8 +5,6 @@ import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-<<<<<<< HEAD
-=======
 import BackButton from '../components/BackButton';
 
 const formatTo12Hr = (time24) => {
@@ -19,7 +17,6 @@ const formatTo12Hr = (time24) => {
     return `${hours}:${minutes} ${ampm}`;
 };
 
->>>>>>> 20a4077 (Implemented Field Marketing Lead Generated workflow, Lead assignment, and meeting management)
 const LeadForm = ({ user }) => {
     const navigate = useNavigate();
     const [formData, setFormData] = useState({
@@ -82,15 +79,9 @@ const LeadForm = ({ user }) => {
                 callDate: formData.callDate || null,
                 callNote: formData.callNote,
                 followupDate: formData.followupDate || null,
-<<<<<<< HEAD
-                followupTime: formData.followupTime || null,
-                meetingDate: formData.meetingDate || null,
-                meetingTime: formData.meetingTime || null,
-=======
                 followupTime: formData.status === 'followup' ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
->>>>>>> f536cc1 (Implemented Field Marketing Lead Generated workflow, Lead assignment, and meeting management)
                 status: formData.status,
                 createdBy: user?.id || null
             };
