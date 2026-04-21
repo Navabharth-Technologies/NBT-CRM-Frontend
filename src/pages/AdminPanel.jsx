@@ -1,0 +1,305 @@
+import { useState, useEffect, useCallback } from 'react';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2 } from 'lucide-react';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+import BackButton from '../components/BackButton';
+
+const getAuthHeader = () => ({
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+});
+
+const AdminPanel = () => {
+    const [selectedRole, setSelectedRole] = useState(null);
+    const [users, setUsers] = useState({ 'Call Executive': [], 'Field Marketing': [], 'Field Executive': [] });
+    const [summary, setSummary] = useState({ 'Call Executive': 0, 'Field Marketing': 0, 'Field Executive': 0 });
+    const [loadingUsers, setLoadingUsers] = useState(false);
+    const [isCreating, setIsCreating] = useState(false);
+    const [showPopup, setShowPopup] = useState(false);
+    const [formError, setFormError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [newEmployee, setNewEmployee] = useState({ name: '', empId: '', email: '', phone: '', password: '' });
+    const [isEditing, setIsEditing] = useState(false);
+    const [editingUserId, setEditingUserId] = useState(null);
+
+    const roles = [
+        { name: 'Call Executive', icon: '📞', color: '#6366f1' },
+        { name: 'Field Marketing', icon: '📣', color: '#10b981' },
+        { name: 'Field Executive', icon: '🚀', color: '#f59e0b' },
+    ];
+
+    // Fetch summary counts
+    const fetchSummary = useCallback(async () => {
+        try {
+            const res = await fetch(`${API_URL}/api/users/summary`, { headers: getAuthHeader() });
+            if (res.ok) setSummary(await res.json());
+        } catch { /* ignore */ }
+    }, []);
+
+    useEffect(() => { fetchSummary(); }, [fetchSummary]);
+
+    // Fetch users for selected role
+    const fetchUsersForRole = useCallback(async (role) => {
+        setLoadingUsers(true);
+        try {
+            const res = await fetch(`${API_URL}/api/users?role=${encodeURIComponent(role)}`, { headers: getAuthHeader() });
+            const data = await res.json();
+            setUsers(prev => ({ ...prev, [role]: res.ok ? data : [] }));
+        } catch { /* ignore */ }
+        setLoadingUsers(false);
+    }, []);
+
+    const handleSelectRole = (role) => {
+        setSelectedRole(role);
+        fetchUsersForRole(role);
+    };
+
+    const handleEmployeeChange = (e) => {
+        const { name, value } = e.target;
+        setNewEmployee(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleEditClick = (user) => {
+        setNewEmployee({
+            name: user.EmployeeName,
+            empId: user.EmployeeID,
+            email: user.Email,
+            phone: user.ContactNumber,
+            password: '' // Keep empty unless resetting
+        });
+        setEditingUserId(user.UserID);
+        setIsEditing(true);
+        setIsCreating(true);
+    };
+
+    const handleDeleteUser = async (userId) => {
+        if (!window.confirm('Delete this user?')) return;
+        try {
+            const res = await fetch(`${API_URL}/api/users/${userId}`, { method: 'DELETE', headers: getAuthHeader() });
+            if (res.ok) {
+                fetchUsersForRole(selectedRole);
+                fetchSummary();
+            }
+        } catch { /* ignore */ }
+    };
+
+    const handleSubmitRegistration = async (e) => {
+        e.preventDefault();
+        setFormError('');
+        if (!newEmployee.name || !newEmployee.email || (!isEditing && !newEmployee.password)) {
+            setFormError('Name, email, and password are required.');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            const url = isEditing ? `${API_URL}/api/users/${editingUserId}` : `${API_URL}/api/auth/register`;
+            const method = isEditing ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: getAuthHeader(),
+                body: JSON.stringify({ ...newEmployee, role: selectedRole })
+            });
+            const data = await res.json();
+            if (!res.ok) { setFormError(data.message || 'Action failed'); setSubmitting(false); return; }
+
+            fetchUsersForRole(selectedRole);
+            fetchSummary();
+            setShowPopup(true);
+            setTimeout(() => {
+                setShowPopup(false);
+                setIsCreating(false);
+                setIsEditing(false);
+                setEditingUserId(null);
+                setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' });
+            }, 2000);
+        } catch {
+            setFormError('Server error. Is the backend running?');
+        }
+        setSubmitting(false);
+    };
+
+    // === REGISTRATION FORM VIEW ===
+    if (isCreating && selectedRole) {
+        return (
+            <div style={{ padding: '40px', maxWidth: '800px', margin: '0 auto' }} className="fade-in">
+                <button
+                    onClick={() => { setIsCreating(false); setIsEditing(false); setEditingUserId(null); setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' }); }}
+                    style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: '1rem' }}
+                >
+                    <ArrowLeft size={20} /> Back to {selectedRole} List
+                </button>
+                <h2 style={{ marginBottom: '30px' }}>{isEditing ? `Edit ${selectedRole}` : `Register New ${selectedRole}`}</h2>
+
+                {formError && (
+                    <div className="fade-in" style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '12px 16px', borderRadius: '10px', marginBottom: '20px', fontSize: '0.9rem' }}>
+                        <AlertCircle size={16} /> {formError}
+                    </div>
+                )}
+
+                <form className="glass-card fade-in" style={{ display: 'grid', gap: '20px' }} onSubmit={handleSubmitRegistration}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                        <div>
+                            <label style={labelStyle}>Employee Name *</label>
+                            <input name="name" className="input-field" placeholder="Full Name" value={newEmployee.name} onChange={handleEmployeeChange} required />
+                        </div>
+                        <div>
+                            <label style={labelStyle}>Employee ID</label>
+                            <input name="empId" className="input-field" placeholder="e.g. EMP-101" value={newEmployee.empId} onChange={handleEmployeeChange} />
+                        </div>
+                        <div>
+                            <label style={labelStyle}>Email *</label>
+                            <input name="email" type="email" className="input-field" placeholder="email@company.com" value={newEmployee.email} onChange={handleEmployeeChange} required />
+                        </div>
+                        <div>
+                            <label style={labelStyle}>Contact Number</label>
+                            <input name="phone" className="input-field" placeholder="Phone Number" value={newEmployee.phone} onChange={handleEmployeeChange} />
+                        </div>
+                        <div>
+                            <label style={labelStyle}>{isEditing ? 'New Password (leave empty to keep current)' : 'Temporary Password *'}</label>
+                            <input name="password" type="password" className="input-field" placeholder={isEditing ? '••••••••' : 'Set a password'} value={newEmployee.password} onChange={handleEmployeeChange} required={!isEditing} />
+                        </div>
+                        <div>
+                            <label style={labelStyle}>Role</label>
+                            <input className="input-field" value={selectedRole} disabled style={{ opacity: 0.7 }} />
+                        </div>
+                    </div>
+
+                    <button type="submit" className="btn-primary" disabled={submitting} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                        {submitting ? <><Loader size={16} style={{ animation: 'spin 1s linear infinite' }} /> Processing...</> : <><UserCheck size={16} /> {isEditing ? 'Save Changes' : 'Submit Registration'}</>}
+                    </button>
+                </form>
+
+                {showPopup && (
+                    <div className="fade-in" style={{ position: 'fixed', bottom: '40px', right: '40px', background: '#22c55e', color: 'white', padding: '15px 25px', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '10px', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
+                        🎉 {isEditing ? 'Employee updated successfully!' : `${newEmployee.name || 'Employee'} registered successfully!`}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    // === USER LIST VIEW ===
+    if (selectedRole) {
+        const roleInfo = roles.find(r => r.name === selectedRole);
+        return (
+            <div style={{ padding: '40px' }} className="fade-in">
+                <button
+                    onClick={() => { setSelectedRole(null); setIsCreating(false); setIsEditing(false); }}
+                    style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: '1rem' }}
+                >
+                    <ArrowLeft size={20} /> Back to Dashboard
+                </button>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+                    <h2>{roleInfo?.icon} {selectedRole} List
+                        <span style={{ fontSize: '0.85rem', fontWeight: '400', color: '#94a3b8', marginLeft: '12px' }}>
+                            {users[selectedRole]?.length || 0} member{users[selectedRole]?.length !== 1 ? 's' : ''}
+                        </span>
+                    </h2>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <button onClick={() => fetchUsersForRole(selectedRole)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <RefreshCw size={14} /> Refresh
+                        </button>
+                        <button onClick={() => setIsCreating(true)} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>
+                            + Add {selectedRole}
+                        </button>
+                    </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: 0 }}>
+                    {loadingUsers ? (
+                        <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                            <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
+                        </div>
+                    ) : users[selectedRole]?.length === 0 ? (
+                        <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>No {selectedRole}s found. Add one to get started.</div>
+                    ) : (
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                            <thead>
+                                <tr style={{ textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: '0.85rem' }}>
+                                    <th style={{ padding: '15px 20px' }}>Employee Name</th>
+                                    <th style={{ padding: '15px 20px' }}>Employee ID</th>
+                                    <th style={{ padding: '15px 20px' }}>Email</th>
+                                    <th style={{ padding: '15px 20px' }}>Contact Number</th>
+                                    <th style={{ padding: '15px 20px' }}>Joined</th>
+                                    <th style={{ padding: '15px 20px' }}>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users[selectedRole].map((user, i) => (
+                                    <tr key={user.UserID || i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                        <td style={{ padding: '15px 20px', fontWeight: '600' }}>{user.EmployeeName}</td>
+                                        <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{user.EmployeeID || '—'}</td>
+                                        <td style={{ padding: '15px 20px' }}>{user.Email}</td>
+                                        <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{user.ContactNumber || '—'}</td>
+                                        <td style={{ padding: '15px 20px', color: '#94a3b8', fontSize: '0.85rem' }}>
+                                            {user.CreatedAt ? new Date(user.CreatedAt).toLocaleDateString() : '—'}
+                                        </td>
+                                        <td style={{ padding: '15px 20px', display: 'flex', gap: '8px' }}>
+                                            <button onClick={() => handleEditClick(user)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
+                                                <RefreshCw size={13} /> Edit
+                                            </button>
+                                            <button onClick={() => handleDeleteUser(user.UserID)} style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
+                                                <Trash2 size={13} /> Remove
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    // === MAIN ADMIN DASHBOARD ===
+    return (
+        <div style={{ padding: '40px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px' }}>
+                <BackButton to="/dashboard" />
+                <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', margin: 0 }}>
+                    <Shield size={32} color="#6366f1" /> Admin Dashboard
+                </h1>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
+                <div className="glass-card">
+                    <h3>Users Management</h3>
+                    <ul style={{ listStyle: 'none', marginTop: '20px' }}>
+                        {roles.map((role, i) => (
+                            <li key={i} style={{ padding: '20px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div>
+                                    <p style={{ fontWeight: '600' }}>{role.icon} {role.name}</p>
+                                    <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{summary[role.name] ?? 0} Users Active</p>
+                                </div>
+                                <button
+                                    onClick={() => handleSelectRole(role.name)}
+                                    style={{ background: `${role.color}1a`, color: role.color, border: `1px solid ${role.color}66`, padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', transition: '0.3s', fontWeight: '600' }}
+                                >
+                                    View List
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div className="glass-card">
+                    <h3>Audit Logs</h3>
+                    <div style={{ marginTop: '20px', color: '#94a3b8' }}>
+                        <p style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>• Admin changed Lead #492 status to 'Interested'</p>
+                        <p style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>• Call Exec created new lead 'Jane Smith'</p>
+                        <p style={{ padding: '8px 0' }}>• Team added 3 new members to Field Marketing</p>
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: '#475569', marginTop: '20px' }}>Full audit log coming soon.</p>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const labelStyle = { display: 'block', marginBottom: '8px', color: '#94a3b8', fontSize: '0.9rem' };
+
+export default AdminPanel;
