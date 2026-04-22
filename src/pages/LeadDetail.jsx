@@ -121,30 +121,32 @@ const LeadDetail = ({ user }) => {
                             </div>
                         </div>
 
-                        <div className="glass-card">
-                            <h3 style={{ marginBottom: '20px' }}>Meeting & Activity History</h3>
-                            {lead.meetings?.length > 0 ? (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                    {lead.meetings.map((m, i) => (
-                                        <div key={i} style={{ padding: '20px', background: '#f8fafc', borderRadius: '15px', borderLeft: '4px solid #6366f1' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-                                                <div style={{ display: 'flex', gap: '15px' }}>
-                                                    <span style={infoRow}><Calendar size={14} /> {new Date(m.MeetingDate).toLocaleDateString()}</span>
-                                                    <span style={infoRow}><Clock size={14} /> {m.MeetingTime?.substring(0, 5)}</span>
+                        {user.role !== 'Call Executive' && (
+                            <div className="glass-card">
+                                <h3 style={{ marginBottom: '20px' }}>Meeting & Activity History</h3>
+                                {lead.meetings?.length > 0 ? (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                        {lead.meetings.map((m, i) => (
+                                            <div key={i} style={{ padding: '20px', background: '#f8fafc', borderRadius: '15px', borderLeft: '4px solid #6366f1' }}>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                                                    <div style={{ display: 'flex', gap: '15px' }}>
+                                                        <span style={infoRow}><Calendar size={14} /> {new Date(m.MeetingDate).toLocaleDateString()}</span>
+                                                        <span style={infoRow}><Clock size={14} /> {m.MeetingTime?.substring(0, 5)}</span>
+                                                    </div>
+                                                    <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#6366f1' }}>{m.InterestLevel}</span>
                                                 </div>
-                                                <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#6366f1' }}>{m.InterestLevel}</span>
+                                                <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.5' }}>{m.MeetingNotes}</p>
                                             </div>
-                                            <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.5' }}>{m.MeetingNotes}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', background: '#f8fafc', borderRadius: '15px' }}>
-                                    <Calendar size={30} style={{ marginBottom: '10px', opacity: 0.5 }} />
-                                    <p>No meetings recorded yet.</p>
-                                </div>
-                            )}
-                        </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', background: '#f8fafc', borderRadius: '15px' }}>
+                                        <Calendar size={30} style={{ marginBottom: '10px', opacity: 0.5 }} />
+                                        <p>No meetings recorded yet.</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     <div>

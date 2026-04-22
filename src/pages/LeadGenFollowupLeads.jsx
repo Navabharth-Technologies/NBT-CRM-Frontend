@@ -109,7 +109,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                         <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || '—'}</td>
                                         <td style={{ padding: '20px' }}>
                                             <button
-                                                onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                onClick={() => navigate(user?.role === 'Call Executive' ? `/leads/call-manage/${lead.LeadID}` : `/leads/manage/${lead.LeadID}`)}
                                                 style={{
                                                     background: 'rgba(16,185,129,0.1)',
                                                     color: '#10b981',

@@ -143,8 +143,8 @@ const LeadList = ({ user }) => {
                     />
                 </div>
 
-                {/* Sub-Filters below search bar - Hidden for Admin as they have Role Filters */}
-                {user?.role !== 'Admin' && (
+                {/* Sub-Filters below search bar - Hidden for Admin & Call Executive */}
+                {user?.role !== 'Admin' && user?.role !== 'Call Executive' && (
                     <div style={{ display: 'flex', gap: '10px', marginBottom: '24px', flexWrap: 'wrap' }} className="fade-in">
                         {['All', 'Attained Meeting', 'Created Leads', "Executive's Leads"].map(filter => (
                             <button

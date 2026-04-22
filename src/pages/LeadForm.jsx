@@ -79,7 +79,7 @@ const LeadForm = ({ user }) => {
                 callDate: formData.callDate || null,
                 callNote: formData.callNote,
                 followupDate: formData.followupDate || null,
-                followupTime: formData.status === 'followup' ? formatTo12Hr(formData.followupTime) : null,
+                followupTime: formData.status === 'call-followup' ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
                 status: formData.status,
@@ -225,7 +225,7 @@ const LeadForm = ({ user }) => {
                         </div>
                     )}
 
-                    {formData.status === 'followup' && (
+                    {formData.status === 'call-followup' && (
                         <div style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }} className="fade-in">
                             <div><label style={labelStyle}>Followup Date</label><input type="date" name="followupDate" className="input-field" value={formData.followupDate} onChange={handleChange} /></div>
                             <div><label style={labelStyle}>Followup Time</label><input type="time" name="followupTime" className="input-field" value={formData.followupTime} onChange={handleChange} /></div>

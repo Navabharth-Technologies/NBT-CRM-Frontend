@@ -58,12 +58,12 @@ const Dashboard = ({ user, onLogout }) => {
                     <Link to="/dashboard" style={navActiveStyle}><LayoutDashboard size={20} /> Dashboard</Link>
                     {user?.role !== 'Admin' && <Link to="/leads/new" style={navStyle}><UserPlus size={20} /> New Lead</Link>}
                     <Link to="/leads" style={navStyle}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Leads' : 'Leads List'}</Link>
-                    {user?.role === 'Field Marketing' && (
+                    {(user?.role === 'Field Marketing' || user?.role === 'Call Executive') && (
                         <>
-                            <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Interested Leads</Link>
+                            {user?.role === 'Field Marketing' && <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Interested Leads</Link>}
                             <Link to="/leads/lead-gen-followup" style={navStyle}><Clock size={20} /> Lead Gen Follow-up</Link>
-                            <Link to="/leads/meeting-followup" style={navStyle}><Calendar size={20} /> Meeting Follow-up</Link>
-                            <Link to="/leads/quotation-needed" style={navStyle}><FileText size={20} /> Quotation Requests</Link>
+                            {user?.role === 'Field Marketing' && <Link to="/leads/meeting-followup" style={navStyle}><Calendar size={20} /> Meeting Follow-up</Link>}
+                            {user?.role === 'Field Marketing' && <Link to="/leads/quotation-needed" style={navStyle}><FileText size={20} /> Quotation Requests</Link>}
                         </>
                     )}
                     {user?.role === 'Admin' && <Link to="/admin" style={navStyle}><Settings size={20} /> Admin Tools</Link>}

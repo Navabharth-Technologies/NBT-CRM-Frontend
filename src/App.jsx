@@ -15,6 +15,7 @@ import MeetingFollowupLeads from './pages/MeetingFollowupLeads';
 import LeadGenFollowupLeads from './pages/LeadGenFollowupLeads';
 import QuotationNeededLeads from './pages/QuotationNeededLeads';
 import EmployeeOperations from './pages/EmployeeOperations';
+import CallFollowupManage from './pages/CallFollowupManage';
 
 // Load persisted session
 const savedUser = (() => {
@@ -67,6 +68,7 @@ function App() {
             <Route path="/leads/quotation-needed" element={<ProtectedRoute element={<QuotationNeededLeads user={user} />} />} />
             <Route path="/admin/operations/:id" element={<ProtectedRoute element={<EmployeeOperations user={user} />} />} />
             <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
+            <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />
         </Routes>
     );
 }
