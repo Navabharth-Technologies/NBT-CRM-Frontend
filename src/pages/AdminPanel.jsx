@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2, BarChart2, Activity } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -10,6 +11,7 @@ const getAuthHeader = () => ({
 });
 
 const AdminPanel = ({ user }) => {
+    const navigate = useNavigate();
     const [selectedRole, setSelectedRole] = useState(null);
     const [users, setUsers] = useState({ 'Call Executive': [], 'Field Marketing': [], 'Field Executive': [] });
     const [summary, setSummary] = useState({ 'Call Executive': 0, 'Field Marketing': 0, 'Field Executive': 0 });
@@ -218,6 +220,7 @@ const AdminPanel = ({ user }) => {
                                         <th style={{ padding: '15px 20px' }}>Email</th>
                                         <th style={{ padding: '15px 20px' }}>Contact Number</th>
                                         <th style={{ padding: '15px 20px' }}>Joined</th>
+                                        <th style={{ padding: '15px 20px' }}>Operations</th>
                                         <th style={{ padding: '15px 20px' }}>Actions</th>
                                     </tr>
                                 </thead>
@@ -230,6 +233,14 @@ const AdminPanel = ({ user }) => {
                                             <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.ContactNumber || '—'}</td>
                                             <td style={{ padding: '15px 20px', color: '#94a3b8', fontSize: '0.85rem' }}>
                                                 {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString() : '—'}
+                                            </td>
+                                            <td style={{ padding: '15px 20px' }}>
+                                                <button
+                                                    onClick={() => navigate(`/admin/operations/${u.UserID}`)}
+                                                    style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600' }}
+                                                >
+                                                    <BarChart2 size={13} /> View Stats
+                                                </button>
                                             </td>
                                             <td style={{ padding: '15px 20px', display: 'flex', gap: '8px' }}>
                                                 <button onClick={() => handleEditClick(u)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>

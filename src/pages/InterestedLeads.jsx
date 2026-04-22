@@ -89,19 +89,23 @@ const InterestedLeads = ({ user }) => {
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
                                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#64748b', fontSize: '0.85rem' }}>
+                                    <th style={{ padding: '16px 20px' }}>S.No</th>
                                     <th style={{ padding: '16px 20px' }}>Lead Name</th>
                                     <th style={{ padding: '16px 20px' }}>Company</th>
                                     <th style={{ padding: '16px 20px' }}>Service</th>
+                                    <th style={{ padding: '16px 20px' }}>Created By</th>
                                     <th style={{ padding: '16px 20px' }}>Assignment</th>
                                     <th style={{ padding: '16px 20px' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {filtered.map(lead => (
+                                {filtered.map((lead, index) => (
                                     <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                        <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{index + 1}</td>
                                         <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
                                         <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || '—'}</td>
                                         <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || '—'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.CreatorName || '—'}</td>
                                         <td style={{ padding: '16px 20px' }}>
                                             {lead.AssignedTo ? (
                                                 <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned</span>

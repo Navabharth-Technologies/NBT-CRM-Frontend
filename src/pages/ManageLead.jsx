@@ -30,6 +30,16 @@ const ManageLead = ({ user }) => {
     const [followupTime, setFollowupTime] = useState('');
     const [quotationFile, setQuotationFile] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    const [prevMeeting, setPrevMeeting] = useState(null);
+
+    useEffect(() => {
+        if (lead && lead.Status === 'Quotation Needed') {
+            setOutcome('quotation');
+            // Find the latest meeting recorded by FE
+            const latest = lead.meetings?.[0];
+            if (latest) setPrevMeeting(latest);
+        }
+    }, [lead]);
 
     useEffect(() => {
         const fetchLead = async () => {
@@ -106,8 +116,8 @@ const ManageLead = ({ user }) => {
 
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', flex: 1, overflowY: 'auto' }}>
                 <header style={{ marginBottom: '30px' }}>
-                    <button onClick={() => navigate('/leads/interested')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
-                        <AlertCircle size={18} /> Back to Interested Leads
+                    <button onClick={() => navigate(user?.role === 'Field Executive' ? '/leads' : '/leads/interested')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600' }}>
+                        <AlertCircle size={18} /> Back to {user?.role === 'Field Executive' ? 'Assigned Leads' : 'Interested Leads'}
                     </button>
                     <h1 style={{ marginTop: '20px' }}>Manage Lead Record</h1>
                 </header>
@@ -242,51 +252,63 @@ const ManageLead = ({ user }) => {
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={() => setShowModal(false)}>
                     <div style={{ background: 'white', width: '550px', borderRadius: '24px', padding: '40px', boxShadow: '0 30px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
                         <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>Finalize Lead Status</h2>
-                        <p style={{ color: '#94a3b8', marginBottom: '32px' }}>Review the meeting results and select the next step for this lead.</p>
+                        <p style={{ color: '#94a3b8', marginBottom: '24px' }}>Review the meeting results and select the next step for this lead.</p>
+
+                        {prevMeeting && (
+                            <div style={{ marginBottom: '24px', padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                                <p style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '8px' }}>Previous FE Meeting Info</p>
+                                <p style={{ fontWeight: '600', marginBottom: '5px' }}>Notes: {prevMeeting.MeetingNotes}</p>
+                                <p style={{ fontSize: '0.8rem', color: '#64748b' }}>By: {prevMeeting.FinalizedByRole} on {new Date(prevMeeting.MeetingDate).toLocaleDateString()}</p>
+                            </div>
+                        )}
 
                         <div style={{ display: 'grid', gap: '24px' }}>
-                            <div>
-                                <label style={labelStyle}>Meeting Notes</label>
-                                <textarea
-                                    className="input-field"
-                                    style={{ height: '100px', resize: 'none', padding: '15px' }}
-                                    placeholder="Brief summary of the meeting..."
-                                    value={notes}
-                                    onChange={e => setNotes(e.target.value)}
-                                ></textarea>
-                            </div>
-
-                            <div>
-                                <label style={labelStyle}>Meeting Outcome</label>
-                                <div style={{ display: 'flex', gap: '12px' }}>
-                                    {[
-                                        { id: 'followup', label: 'Followup', color: '#f59e0b' },
-                                        { id: 'quotation', label: 'Quoted', color: '#10b981' },
-                                        { id: 'rejected', label: 'Rejected', color: '#ef4444' }
-                                    ].map(opt => (
-                                        <button
-                                            key={opt.id}
-                                            onClick={() => setOutcome(opt.id)}
-                                            style={{
-                                                flex: 1,
-                                                padding: '12px',
-                                                borderRadius: '12px',
-                                                border: '2px solid',
-                                                borderColor: outcome === opt.id ? opt.color : '#f1f5f9',
-                                                background: outcome === opt.id ? `${opt.color}10` : 'white',
-                                                color: outcome === opt.id ? opt.color : '#64748b',
-                                                fontWeight: '700',
-                                                cursor: 'pointer',
-                                                transition: '0.2s'
-                                            }}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
+                            {lead.Status !== 'Quotation Needed' && (
+                                <div>
+                                    <label style={labelStyle}>Meeting Notes</label>
+                                    <textarea
+                                        className="input-field"
+                                        style={{ height: '100px', resize: 'none', padding: '15px' }}
+                                        placeholder="Brief summary of the meeting..."
+                                        value={notes}
+                                        onChange={e => setNotes(e.target.value)}
+                                    ></textarea>
                                 </div>
-                            </div>
+                            )}
 
-                            {outcome === 'followup' && (
+                            {lead.Status !== 'Quotation Needed' && (
+                                <div>
+                                    <label style={labelStyle}>Meeting Outcome</label>
+                                    <div style={{ display: 'flex', gap: '12px' }}>
+                                        {[
+                                            { id: 'followup', label: 'Followup', color: '#f59e0b' },
+                                            { id: 'quotation', label: 'Quoted', color: '#10b981' },
+                                            { id: 'rejected', label: 'Rejected', color: '#ef4444' }
+                                        ].map(opt => (
+                                            <button
+                                                key={opt.id}
+                                                onClick={() => setOutcome(opt.id)}
+                                                style={{
+                                                    flex: 1,
+                                                    padding: '12px',
+                                                    borderRadius: '12px',
+                                                    border: '2px solid',
+                                                    borderColor: outcome === opt.id ? opt.color : '#f1f5f9',
+                                                    background: outcome === opt.id ? `${opt.color}10` : 'white',
+                                                    color: outcome === opt.id ? opt.color : '#64748b',
+                                                    fontWeight: '700',
+                                                    cursor: 'pointer',
+                                                    transition: '0.2s'
+                                                }}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {outcome === 'followup' && lead.Status !== 'Quotation Needed' && (
                                 <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                                     <div>
                                         <label style={labelStyle}><Calendar size={14} style={{ marginRight: '6px' }} /> Next Followup</label>
@@ -299,7 +321,7 @@ const ManageLead = ({ user }) => {
                                 </div>
                             )}
 
-                            {outcome === 'quotation' && (
+                            {outcome === 'quotation' && user?.role !== 'Field Executive' && (
                                 <div className="fade-in">
                                     <label style={labelStyle}><Upload size={14} style={{ marginRight: '6px' }} /> Upload Quotation PDF</label>
                                     <div style={{ position: 'relative' }}>
@@ -316,6 +338,14 @@ const ManageLead = ({ user }) => {
                                 </div>
                             )}
 
+                            {outcome === 'quotation' && user?.role === 'Field Executive' && (
+                                <div className="fade-in" style={{ padding: '20px', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.1)' }}>
+                                    <p style={{ color: '#10b981', fontSize: '0.9rem', fontWeight: '600', textAlign: 'center' }}>
+                                        Meeting completed successfully. Field Marketing will be notified to prepare and upload the quotation.
+                                    </p>
+                                </div>
+                            )}
+
                             {outcome === 'rejected' && (
                                 <div className="fade-in" style={{ padding: '20px', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fee2e2' }}>
                                     <p style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: '600', textAlign: 'center' }}>
@@ -326,7 +356,7 @@ const ManageLead = ({ user }) => {
 
                             <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
                                 <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem' }} onClick={handleAttendMeeting} disabled={submitting}>
-                                    {submitting ? 'Processing...' : <><Send size={18} style={{ marginRight: '10px' }} /> Finalize Lead</>}
+                                    {submitting ? 'Processing...' : <><Send size={18} style={{ marginRight: '10px' }} /> {lead?.Status === 'Quotation Needed' ? 'Upload & Send Quotation' : 'Finalize Lead'}</>}
                                 </button>
                                 <button style={{ flex: 0.5, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowModal(false)}>Cancel</button>
                             </div>

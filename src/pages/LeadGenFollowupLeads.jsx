@@ -16,7 +16,7 @@ const LeadGenFollowupLeads = ({ user }) => {
         setLoading(true);
         setError('');
         try {
-            const res = await fetch(`${API_URL}/api/leads/status/followup?type=lead-gen`, {
+            const res = await fetch(`${API_URL}/api/leads/status/call-followup?type=lead-gen`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
             });
             if (!res.ok) throw new Error('Failed to fetch lead gen follow-ups');

@@ -13,6 +13,8 @@ import InterestedLeads from './pages/InterestedLeads';
 import ManageLead from './pages/ManageLead';
 import MeetingFollowupLeads from './pages/MeetingFollowupLeads';
 import LeadGenFollowupLeads from './pages/LeadGenFollowupLeads';
+import QuotationNeededLeads from './pages/QuotationNeededLeads';
+import EmployeeOperations from './pages/EmployeeOperations';
 
 // Load persisted session
 const savedUser = (() => {
@@ -62,6 +64,8 @@ function App() {
             <Route path="/leads/interested" element={<ProtectedRoute element={<InterestedLeads user={user} />} />} />
             <Route path="/leads/lead-gen-followup" element={<ProtectedRoute element={<LeadGenFollowupLeads user={user} />} />} />
             <Route path="/leads/meeting-followup" element={<ProtectedRoute element={<MeetingFollowupLeads user={user} />} />} />
+            <Route path="/leads/quotation-needed" element={<ProtectedRoute element={<QuotationNeededLeads user={user} />} />} />
+            <Route path="/admin/operations/:id" element={<ProtectedRoute element={<EmployeeOperations user={user} />} />} />
             <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
         </Routes>
     );

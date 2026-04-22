@@ -16,7 +16,7 @@ const MeetingFollowupLeads = ({ user }) => {
         setLoading(true);
         setError('');
         try {
-            const res = await fetch(`${API_URL}/api/leads/status/followup?type=meeting`, {
+            const res = await fetch(`${API_URL}/api/leads/status/meeting followup?type=meeting`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
             });
             if (!res.ok) throw new Error('Failed to fetch meeting follow-ups');

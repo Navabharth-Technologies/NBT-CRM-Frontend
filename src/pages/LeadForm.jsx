@@ -163,7 +163,7 @@ const LeadForm = ({ user }) => {
                             <option value="busy">Busy</option>
                             <option value="invalid">Invalid</option>
                             <option value="not answere">Not Answered</option>
-                            <option value="followup">Followup</option>
+                            <option value="call-followup">Followup</option>
                             <option value="not available">Not Available</option>
                         </select>
                     </div>
