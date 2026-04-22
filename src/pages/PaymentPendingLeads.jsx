@@ -88,7 +88,8 @@ const PaymentPendingLeads = ({ user }) => {
                             <thead>
                                 <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                                     <th style={{ padding: '20px' }}>Client / Company</th>
-                                    <th style={{ padding: '20px' }}>Service</th>
+                                    <th style={{ padding: '20px' }}>Total Amount</th>
+                                    <th style={{ padding: '20px' }}>Pending Balance</th>
                                     <th style={{ padding: '20px' }}>Quotation Date</th>
                                     <th style={{ padding: '20px' }}>Quotation</th>
                                     <th style={{ padding: '20px' }}>Status</th>
@@ -97,32 +98,45 @@ const PaymentPendingLeads = ({ user }) => {
                             </thead>
                             <tbody>
                                 {filtered.map(lead => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s', ':hover': { background: '#fbfcfe' } }}>
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s' }}>
                                         <td style={{ padding: '20px' }}>
                                             <p style={{ fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>{lead.FullName}</p>
                                             <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{lead.CompanyName || 'No Company'}</p>
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <span style={{ fontSize: '0.85rem', color: '#6366f1', background: 'rgba(99,102,241,0.05)', padding: '6px 12px', borderRadius: '20px', fontWeight: '600' }}>
-                                                {lead.ServiceInterested || 'N/A'}
+                                            <span style={{ fontWeight: '700', color: '#1e293b' }}>
+                                                {lead.PaymentTotal ? `₹${Number(lead.PaymentTotal).toLocaleString()}` : '—'}
                                             </span>
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <span style={{ fontWeight: '600', color: '#1e293b' }}>
+                                            <span style={{ fontWeight: '700', color: lead.Status === 'Canceled' ? '#94a3b8' : '#ef4444' }}>
+                                                {lead.LatestPendingAmount ? `₹${Number(lead.LatestPendingAmount).toLocaleString()}` : (lead.Status === 'Quatation' ? 'Pending' : (lead.Status === 'Canceled' ? 'N/A' : '—'))}
+                                            </span>
+                                        </td>
+                                        <td style={{ padding: '20px' }}>
+                                            <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
                                                 {lead.QuotedDate ? new Date(lead.QuotedDate).toLocaleDateString() : '—'}
                                             </span>
                                         </td>
                                         <td style={{ padding: '20px' }}>
                                             {lead.QuotationPath ? (
-                                                <a href={`${API_URL}${lead.QuotationPath}`} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10b981', fontWeight: '600', textDecoration: 'none', background: 'rgba(16,185,129,0.1)', padding: '6px 12px', borderRadius: '8px', width: 'fit-content' }}>
+                                                <a href={`${API_URL}${lead.QuotationPath}`} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#10b981', fontWeight: '600', textDecoration: 'none', background: 'rgba(16,185,129,0.1)', padding: '6px 12px', borderRadius: '8px', width: 'fit-content', fontSize: '0.85rem' }}>
                                                     <FileText size={14} /> View PDF
                                                 </a>
                                             ) : (
-                                                <span style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Not Available</span>
+                                                <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Not Available</span>
                                             )}
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <span style={{ padding: '6px 12px', background: '#f59e0b20', color: '#f59e0b', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>
+                                            <span style={{ 
+                                                padding: '6px 12px', 
+                                                background: lead.Status === 'Converted' ? '#10b98120' : (lead.Status === 'Canceled' || lead.Status === 'Rejected' ? '#ef444420' : '#f59e0b20'), 
+                                                color: lead.Status === 'Converted' ? '#10b981' : (lead.Status === 'Canceled' || lead.Status === 'Rejected' ? '#ef4444' : '#f59e0b'), 
+                                                borderRadius: '20px', 
+                                                fontSize: '0.75rem', 
+                                                fontWeight: '700',
+                                                textTransform: 'uppercase'
+                                            }}>
                                                 {lead.Status}
                                             </span>
                                         </td>
