@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -41,6 +41,18 @@ const ManageLead = ({ user }) => {
         }
     }, [lead]);
 
+    // Payment Modal State
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [paymentTotal, setPaymentTotal] = useState('');
+    const [paymentPaid, setPaymentPaid] = useState('');
+    const [paymentPending, setPaymentPending] = useState('');
+    const [paymentDate, setPaymentDate] = useState('');
+    const [paymentDue, setPaymentDue] = useState('');
+
+    // Reject Modal State
+    const [showRejectModal, setShowRejectModal] = useState(false);
+    const [rejectReason, setRejectReason] = useState('');
+
     useEffect(() => {
         const fetchLead = async () => {
             try {
@@ -58,6 +70,73 @@ const ManageLead = ({ user }) => {
         };
         fetchLead();
     }, [id]);
+
+    const submitRejectLead = async () => {
+        if (!rejectReason.trim()) return alert('Please enter a reason for rejection.');
+        setSubmitting(true);
+        try {
+            const formData = new FormData();
+            formData.append('outcome', 'rejected');
+            formData.append('reason', rejectReason);
+            formData.append('notes', 'Lead rejected by user');
+
+            const res = await fetch(`${API_URL}/api/leads/${id}/attend-meeting`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: formData
+            });
+
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.message || 'Failed to reject lead');
+            }
+            
+            setLead(prev => ({ ...prev, Status: 'Canceled' }));
+            setShowRejectModal(false);
+            alert('Lead Rejected successfully');
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleAcceptPayment = async () => {
+        if (!paymentTotal || !paymentPaid || !paymentDate) return alert('Please fill in total amount, paid amount, and payment date.');
+        setSubmitting(true);
+        try {
+            const res = await fetch(`${API_URL}/api/payments`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({
+                    leadId: id,
+                    totalAmount: paymentTotal,
+                    paidAmount: paymentPaid,
+                    pendingAmount: paymentPending,
+                    paymentDate: paymentDate,
+                    duePaymentDate: paymentDue || null,
+                    notes: "Accepted via finalization UI"
+                })
+            });
+
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.message || 'Failed to record payment');
+            }
+            setLead(prev => ({ ...prev, Status: 'Converted' }));
+            setShowPaymentModal(false);
+            alert('Successful payment completed');
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const handleAttendMeeting = async () => {
         if (!outcome) return alert('Please select an outcome behavior');
@@ -182,27 +261,70 @@ const ManageLead = ({ user }) => {
                         )}
                     </div>
 
-                    <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
-                        <button
-                            onClick={() => setShowModal(true)}
-                            disabled={['Quatation', 'Canceled'].includes(lead.Status)}
-                            style={{
-                                padding: '16px 40px',
-                                background: ['Quatation', 'Canceled'].includes(lead.Status) ? '#10b981' : '#6366f1',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '12px',
-                                fontSize: '1.1rem',
-                                fontWeight: '700',
-                                cursor: ['Quatation', 'Canceled'].includes(lead.Status) ? 'default' : 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                boxShadow: '0 10px 20px rgba(99, 102, 241, 0.2)'
-                            }}
-                        >
-                            {lead.Status === 'Quatation' ? '✓ Quotation Sent' : lead.Status === 'Canceled' ? '✘ Rejected' : 'Attend Meeting / Finalize'}
-                        </button>
+                    <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '20px' }}>
+                        {lead.Status === 'Quatation' ? (
+                            <>
+                                <button
+                                    onClick={() => setShowPaymentModal(true)}
+                                    style={{
+                                        padding: '16px 40px',
+                                        background: '#10b981',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '12px',
+                                        fontSize: '1.1rem',
+                                        fontWeight: '700',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        boxShadow: '0 10px 20px rgba(16, 185, 129, 0.2)'
+                                    }}
+                                >
+                                    <CheckCircle2 size={20} /> Accept Payment
+                                </button>
+                                <button
+                                    onClick={() => setShowRejectModal(true)}
+                                    style={{
+                                        padding: '16px 40px',
+                                        background: '#ef4444',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '12px',
+                                        fontSize: '1.1rem',
+                                        fontWeight: '700',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '12px',
+                                        boxShadow: '0 10px 20px rgba(239, 68, 68, 0.2)'
+                                    }}
+                                >
+                                    <XCircle size={20} /> Reject Lead
+                                </button>
+                            </>
+                        ) : (
+                            <button
+                                onClick={() => setShowModal(true)}
+                                disabled={['Canceled', 'Converted'].includes(lead.Status)}
+                                style={{
+                                    padding: '16px 40px',
+                                    background: lead.Status === 'Canceled' ? '#ef4444' : lead.Status === 'Converted' ? '#10b981' : '#6366f1',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    fontSize: '1.1rem',
+                                    fontWeight: '700',
+                                    cursor: ['Canceled', 'Converted'].includes(lead.Status) ? 'default' : 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '12px',
+                                    boxShadow: '0 10px 20px rgba(99, 102, 241, 0.2)'
+                                }}
+                            >
+                                {lead.Status === 'Canceled' ? '✘ Rejected' : lead.Status === 'Converted' ? '✓ Converted' : 'Attend Meeting / Finalize'}
+                            </button>
+                        )}
                     </div>
 
                     {lead.meetings && lead.meetings.length > 0 && (
@@ -246,6 +368,76 @@ const ManageLead = ({ user }) => {
                     )}
                 </div>
             </div>
+
+            {/* Reject Lead Modal */}
+            {showRejectModal && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={() => setShowRejectModal(false)}>
+                    <div style={{ background: 'white', width: '500px', borderRadius: '24px', padding: '40px', boxShadow: '0 30px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+                        <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>Reject Lead</h2>
+                        <p style={{ color: '#94a3b8', marginBottom: '32px' }}>Please provide a reason for rejecting this lead.</p>
+
+                        <div style={{ display: 'grid', gap: '20px' }}>
+                            <div>
+                                <label style={labelStyle}>Reason</label>
+                                <textarea
+                                    className="input-field"
+                                    style={{ height: '120px', resize: 'none', padding: '15px', width: '100%', boxSizing: 'border-box' }}
+                                    placeholder="Enter reason for rejection..."
+                                    value={rejectReason}
+                                    onChange={e => setRejectReason(e.target.value)}
+                                ></textarea>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
+                                <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem', background: '#ef4444' }} onClick={submitRejectLead} disabled={submitting}>
+                                    {submitting ? 'Processing...' : 'Submit Rejection'}
+                                </button>
+                                <button style={{ flex: 0.5, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowRejectModal(false)}>Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Payment Modal */}
+            {showPaymentModal && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={() => setShowPaymentModal(false)}>
+                    <div style={{ background: 'white', width: '500px', borderRadius: '24px', padding: '40px', boxShadow: '0 30px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
+                        <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>Accept Payment</h2>
+                        <p style={{ color: '#94a3b8', marginBottom: '32px' }}>Enter payment details to finalize this lead.</p>
+
+                        <div style={{ display: 'grid', gap: '20px' }}>
+                            <div>
+                                <label style={labelStyle}>Total Amount</label>
+                                <input type="number" className="input-field" value={paymentTotal} onChange={e => { setPaymentTotal(e.target.value); setPaymentPending(Number(e.target.value) - Number(paymentPaid)); }} placeholder="Enter total amount" />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Paid Amount</label>
+                                <input type="number" className="input-field" value={paymentPaid} onChange={e => { setPaymentPaid(e.target.value); setPaymentPending(Number(paymentTotal) - Number(e.target.value)); }} placeholder="Enter paid amount" />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Pending Amount</label>
+                                <input type="number" className="input-field" value={paymentPending} onChange={e => setPaymentPending(e.target.value)} placeholder="Pending amount" />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Payment Date</label>
+                                <input type="date" className="input-field" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Due Payment Date</label>
+                                <input type="date" className="input-field" value={paymentDue} onChange={e => setPaymentDue(e.target.value)} />
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
+                                <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem' }} onClick={handleAcceptPayment} disabled={submitting}>
+                                    {submitting ? 'Processing...' : 'Complete'}
+                                </button>
+                                <button style={{ flex: 0.5, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowPaymentModal(false)}>Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Comprehensive Outcome Modal */}
             {showModal && (
