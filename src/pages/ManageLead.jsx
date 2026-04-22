@@ -22,6 +22,7 @@ const ManageLead = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
+    const [isBalancePayment, setIsBalancePayment] = useState(false);
 
     // Modal State
     const [outcome, setOutcome] = useState('followup');
@@ -56,7 +57,7 @@ const ManageLead = ({ user }) => {
     useEffect(() => {
         const fetchLead = async () => {
             try {
-                const res = await fetch(`${API_URL}/api/leads/${id}`, {
+                const res = await fetch(`${API_URL}/api/leads/${id}?t=${Date.now()}`, {
                     headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
                 });
                 if (!res.ok) throw new Error('Lead not found');
@@ -92,7 +93,7 @@ const ManageLead = ({ user }) => {
                 const errData = await res.json();
                 throw new Error(errData.message || 'Failed to reject lead');
             }
-            
+
             setLead(prev => ({ ...prev, Status: 'Canceled' }));
             setShowRejectModal(false);
             alert('Lead Rejected successfully');
@@ -104,7 +105,20 @@ const ManageLead = ({ user }) => {
     };
 
     const handleAcceptPayment = async () => {
-        if (!paymentTotal || !paymentPaid || !paymentDate) return alert('Please fill in total amount, paid amount, and payment date.');
+        const total = parseFloat(paymentTotal);
+        const paidNow = parseFloat(paymentPaid);
+        const prevPaid = lead.payment ? parseFloat(lead.payment.PaidAmount) : 0;
+
+        // If it's a balance payment, the "PaidAmount" in the record should probably be the CUMULATIVE amount?
+        // Or do we store each payment as a separate row?
+        // The user said "completing due payment will also reflect in table payment_leads".
+        // Usually, storing cumulative is easier for the "latest" logic we have in leads.js.
+
+        const newTotalPaid = isBalancePayment ? (prevPaid + paidNow) : paidNow;
+        const newPending = total - newTotalPaid;
+
+        if (!paymentTotal || !paymentPaid || !paymentDate) return alert('Please fill in required fields.');
+
         setSubmitting(true);
         try {
             const res = await fetch(`${API_URL}/api/payments`, {
@@ -115,12 +129,12 @@ const ManageLead = ({ user }) => {
                 },
                 body: JSON.stringify({
                     leadId: id,
-                    totalAmount: paymentTotal,
-                    paidAmount: paymentPaid,
-                    pendingAmount: paymentPending,
+                    totalAmount: total,
+                    paidAmount: newTotalPaid, // Cumulative
+                    pendingAmount: newPending,
                     paymentDate: paymentDate,
-                    duePaymentDate: paymentDue || null,
-                    notes: "Accepted via finalization UI"
+                    duePaymentDate: newPending > 0 ? paymentDue : null,
+                    notes: isBalancePayment ? `Balance payment of ₹${paidNow} recorded.` : "First payment recorded."
                 })
             });
 
@@ -128,14 +142,37 @@ const ManageLead = ({ user }) => {
                 const errData = await res.json();
                 throw new Error(errData.message || 'Failed to record payment');
             }
-            setLead(prev => ({ ...prev, Status: 'Converted' }));
+
+            const resData = await res.json();
+            setLead(prev => ({ ...prev, Status: resData.status }));
             setShowPaymentModal(false);
-            alert('Successful payment completed');
+            alert(resData.status === 'Paid' ? 'Full payment completed! Status is now Paid.' : `Payment recorded. Remaining balance: ₹${newPending}`);
         } catch (err) {
             alert(err.message);
         } finally {
             setSubmitting(false);
         }
+    };
+
+    const openPaymentModal = () => {
+        const s = (lead.Status || '').toLowerCase();
+        const pendingValue = parseFloat(lead.LatestPendingAmount || 0);
+        const isActuallyDue = s.includes('due') || pendingValue > 0;
+
+        if (isActuallyDue) {
+            setIsBalancePayment(true);
+            setPaymentTotal(lead.PaymentTotal || '');
+            setPaymentPaid('');
+            setPaymentPending(pendingValue);
+            setPaymentDate(new Date().toISOString().split('T')[0]);
+        } else {
+            setIsBalancePayment(false);
+            setPaymentTotal('');
+            setPaymentPaid('');
+            setPaymentPending('');
+            setPaymentDate(new Date().toISOString().split('T')[0]);
+        }
+        setShowPaymentModal(true);
     };
 
     const handleAttendMeeting = async () => {
@@ -259,13 +296,22 @@ const ManageLead = ({ user }) => {
                                 <div><p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Quotation</p><a href={`${API_URL}${lead.QuotationPDF}`} target="_blank" rel="noreferrer" style={{ fontWeight: '600', color: '#6366f1' }}>View PDF</a></div>
                             </div>
                         )}
+                        {parseFloat(lead.LatestPendingAmount) > 0 && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginTop: '10px', padding: '12px', background: '#fff1f2', borderRadius: '12px', border: '1px solid #ffe4e6' }}>
+                                <div style={{ width: '40px', height: '40px', background: '#ffe4e6', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e11d48' }}><AlertCircle size={20} /></div>
+                                <div>
+                                    <p style={{ fontSize: '0.75rem', color: '#e11d48', fontWeight: '700', textTransform: 'uppercase' }}>Current Balance Due</p>
+                                    <p style={{ fontWeight: '800', color: '#e11d48', fontSize: '1.6rem' }}>₹{parseFloat(lead.LatestPendingAmount).toLocaleString()}</p>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '20px' }}>
-                        {lead.Status === 'Quatation' ? (
+                        {lead.Status === 'Quatation' || lead.Status === 'Due Payment' ? (
                             <>
                                 <button
-                                    onClick={() => setShowPaymentModal(true)}
+                                    onClick={openPaymentModal}
                                     style={{
                                         padding: '16px 40px',
                                         background: '#10b981',
@@ -281,48 +327,50 @@ const ManageLead = ({ user }) => {
                                         boxShadow: '0 10px 20px rgba(16, 185, 129, 0.2)'
                                     }}
                                 >
-                                    <CheckCircle2 size={20} /> Accept Payment
+                                    <CheckCircle2 size={20} /> {lead.Status === 'Due Payment' ? 'Pay Balance' : 'Accept Payment'}
                                 </button>
-                                <button
-                                    onClick={() => setShowRejectModal(true)}
-                                    style={{
-                                        padding: '16px 40px',
-                                        background: '#ef4444',
-                                        color: 'white',
-                                        border: 'none',
-                                        borderRadius: '12px',
-                                        fontSize: '1.1rem',
-                                        fontWeight: '700',
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '12px',
-                                        boxShadow: '0 10px 20px rgba(239, 68, 68, 0.2)'
-                                    }}
-                                >
-                                    <XCircle size={20} /> Reject Lead
-                                </button>
+                                {lead.Status === 'Quatation' && (
+                                    <button
+                                        onClick={() => setShowRejectModal(true)}
+                                        style={{
+                                            padding: '16px 40px',
+                                            background: '#ef4444',
+                                            color: 'white',
+                                            border: 'none',
+                                            borderRadius: '12px',
+                                            fontSize: '1.1rem',
+                                            fontWeight: '700',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '12px',
+                                            boxShadow: '0 10px 20px rgba(239, 68, 68, 0.2)'
+                                        }}
+                                    >
+                                        <XCircle size={20} /> Reject Lead
+                                    </button>
+                                )}
                             </>
                         ) : (
                             <button
                                 onClick={() => setShowModal(true)}
-                                disabled={['Canceled', 'Converted'].includes(lead.Status)}
+                                disabled={['Canceled', 'Converted', 'Paid'].includes(lead.Status)}
                                 style={{
                                     padding: '16px 40px',
-                                    background: lead.Status === 'Canceled' ? '#ef4444' : lead.Status === 'Converted' ? '#10b981' : '#6366f1',
+                                    background: lead.Status === 'Canceled' ? '#ef4444' : ['Converted', 'Paid'].includes(lead.Status) ? '#10b981' : '#6366f1',
                                     color: 'white',
                                     border: 'none',
                                     borderRadius: '12px',
                                     fontSize: '1.1rem',
                                     fontWeight: '700',
-                                    cursor: ['Canceled', 'Converted'].includes(lead.Status) ? 'default' : 'pointer',
+                                    cursor: ['Canceled', 'Converted', 'Paid'].includes(lead.Status) ? 'default' : 'pointer',
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: '12px',
                                     boxShadow: '0 10px 20px rgba(99, 102, 241, 0.2)'
                                 }}
                             >
-                                {lead.Status === 'Canceled' ? '✘ Rejected' : lead.Status === 'Converted' ? '✓ Converted' : 'Attend Meeting / Finalize'}
+                                {lead.Status === 'Canceled' ? '✘ Rejected' : lead.Status === 'Converted' ? '✓ Converted' : lead.Status === 'Paid' ? '✓ Paid Successfully' : 'Attend Meeting / Finalize'}
                             </button>
                         )}
                     </div>
@@ -403,30 +451,66 @@ const ManageLead = ({ user }) => {
             {showPaymentModal && (
                 <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={() => setShowPaymentModal(false)}>
                     <div style={{ background: 'white', width: '500px', borderRadius: '24px', padding: '40px', boxShadow: '0 30px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-                        <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>Accept Payment</h2>
-                        <p style={{ color: '#94a3b8', marginBottom: '32px' }}>Enter payment details to finalize this lead.</p>
+                        <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>{isBalancePayment ? 'Finalize Balance' : 'Accept Payment'}</h2>
+                        <div style={{ marginBottom: '24px', padding: '12px', background: '#f1f5f9', borderRadius: '12px', borderLeft: '4px solid #6366f1' }}>
+                            <p style={{ fontWeight: '700', color: '#1e293b' }}>{lead.FullName}</p>
+                            <p style={{ fontSize: '0.8rem', color: '#64748b' }}>{lead.CompanyName || 'No Company'}</p>
+                        </div>
+                        <p style={{ color: '#94a3b8', marginBottom: '24px' }}>{isBalancePayment ? 'Record a follow-up payment for this lead.' : 'Enter payment details to finalize this lead.'}</p>
 
                         <div style={{ display: 'grid', gap: '20px' }}>
+                            {isBalancePayment ? (
+                                <div style={{ background: '#fef3c7', padding: '20px', borderRadius: '16px', border: '1px solid #fde68a', marginBottom: '10px' }}>
+                                    <p style={{ fontSize: '0.8rem', color: '#92400e', textTransform: 'uppercase', fontWeight: '700', marginBottom: '4px' }}>Current Outstanding Balance</p>
+                                    <p style={{ fontSize: '2.5rem', fontWeight: '800', color: '#92400e' }}>₹{parseFloat(lead.LatestPendingAmount || 0).toLocaleString()}</p>
+                                </div>
+                            ) : (
+                                <div>
+                                    <label style={labelStyle}>Total Quotation Amount</label>
+                                    <input type="number" className="input-field" value={paymentTotal} onChange={e => {
+                                        setPaymentTotal(e.target.value);
+                                        const paid = parseFloat(paymentPaid || 0);
+                                        const total = parseFloat(e.target.value || 0);
+                                        setPaymentPending(total - paid);
+                                    }} placeholder="Enter full amount" />
+                                </div>
+                            )}
+
                             <div>
-                                <label style={labelStyle}>Total Amount</label>
-                                <input type="number" className="input-field" value={paymentTotal} onChange={e => { setPaymentTotal(e.target.value); setPaymentPending(Number(e.target.value) - Number(paymentPaid)); }} placeholder="Enter total amount" />
+                                <label style={labelStyle}>{isBalancePayment ? 'New Amount Received' : 'Advance Amount Paid'}</label>
+                                <input type="number" className="input-field" value={paymentPaid} onChange={e => {
+                                    setPaymentPaid(e.target.value);
+                                    const total = parseFloat(lead.PaymentTotal || paymentTotal || 0);
+                                    const now = parseFloat(e.target.value || 0);
+                                    const prev = isBalancePayment ? parseFloat(lead.LatestPaidAmount || 0) : 0;
+                                    setPaymentPending(total - (prev + now));
+                                }} placeholder="Enter amount received" />
                             </div>
-                            <div>
-                                <label style={labelStyle}>Paid Amount</label>
-                                <input type="number" className="input-field" value={paymentPaid} onChange={e => { setPaymentPaid(e.target.value); setPaymentPending(Number(paymentTotal) - Number(e.target.value)); }} placeholder="Enter paid amount" />
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+                                <div>
+                                    <label style={labelStyle}>New Remaining Balance</label>
+                                    <input type="text" className="input-field" value={`₹${parseFloat(paymentPending || 0).toLocaleString()}`} readOnly disabled style={{ background: '#f8fafc', fontWeight: '700', color: parseFloat(paymentPending) > 0 ? '#ef4444' : '#10b981' }} />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}>Payment Date</label>
+                                    <input type="date" className="input-field" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+                                </div>
                             </div>
-                            <div>
-                                <label style={labelStyle}>Pending Amount</label>
-                                <input type="number" className="input-field" value={paymentPending} onChange={e => setPaymentPending(e.target.value)} placeholder="Pending amount" />
-                            </div>
-                            <div>
-                                <label style={labelStyle}>Payment Date</label>
-                                <input type="date" className="input-field" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
-                            </div>
-                            <div>
-                                <label style={labelStyle}>Due Payment Date</label>
-                                <input type="date" className="input-field" value={paymentDue} onChange={e => setPaymentDue(e.target.value)} />
-                            </div>
+
+                            {parseFloat(paymentPending) > 0 && (
+                                <div>
+                                    <label style={labelStyle}>Next Due Date</label>
+                                    <input type="date" className="input-field" value={paymentDue} onChange={e => setPaymentDue(e.target.value)} />
+                                </div>
+                            )}
+
+                            {isBalancePayment && (
+                                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 5px', fontSize: '0.8rem', borderTop: '1px dashed #e2e8f0', marginTop: '10px' }}>
+                                    <span style={{ color: '#94a3b8' }}>Quotation Total: ₹{parseFloat(lead.PaymentTotal || 0).toLocaleString()}</span>
+                                    <span style={{ color: '#94a3b8' }}>Previously Paid: ₹{parseFloat(lead.LatestPaidAmount || 0).toLocaleString()}</span>
+                                </div>
+                            )}
 
                             <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
                                 <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem' }} onClick={handleAcceptPayment} disabled={submitting}>

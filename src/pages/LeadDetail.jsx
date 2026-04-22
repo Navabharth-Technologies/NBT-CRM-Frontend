@@ -57,7 +57,7 @@ const LeadDetail = ({ user }) => {
         { label: 'Interested', done: lead.Status !== 'Not Interested' && lead.Status !== 'busy' && lead.Status !== 'invalid' },
         { label: 'Meeting Scheduled', done: lead.Status === 'Meeting Scheduled' || lead.meetings?.length > 0 },
         { label: 'Quotation Sent', done: lead.Status === 'Quotation Sent' },
-        { label: 'Converted', done: lead.Status === 'Converted' }
+        { label: 'Converted', done: lead.Status === 'Converted' || lead.Status === 'Paid' }
     ];
 
     return (

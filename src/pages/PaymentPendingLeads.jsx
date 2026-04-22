@@ -110,7 +110,7 @@ const PaymentPendingLeads = ({ user }) => {
                                         </td>
                                         <td style={{ padding: '20px' }}>
                                             <span style={{ fontWeight: '700', color: lead.Status === 'Canceled' ? '#94a3b8' : '#ef4444' }}>
-                                                {lead.LatestPendingAmount ? `₹${Number(lead.LatestPendingAmount).toLocaleString()}` : (lead.Status === 'Quatation' ? 'Pending' : (lead.Status === 'Canceled' ? 'N/A' : '—'))}
+                                                {lead.LatestPendingAmount !== null ? `₹${Number(lead.LatestPendingAmount).toLocaleString()}` : (lead.Status === 'Quatation' ? 'Quotation Only' : '—')}
                                             </span>
                                         </td>
                                         <td style={{ padding: '20px' }}>
@@ -128,12 +128,12 @@ const PaymentPendingLeads = ({ user }) => {
                                             )}
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <span style={{ 
-                                                padding: '6px 12px', 
-                                                background: lead.Status === 'Converted' ? '#10b98120' : (lead.Status === 'Canceled' || lead.Status === 'Rejected' ? '#ef444420' : '#f59e0b20'), 
-                                                color: lead.Status === 'Converted' ? '#10b981' : (lead.Status === 'Canceled' || lead.Status === 'Rejected' ? '#ef4444' : '#f59e0b'), 
-                                                borderRadius: '20px', 
-                                                fontSize: '0.75rem', 
+                                            <span style={{
+                                                padding: '6px 12px',
+                                                background: lead.Status === 'Converted' ? '#10b98120' : (lead.Status === 'Canceled' || lead.Status === 'Rejected' ? '#ef444420' : '#f59e0b20'),
+                                                color: lead.Status === 'Converted' ? '#10b981' : (lead.Status === 'Canceled' || lead.Status === 'Rejected' ? '#ef4444' : '#f59e0b'),
+                                                borderRadius: '20px',
+                                                fontSize: '0.75rem',
                                                 fontWeight: '700',
                                                 textTransform: 'uppercase'
                                             }}>
