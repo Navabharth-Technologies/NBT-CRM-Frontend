@@ -190,6 +190,16 @@ const LeadForm = ({ user }) => {
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
+                        <label style={labelStyle}>Address *</label>
+                        <textarea name="address" className="input-field" rows="3" placeholder="Enter Full Address" value={formData.address} onChange={handleChange} required></textarea>
+                    </div>
+
+                    <div>
+                        <label style={labelStyle}>Call Date</label>
+                        <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} />
+                    </div>
+
+                    <div style={{ gridColumn: 'span 2' }}>
                         <label style={labelStyle}>Lead Status</label>
                         <select name="status" className="input-field" value={formData.status} onChange={handleChange}>
                             <option value="Interested">Interested</option>
@@ -250,16 +260,6 @@ const LeadForm = ({ user }) => {
                             ))}
                         </div>
                     )}
-
-                    <div style={{ gridColumn: 'span 2' }}>
-                        <label style={labelStyle}>Address *</label>
-                        <textarea name="address" className="input-field" rows="3" placeholder="Enter Full Address" value={formData.address} onChange={handleChange} required></textarea>
-                    </div>
-
-                    <div>
-                        <label style={labelStyle}>Call Date</label>
-                        <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} />
-                    </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
                         <label style={labelStyle}>Call Note</label>
