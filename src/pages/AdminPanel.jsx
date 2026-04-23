@@ -327,6 +327,17 @@ const AdminPanel = ({ user }) => {
                         </div>
                         <p style={{ fontSize: '0.8rem', color: '#475569', marginTop: '20px' }}>Full audit log coming soon.</p>
                     </div>
+
+                    <div className="glass-card" style={{ background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)', borderColor: '#bae6fd' }}>
+                        <h3 style={{ color: '#0369a1' }}>Lead History & Archives</h3>
+                        <p style={{ color: '#0c4a6e', fontSize: '0.85rem', margin: '15px 0' }}>View all past leads, including successful conversions and rejected prospects.</p>
+                        <button
+                            onClick={() => navigate('/admin/history')}
+                            style={{ width: '100%', padding: '12px', background: '#0369a1', color: 'white', border: 'none', borderRadius: '10px', fontWeight: '700', cursor: 'pointer' }}
+                        >
+                            Open Lead Archives
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
