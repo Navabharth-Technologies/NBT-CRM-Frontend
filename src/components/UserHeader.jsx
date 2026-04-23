@@ -22,11 +22,21 @@ const UserHeader = ({ user, title, onLogout }) => {
             if (res.ok) {
                 const data = await res.json();
                 const unread = data.filter(n => !n.IsRead);
-
-                if (unread.length > unreadCount) {
+                
+                // Toast logic: Only show pop-up once per unique notification ID
+                if (unread.length > 0) {
                     const latest = unread[0];
-                    setToast(latest.Message);
-                    setTimeout(() => setToast(null), 5000);
+                    const shownToasts = JSON.parse(localStorage.getItem('shown_toasts') || '[]');
+                    
+                    if (!shownToasts.includes(latest.NotificationID)) {
+                        setToast(latest.Message);
+                        // Store the ID so we don't toast it again on other pages
+                        shownToasts.push(latest.NotificationID);
+                        if (shownToasts.length > 50) shownToasts.shift(); // Keep list small
+                        localStorage.setItem('shown_toasts', JSON.stringify(shownToasts));
+                        
+                        setTimeout(() => setToast(null), 5000);
+                    }
                 }
 
                 setNotifications(data);
