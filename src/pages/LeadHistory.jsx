@@ -11,6 +11,7 @@ const LeadHistory = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('All');
+    const [selectedDate, setSelectedDate] = useState('');
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -35,7 +36,11 @@ const LeadHistory = ({ user }) => {
         const matchesSearch = l.FullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
             l.Phone.includes(searchTerm);
         const matchesFilter = filterStatus === 'All' || l.Status === filterStatus;
-        return matchesSearch && matchesFilter;
+
+        const leadDate = l.UpdatedAt ? new Date(l.UpdatedAt).toISOString().split('T')[0] : '';
+        const matchesDate = !selectedDate || leadDate === selectedDate;
+
+        return matchesSearch && matchesFilter && matchesDate;
     });
 
     if (loading) return <div style={{ height: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="spin" color="#6366f1" /></div>;
@@ -64,6 +69,24 @@ const LeadHistory = ({ user }) => {
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
                         />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <Calendar size={18} color="#94a3b8" />
+                        <input
+                            type="date"
+                            className="input-field"
+                            style={{ width: '160px' }}
+                            value={selectedDate}
+                            onChange={e => setSelectedDate(e.target.value)}
+                        />
+                        {selectedDate && (
+                            <button
+                                onClick={() => setSelectedDate('')}
+                                style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
+                            >
+                                Clear
+                            </button>
+                        )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <Filter size={18} color="#94a3b8" />
