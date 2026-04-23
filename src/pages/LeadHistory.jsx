@@ -70,6 +70,8 @@ const LeadHistory = ({ user }) => {
                         <select className="input-field" style={{ width: '180px' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
                             <option value="All">All Statuses</option>
                             <option value="Paid">Paid / Joined</option>
+                            <option value="Due Payment">Due Payment</option>
+                            <option value="Quatation">Converted (Quote Uploaded)</option>
                             <option value="Rejected">Rejected</option>
                             <option value="Canceled">Canceled</option>
                             <option value="Not Interested">Not Interested</option>
@@ -102,11 +104,18 @@ const LeadHistory = ({ user }) => {
                                             borderRadius: '20px',
                                             fontSize: '0.75rem',
                                             fontWeight: '800',
-                                            background: l.Status === 'Paid' ? '#dcfce7' : '#fee2e2',
-                                            color: l.Status === 'Paid' ? '#166534' : '#991b1b'
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '5px',
+                                            background: l.Status === 'Paid' ? '#dcfce7' :
+                                                l.Status === 'Due Payment' ? '#fef9c3' :
+                                                    l.Status === 'Quatation' ? '#e0e7ff' : '#fee2e2',
+                                            color: l.Status === 'Paid' ? '#166534' :
+                                                l.Status === 'Due Payment' ? '#854d0e' :
+                                                    l.Status === 'Quatation' ? '#3730a3' : '#991b1b'
                                         }}>
-                                            {l.Status === 'Paid' ? <CheckCircle2 size={12} style={{ marginRight: '5px' }} /> : <XCircle size={12} style={{ marginRight: '5px' }} />}
-                                            {l.Status}
+                                            {l.Status === 'Paid' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                                            {l.Status === 'Quatation' ? 'Converted' : l.Status}
                                         </span>
                                     </td>
                                     <td style={tdStyle}>{l.Phone}</td>
