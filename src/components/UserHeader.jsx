@@ -202,6 +202,41 @@ const UserHeader = ({ user, title, onLogout }) => {
                     </div>
                 </div>
             </div>
+
+            {/* Notification Toast */}
+            {toast && (
+                <div style={{
+                    position: 'fixed',
+                    top: '20px',
+                    right: '20px',
+                    background: 'white',
+                    padding: '16px 24px',
+                    borderRadius: '12px',
+                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    borderLeft: '4px solid #6366f1',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    zIndex: 2000,
+                    animation: 'slideIn 0.3s ease-out'
+                }}>
+                    <div style={{ background: '#6366f110', padding: '8px', borderRadius: '8px', color: '#6366f1' }}>
+                        <Bell size={20} />
+                    </div>
+                    <div>
+                        <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b', fontWeight: '500' }}>New Notification</p>
+                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#1e293b', fontWeight: '600' }}>{toast}</p>
+                    </div>
+                    <Check size={18} color="#10b981" style={{ marginLeft: '10px' }} />
+                </div>
+            )}
+            
+            <style>{`
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+            `}</style>
         </header>
     );
 };
