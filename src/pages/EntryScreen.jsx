@@ -24,9 +24,6 @@ const EntryScreen = ({ onSelectRole }) => {
                 animate={{ opacity: 1, scale: 1 }}
                 style={headerSectionStyle}
             >
-                <div style={badgeStyle}>
-                    <Sparkles size={14} /> CRM INTELLIGENCE
-                </div>
                 <h1 style={titleStyle}>
                     Lead <span className="text-gradient">Accelerator</span>
                 </h1>

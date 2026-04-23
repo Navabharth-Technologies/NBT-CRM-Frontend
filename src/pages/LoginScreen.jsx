@@ -68,9 +68,6 @@ const LoginScreen = ({ role, onLogin }) => {
                 </button>
 
                 <div style={headerStyle}>
-                    <div style={badgeStyle}>
-                        <Sparkles size={12} /> SECURE ACCESS
-                    </div>
                     <h2 style={titleStyle}>Welcome <span className="text-gradient">Back</span></h2>
                     <p style={subtitleStyle}>Accessing as <strong style={{ color: '#818cf8', textTransform: 'capitalize' }}>{role?.replace('_', ' ') || 'USER'}</strong></p>
                 </div>
