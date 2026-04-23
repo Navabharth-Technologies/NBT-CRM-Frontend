@@ -59,8 +59,8 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
-        if (!formData.fullName || !formData.phone || !formData.address) {
-            setSubmitError('Full Name, Phone, and Address are required.');
+        if (!formData.fullName || !formData.phone || !formData.address || !formData.company || !formData.callDate || !formData.callNote) {
+            setSubmitError('Please fill all mandatory fields (marked with *).');
             return false;
         }
 
@@ -185,8 +185,8 @@ const LeadForm = ({ user }) => {
                         <input name="email" className="input-field" placeholder="email@example.com" value={formData.email} onChange={handleChange} />
                     </div>
                     <div>
-                        <label style={labelStyle}>Company</label>
-                        <input name="company" className="input-field" placeholder="Company Name" value={formData.company} onChange={handleChange} />
+                        <label style={labelStyle}>Company *</label>
+                        <input name="company" className="input-field" placeholder="Company Name" value={formData.company} onChange={handleChange} required />
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
@@ -195,13 +195,13 @@ const LeadForm = ({ user }) => {
                     </div>
 
                     <div>
-                        <label style={labelStyle}>Call Date</label>
-                        <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} />
+                        <label style={labelStyle}>Call Date *</label>
+                        <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} required />
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
-                        <label style={labelStyle}>Lead Status</label>
-                        <select name="status" className="input-field" value={formData.status} onChange={handleChange}>
+                        <label style={labelStyle}>Lead Status *</label>
+                        <select name="status" className="input-field" value={formData.status} onChange={handleChange} required>
                             <option value="Interested">Interested</option>
                             <option value="call-followup">Followup</option>
                             <option value="Not Interested">Not Interested</option>
@@ -262,8 +262,8 @@ const LeadForm = ({ user }) => {
                     )}
 
                     <div style={{ gridColumn: 'span 2' }}>
-                        <label style={labelStyle}>Call Note</label>
-                        <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange}></textarea>
+                        <label style={labelStyle}>Call Note *</label>
+                        <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange} required></textarea>
                     </div>
 
                     {formData.status === 'Interested' && (
