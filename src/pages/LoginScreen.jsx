@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, ArrowLeft, AlertCircle, Loader, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, AlertCircle, Loader, Eye, EyeOff, Sparkles, LogIn } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -16,7 +17,6 @@ const LoginScreen = ({ role, onLogin }) => {
         e.preventDefault();
         setError('');
 
-        // Email validation
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(email)) {
             setError('Please enter a valid email address.');
@@ -52,43 +52,279 @@ const LoginScreen = ({ role, onLogin }) => {
     };
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', background: '#f1f5f9' }}>
-            <div className="glass-card fade-in" style={{ width: '420px', background: 'white', padding: '40px', borderRadius: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.05)' }}>
-                <button onClick={() => navigate('/')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <ArrowLeft size={16} /> Back
+        <div style={containerStyle}>
+            {/* Background Elements */}
+            <div className="mesh-bg"></div>
+            <div className="blob blob-1"></div>
+            <div className="blob blob-2"></div>
+
+            <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="premium-login-card"
+            >
+                <button onClick={() => navigate('/')} style={backButtonStyle}>
+                    <ArrowLeft size={16} /> Back to Portal
                 </button>
 
-                <h2 style={{ marginBottom: '8px', color: '#1e293b' }}>Welcome Back</h2>
-                <p style={{ color: '#94a3b8', marginBottom: '30px' }}>Accessing as <strong style={{ color: '#6366f1' }}>{role?.replace('_', ' ').toUpperCase() || 'USER'}</strong></p>
+                <div style={headerStyle}>
+                    <div style={badgeStyle}>
+                        <Sparkles size={12} /> SECURE ACCESS
+                    </div>
+                    <h2 style={titleStyle}>Welcome <span className="text-gradient">Back</span></h2>
+                    <p style={subtitleStyle}>Accessing as <strong style={{ color: '#818cf8', textTransform: 'capitalize' }}>{role?.replace('_', ' ') || 'USER'}</strong></p>
+                </div>
 
                 {error && (
-                    <div style={{ background: '#fef2f2', border: '1px solid #fee2e2', color: '#ef4444', padding: '12px', borderRadius: '12px', marginBottom: '20px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        style={errorStyle}
+                    >
                         <AlertCircle size={16} /> {error}
-                    </div>
+                    </motion.div>
                 )}
 
-                <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: '20px' }}>
-                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#64748b', fontWeight: '600' }}>Email Address</label>
-                        <input type="email" className="input-field" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)} required />
-                    </div>
-                    <div style={{ marginBottom: '30px' }}>
-                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#64748b', fontWeight: '600' }}>Password</label>
-                        <div style={{ position: 'relative' }}>
-                            <input type={showPassword ? 'text' : 'password'} className="input-field" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #e2e8f0' }} />
-                            <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>{showPassword ? <Eye size={18} /> : <EyeOff size={18} />}</button>
+                <form onSubmit={handleSubmit} style={formStyle}>
+                    <div style={inputGroupStyle}>
+                        <label style={labelStyle}>Work Email</label>
+                        <div style={inputWrapperStyle}>
+                            <Mail size={18} style={inputIconStyle} />
+                            <input
+                                type="email"
+                                className="premium-input"
+                                placeholder="name@company.com"
+                                value={email}
+                                onChange={e => setEmail(e.target.value)}
+                                required
+                            />
                         </div>
                     </div>
-                    <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Siging In...' : 'Sign In'}</button>
+
+                    <div style={inputGroupStyle}>
+                        <label style={labelStyle}>Security Password</label>
+                        <div style={inputWrapperStyle}>
+                            <Lock size={18} style={inputIconStyle} />
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                className="premium-input"
+                                placeholder="••••••••"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                style={toggleButtonStyle}
+                            >
+                                {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" className="premium-btn" disabled={loading}>
+                        {loading ? <Loader size={20} className="spin" /> : <><LogIn size={18} /> Authenticate System</>}
+                    </button>
                 </form>
-            </div>
+            </motion.div>
+
             <style>{`
-                .input-field { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 0.95rem; }
-                .btn-primary { width: 100%; padding: 14px; background: #6366f1; color: white; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
-                .btn-primary:active { transform: scale(0.98); }
+                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+                * { font-family: 'Outfit', sans-serif; box-sizing: border-box; }
+                
+                .mesh-bg {
+                    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
+                    z-index: -2;
+                }
+
+                .blob {
+                    position: fixed; width: 600px; height: 600px;
+                    background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+                    filter: blur(80px); z-index: -1; pointer-events: none;
+                }
+                .blob-1 { top: -200px; right: -100px; }
+                .blob-2 { bottom: -200px; left: -100px; }
+
+                .premium-login-card {
+                    width: 460px;
+                    background: rgba(255, 255, 255, 0.03);
+                    backdrop-filter: blur(20px);
+                    -webkit-backdrop-filter: blur(20px);
+                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    border-radius: 40px;
+                    padding: 50px;
+                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+                }
+
+                .text-gradient {
+                    background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+                    -webkit-background-clip: text;
+                    -webkit-text-fill-color: transparent;
+                }
+
+                .premium-input {
+                    width: 100%;
+                    background: rgba(255, 255, 255, 0.05);
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    border-radius: 16px;
+                    padding: 14px 14px 14px 46px;
+                    color: white;
+                    font-size: 1rem;
+                    transition: 0.3s;
+                }
+
+                .premium-input:focus {
+                    outline: none;
+                    background: rgba(255, 255, 255, 0.08);
+                    border-color: #818cf8;
+                    box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.1);
+                }
+
+                .premium-btn {
+                    width: 100%;
+                    padding: 16px;
+                    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+                    color: white;
+                    border: none;
+                    border-radius: 16px;
+                    font-weight: 700;
+                    font-size: 1rem;
+                    cursor: pointer;
+                    transition: 0.3s;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 10px;
+                    margin-top: 10px;
+                }
+
+                .premium-btn:hover {
+                    box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+                    transform: translateY(-2px);
+                }
+
+                .premium-btn:active { transform: scale(0.98); }
+
+                .spin { animation: spin 1s linear infinite; }
+                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
             `}</style>
         </div>
     );
+};
+
+const containerStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '100vh',
+    padding: '20px',
+    color: 'white',
+};
+
+const backButtonStyle = {
+    background: 'rgba(255, 255, 255, 0.05)',
+    border: '1px solid rgba(255, 255, 255, 0.1)',
+    color: '#94a3b8',
+    cursor: 'pointer',
+    padding: '8px 16px',
+    borderRadius: '12px',
+    marginBottom: '30px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    fontSize: '0.85rem',
+    transition: '0.3s',
+};
+
+const headerStyle = {
+    marginBottom: '32px',
+};
+
+const badgeStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    background: 'rgba(99, 102, 241, 0.1)',
+    color: '#818cf8',
+    padding: '6px 12px',
+    borderRadius: '12px',
+    fontSize: '0.7rem',
+    fontWeight: '800',
+    letterSpacing: '1px',
+    marginBottom: '16px',
+};
+
+const titleStyle = {
+    fontSize: '2.4rem',
+    fontWeight: '800',
+    margin: '0 0 8px 0',
+    letterSpacing: '-1px',
+};
+
+const subtitleStyle = {
+    color: '#94a3b8',
+    margin: 0,
+    fontSize: '1rem',
+};
+
+const errorStyle = {
+    background: 'rgba(239, 68, 68, 0.1)',
+    border: '1px solid rgba(239, 68, 68, 0.2)',
+    color: '#f87171',
+    padding: '14px',
+    borderRadius: '16px',
+    marginBottom: '24px',
+    fontSize: '0.9rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+};
+
+const formStyle = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '20px',
+};
+
+const inputGroupStyle = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+};
+
+const labelStyle = {
+    fontSize: '0.85rem',
+    color: '#64748b',
+    fontWeight: '600',
+    paddingLeft: '4px',
+};
+
+const inputWrapperStyle = {
+    position: 'relative',
+};
+
+const inputIconStyle = {
+    position: 'absolute',
+    left: '16px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: '#475569',
+};
+
+const toggleButtonStyle = {
+    position: 'absolute',
+    right: '12px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    color: '#475569',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
 };
 
 export default LoginScreen;
