@@ -135,13 +135,13 @@ const LoginScreen = ({ role, onLogin }) => {
                 
                 .mesh-bg {
                     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
+                    background: radial-gradient(circle at 100% 100%, #f0f4ff 0%, #ffffff 50%, #fdf2f8 100%);
                     z-index: -2;
                 }
 
                 .blob {
                     position: fixed; width: 600px; height: 600px;
-                    background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+                    background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
                     filter: blur(80px); z-index: -1; pointer-events: none;
                 }
                 .blob-1 { top: -200px; right: -100px; }
@@ -149,35 +149,34 @@ const LoginScreen = ({ role, onLogin }) => {
 
                 .premium-login-card {
                     width: 460px;
-                    background: rgba(255, 255, 255, 0.03);
+                    background: rgba(255, 255, 255, 0.8);
                     backdrop-filter: blur(20px);
                     -webkit-backdrop-filter: blur(20px);
-                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    border: 1px solid rgba(255, 255, 255, 1);
                     border-radius: 40px;
                     padding: 50px;
-                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
                 }
 
                 .text-gradient {
-                    background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+                    background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);
                     -webkit-background-clip: text;
                     -webkit-text-fill-color: transparent;
                 }
 
                 .premium-input {
                     width: 100%;
-                    background: rgba(255, 255, 255, 0.05);
-                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    background: white;
+                    border: 1px solid #e2e8f0;
                     border-radius: 16px;
                     padding: 14px 14px 14px 46px;
-                    color: white;
+                    color: #1e293b;
                     font-size: 1rem;
                     transition: 0.3s;
                 }
 
                 .premium-input:focus {
                     outline: none;
-                    background: rgba(255, 255, 255, 0.08);
                     border-color: #818cf8;
                     box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.1);
                 }
@@ -220,13 +219,13 @@ const containerStyle = {
     justifyContent: 'center',
     minHeight: '100vh',
     padding: '20px',
-    color: 'white',
+    color: '#1e293b',
 };
 
 const backButtonStyle = {
-    background: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    color: '#94a3b8',
+    background: 'white',
+    border: '1px solid #e2e8f0',
+    color: '#64748b',
     cursor: 'pointer',
     padding: '8px 16px',
     borderRadius: '12px',
@@ -236,6 +235,7 @@ const backButtonStyle = {
     gap: '8px',
     fontSize: '0.85rem',
     transition: '0.3s',
+    boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
 };
 
 const headerStyle = {
@@ -246,8 +246,8 @@ const badgeStyle = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    background: 'rgba(99, 102, 241, 0.1)',
-    color: '#818cf8',
+    background: '#f1f5f9',
+    color: '#6366f1',
     padding: '6px 12px',
     borderRadius: '12px',
     fontSize: '0.7rem',
@@ -261,18 +261,19 @@ const titleStyle = {
     fontWeight: '800',
     margin: '0 0 8px 0',
     letterSpacing: '-1px',
+    color: '#0f172a',
 };
 
 const subtitleStyle = {
-    color: '#94a3b8',
+    color: '#64748b',
     margin: 0,
     fontSize: '1rem',
 };
 
 const errorStyle = {
-    background: 'rgba(239, 68, 68, 0.1)',
-    border: '1px solid rgba(239, 68, 68, 0.2)',
-    color: '#f87171',
+    background: '#fef2f2',
+    border: '1px solid #fee2e2',
+    color: '#ef4444',
     padding: '14px',
     borderRadius: '16px',
     marginBottom: '24px',

@@ -64,17 +64,17 @@ const EntryScreen = ({ onSelectRole }) => {
 
                 * { font-family: 'Outfit', sans-serif; }
 
-                body { margin: 0; background: #0f172a; overflow-x: hidden; }
+                body { margin: 0; background: #f8fafc; overflow-x: hidden; }
 
                 .mesh-bg {
                     position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
+                    background: radial-gradient(circle at 0% 0%, #f0f4ff 0%, #ffffff 50%, #fdf2f8 100%);
                     z-index: -2;
                 }
 
                 .blob {
                     position: fixed; width: 600px; height: 600px;
-                    background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+                    background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
                     filter: blur(80px); z-index: -1; pointer-events: none;
                 }
                 .blob-1 { top: -200px; right: -100px; animation: orbit 20s infinite linear; }
@@ -86,17 +86,17 @@ const EntryScreen = ({ onSelectRole }) => {
                 }
 
                 .text-gradient {
-                    background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+                    background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);
                     -webkit-background-clip: text;
                     -webkit-text-fill-color: transparent;
                 }
 
                 .premium-card {
                     width: 280px;
-                    background: rgba(255, 255, 255, 0.03);
-                    backdrop-filter: blur(16px);
-                    -webkit-backdrop-filter: blur(16px);
-                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    background: rgba(255, 255, 255, 0.7);
+                    backdrop-filter: blur(20px);
+                    -webkit-backdrop-filter: blur(20px);
+                    border: 1px solid rgba(255, 255, 255, 0.8);
                     border-radius: 32px;
                     padding: 40px 30px;
                     cursor: pointer;
@@ -106,13 +106,13 @@ const EntryScreen = ({ onSelectRole }) => {
                     text-align: center;
                     position: relative;
                     overflow: hidden;
-                    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+                    box-shadow: 0 10px 25px rgba(0,0,0,0.03);
                 }
 
                 .premium-card::before {
                     content: '';
                     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-                    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 100%);
+                    background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 100%);
                     opacity: 0; transition: 0.3s;
                 }
 
@@ -128,7 +128,8 @@ const EntryScreen = ({ onSelectRole }) => {
                     transition: 0.3s;
                 }
 
-                .premium-card:hover .card-footer { color: white; }
+                .premium-card:hover .card-footer { color: #6366f1; }
+                .premium-card:hover { box-shadow: 0 20px 40px rgba(0,0,0,0.08); border-color: rgba(99, 102, 241, 0.1); }
                 
                 .arrow { transform: translateX(0); transition: 0.3s; }
                 .premium-card:hover .arrow { transform: translateX(5px); }
@@ -149,7 +150,7 @@ const containerStyle = {
     alignItems: 'center',
     justifyContent: 'center',
     boxSizing: 'border-box',
-    color: 'white',
+    color: '#1e293b',
 };
 
 const headerSectionStyle = {
@@ -162,15 +163,16 @@ const badgeStyle = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '8px',
-    background: 'rgba(99, 102, 241, 0.1)',
-    color: '#818cf8',
+    background: 'white',
+    color: '#6366f1',
     padding: '8px 16px',
     borderRadius: '20px',
     fontSize: '0.75rem',
     fontWeight: '800',
     letterSpacing: '1px',
     marginBottom: '24px',
-    border: '1px solid rgba(99, 102, 241, 0.2)',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+    border: '1px solid #f1f5f9',
 };
 
 const titleStyle = {
@@ -179,11 +181,12 @@ const titleStyle = {
     margin: '0 0 20px 0',
     letterSpacing: '-2px',
     lineHeight: '1',
+    color: '#0f172a',
 };
 
 const subtitleStyle = {
     fontSize: '1.2rem',
-    color: '#94a3b8',
+    color: '#64748b',
     lineHeight: '1.6',
     margin: 0,
     maxWidth: '600px',
@@ -214,7 +217,7 @@ const cardTitleStyle = {
     fontSize: '1.4rem',
     fontWeight: '700',
     margin: '0 0 10px 0',
-    color: '#f8fafc',
+    color: '#1e293b',
 };
 
 const cardDescStyle = {
