@@ -190,53 +190,66 @@ const LeadForm = ({ user }) => {
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                            <label style={labelStyle}>Services Interested</label>
-                            <button type="button" onClick={addService} style={{ padding: '6px 12px', background: '#eef2ff', color: '#6366f1', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
-                                <Plus size={14} /> Add Service
-                            </button>
-                        </div>
-                        {formData.services.map((service, index) => (
-                            <div key={index} style={{ display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'flex-start' }}>
-                                <div style={{ flex: 1 }}>
-                                    <select
-                                        className="input-field"
-                                        value={service.type}
-                                        onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
-                                        required
-                                    >
-                                        <option value="">Select Service</option>
-                                        <option value="Web Development">Web Development</option>
-                                        <option value="Digital Marketing">Digital Marketing</option>
-                                        <option value="App Development">App Development</option>
-                                        <option value="SEO">SEO</option>
-                                        <option value="Graphic Design">Graphic Design</option>
-                                        <option value="Other">Other</option>
-                                    </select>
-                                </div>
-                                {service.type === 'Other' && (
-                                    <div style={{ flex: 1 }}>
-                                        <input
-                                            className="input-field"
-                                            placeholder="Enter Service Name"
-                                            value={service.custom}
-                                            onChange={(e) => handleServiceChange(index, 'custom', e.target.value)}
-                                            required
-                                        />
-                                    </div>
-                                )}
-                                {formData.services.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => removeService(index)}
-                                        style={{ padding: '12px', background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: '12px', cursor: 'pointer' }}
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
-                                )}
-                            </div>
-                        ))}
+                        <label style={labelStyle}>Lead Status</label>
+                        <select name="status" className="input-field" value={formData.status} onChange={handleChange}>
+                            <option value="Interested">Interested</option>
+                            <option value="call-followup">Followup</option>
+                            <option value="Not Interested">Not Interested</option>
+                            <option value="busy">Busy</option>
+                            <option value="invalid">Invalid</option>
+                        </select>
                     </div>
+
+                    {formData.status === 'Interested' && (
+                        <div style={{ gridColumn: 'span 2' }} className="fade-in">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                                <label style={labelStyle}>Services Interested</label>
+                                <button type="button" onClick={addService} style={{ padding: '6px 12px', background: '#eef2ff', color: '#6366f1', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
+                                    <Plus size={14} /> Add Service
+                                </button>
+                            </div>
+                            {formData.services.map((service, index) => (
+                                <div key={index} style={{ display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'flex-start' }}>
+                                    <div style={{ flex: 1 }}>
+                                        <select
+                                            className="input-field"
+                                            value={service.type}
+                                            onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
+                                            required
+                                        >
+                                            <option value="">Select Service</option>
+                                            <option value="Web Development">Web Development</option>
+                                            <option value="Digital Marketing">Digital Marketing</option>
+                                            <option value="App Development">App Development</option>
+                                            <option value="SEO">SEO</option>
+                                            <option value="Graphic Design">Graphic Design</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    {service.type === 'Other' && (
+                                        <div style={{ flex: 1 }}>
+                                            <input
+                                                className="input-field"
+                                                placeholder="Enter Service Name"
+                                                value={service.custom}
+                                                onChange={(e) => handleServiceChange(index, 'custom', e.target.value)}
+                                                required
+                                            />
+                                        </div>
+                                    )}
+                                    {formData.services.length > 1 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => removeService(index)}
+                                            style={{ padding: '12px', background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: '12px', cursor: 'pointer' }}
+                                        >
+                                            <Trash2 size={18} />
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
 
                     <div style={{ gridColumn: 'span 2' }}>
                         <label style={labelStyle}>Address *</label>
@@ -246,17 +259,6 @@ const LeadForm = ({ user }) => {
                     <div>
                         <label style={labelStyle}>Call Date</label>
                         <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} />
-                    </div>
-
-                    <div>
-                        <label style={labelStyle}>Lead Status</label>
-                        <select name="status" className="input-field" value={formData.status} onChange={handleChange}>
-                            <option value="Interested">Interested</option>
-                            <option value="call-followup">Followup</option>
-                            <option value="Not Interested">Not Interested</option>
-                            <option value="busy">Busy</option>
-                            <option value="invalid">Invalid</option>
-                        </select>
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
