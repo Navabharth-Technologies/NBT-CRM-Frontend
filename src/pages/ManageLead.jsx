@@ -547,7 +547,18 @@ const ManageLead = ({ user }) => {
                             )}
 
                             <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
-                                <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem' }} onClick={handleAttendMeeting} disabled={submitting}>
+                                <button 
+                                    className="btn-primary" 
+                                    style={{ 
+                                        flex: 1, 
+                                        height: '56px', 
+                                        fontSize: '1.1rem',
+                                        opacity: (submitting || (outcome === 'quotation' && !quotationFile && user?.role !== 'Field Executive')) ? 0.6 : 1,
+                                        cursor: (submitting || (outcome === 'quotation' && !quotationFile && user?.role !== 'Field Executive')) ? 'not-allowed' : 'pointer'
+                                    }} 
+                                    onClick={handleAttendMeeting} 
+                                    disabled={submitting || (outcome === 'quotation' && !quotationFile && user?.role !== 'Field Executive')}
+                                >
                                     {submitting ? 'Processing...' : <><Send size={18} style={{ marginRight: '10px' }} /> {lead?.Status === 'Quotation Needed' ? 'Upload & Send Quotation' : 'Finalize Lead'}</>}
                                 </button>
                                 <button style={{ flex: 0.5, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowModal(false)}>Cancel</button>
