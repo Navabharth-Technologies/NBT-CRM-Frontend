@@ -169,12 +169,36 @@ const UserHeader = ({ user, title, onLogout }) => {
                 </div>
 
                 <div
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        cursor: 'pointer',
+                        padding: '6px 12px',
+                        borderRadius: '12px',
+                        transition: '0.2s'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                     onClick={() => navigate('/profile')}
                 >
                     <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontWeight: '700', fontSize: '0.9rem', color: '#1e293b' }}>{user.EmployeeName}</p>
-                        <p style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>{user.role}</p>
+                        <p style={{ fontWeight: '700', fontSize: '0.9rem', color: '#1e293b', margin: 0, lineHeight: 1 }}>{user.EmployeeName}</p>
+                        <p style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', margin: '4px 0 0 0', letterSpacing: '0.5px' }}>{user.role}</p>
+                    </div>
+                    <div style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '50%',
+                        background: 'linear-gradient(135deg, #6366f1, #818cf8)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'white',
+                        boxShadow: '0 4px 10px rgba(99, 102, 241, 0.2)',
+                        border: '2px solid white'
+                    }}>
+                        <User size={20} />
                     </div>
                 </div>
             </div>
