@@ -212,11 +212,8 @@ const LeadForm = ({ user }) => {
 
                     {formData.status === 'Interested' && (
                         <div style={{ gridColumn: 'span 2' }} className="fade-in">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                            <div style={{ marginBottom: '15px' }}>
                                 <label style={labelStyle}>Services Interested</label>
-                                <button type="button" onClick={addService} style={{ padding: '6px 12px', background: '#eef2ff', color: '#6366f1', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
-                                    <Plus size={14} /> Add Service
-                                </button>
                             </div>
                             {formData.services.map((service, index) => (
                                 <div key={index} style={{ display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'flex-start' }}>
@@ -258,6 +255,9 @@ const LeadForm = ({ user }) => {
                                     )}
                                 </div>
                             ))}
+                            <button type="button" onClick={addService} style={{ width: '100%', padding: '10px', background: '#f8fafc', color: '#6366f1', border: '1px dashed #6366f1', borderRadius: '12px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: '0.3s' }}>
+                                <Plus size={16} /> Add Another Service
+                            </button>
                         </div>
                     )}
 
