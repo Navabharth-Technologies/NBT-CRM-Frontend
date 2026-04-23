@@ -56,8 +56,8 @@ const LeadDetail = ({ user }) => {
         { label: 'Created', done: !!lead.CreatedAt },
         { label: 'Interested', done: lead.Status !== 'Not Interested' && lead.Status !== 'busy' && lead.Status !== 'invalid' },
         { label: 'Meeting Scheduled', done: lead.Status === 'Meeting Scheduled' || lead.meetings?.length > 0 },
-        { label: 'Quotation Sent', done: lead.Status === 'Quotation Sent' },
-        { label: 'Converted', done: lead.Status === 'Converted' || lead.Status === 'Paid' }
+        { label: 'Quotation Sent', done: lead.Status === 'Quotation Sent' || lead.Status === 'Quatation' || lead.Status === 'Due Payment' || lead.Status === 'Paid' || !!lead.QuotationPDF },
+        { label: 'Converted', done: lead.Status === 'Converted' || lead.Status === 'Paid' || lead.Status === 'Due Payment' }
     ];
 
     return (
@@ -159,8 +159,8 @@ const LeadDetail = ({ user }) => {
                                 </div>
                                 <div style={{ display: 'grid', gap: '10px' }}>
                                     <IconItem icon={<CheckCircle2 size={16} />} text="Meeting Attained" done={lead.meetings?.length > 0} />
-                                    <IconItem icon={<FileText size={16} />} text="Quotation Requested" done={lead.meetings?.some(m => m.QuotationRequested)} />
-                                    <IconItem icon={<CheckCircle2 size={16} />} text="Deal Closed" done={lead.Status === 'Converted' || lead.Status === 'Paid'} />
+                                    <IconItem icon={<FileText size={16} />} text="Quotation Requested" done={lead.meetings?.some(m => m.MeetingOutcome === 'quotation') || !!lead.QuotationPDF || lead.Status === 'Quotation Needed' || lead.Status === 'Quatation'} />
+                                    <IconItem icon={<CheckCircle2 size={16} />} text="Deal Closed" done={lead.Status === 'Converted' || lead.Status === 'Paid' || lead.Status === 'Due Payment'} />
                                 </div>
                             </div>
                         )}
