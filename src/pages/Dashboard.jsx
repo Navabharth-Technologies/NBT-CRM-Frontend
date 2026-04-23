@@ -74,6 +74,7 @@ const Dashboard = ({ user, onLogout }) => {
                         <>
                             <Link to="/tracking" style={navStyle}><Navigation size={20} /> Live Tracking</Link>
                             <Link to="/admin" style={navStyle}><Settings size={20} /> Admin Tools</Link>
+                            <Link to="/admin/history" style={navStyle}><Activity size={20} /> Lead History</Link>
                         </>
                     )}
                 </nav>
