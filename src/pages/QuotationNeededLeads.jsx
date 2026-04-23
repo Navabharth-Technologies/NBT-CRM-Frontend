@@ -1,0 +1,133 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Loader, RefreshCw, Eye, Search, FileText } from 'lucide-react';
+import UserHeader from '../components/UserHeader';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const QuotationNeededLeads = ({ user }) => {
+    const navigate = useNavigate();
+    const [leads, setLeads] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
+
+    const fetchLeads = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const res = await fetch(`${API_URL}/api/leads/status/Quotation Needed`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (!res.ok) throw new Error('Failed to fetch leads');
+            const data = await res.json();
+            setLeads(data);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchLeads();
+    }, []);
+
+    const filtered = leads.filter(l =>
+        l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+        l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+        l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
+    );
+
+    return (
+        <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
+            <UserHeader user={user} title="Quotation Requests" />
+
+            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                    <div>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Quotation Requests</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads waiting for quotation upload after FE meeting.</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#10b981' }}>
+                            {leads.length} Requests
+                        </span>
+                        <button onClick={fetchLeads} style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
+                            <RefreshCw size={16} />
+                        </button>
+                    </div>
+                </header>
+
+                <div style={{ position: 'relative', marginBottom: '24px' }}>
+                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                    <input
+                        className="input-field"
+                        style={{ paddingLeft: '44px' }}
+                        placeholder="Filter leads..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                    />
+                </div>
+
+                <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
+                    {loading ? (
+                        <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                            <Loader size={20} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
+                        </div>
+                    ) : filtered.length === 0 ? (
+                        <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>
+                            No quotation requests pending.
+                        </div>
+                    ) : (
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                            <thead>
+                                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#64748b', fontSize: '0.85rem' }}>
+                                    <th style={{ padding: '16px 20px' }}>S.No</th>
+                                    <th style={{ padding: '16px 20px' }}>Lead Name</th>
+                                    <th style={{ padding: '16px 20px' }}>Company</th>
+                                    <th style={{ padding: '16px 20px' }}>Service</th>
+                                    <th style={{ padding: '16px 20px' }}>Meeting Done By</th>
+                                    <th style={{ padding: '16px 20px' }}>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filtered.map((lead, index) => (
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                        <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{index + 1}</td>
+                                        <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || '—'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || '—'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.AssignedToName || lead.AssignedTo || 'FE'}</td>
+                                        <td style={{ padding: '16px 20px' }}>
+                                            <button
+                                                onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                    background: '#10b981',
+                                                    color: 'white',
+                                                    border: 'none',
+                                                    padding: '8px 16px',
+                                                    borderRadius: '8px',
+                                                    fontSize: '0.8rem',
+                                                    fontWeight: '600',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                <FileText size={14} /> Upload Quotation
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default QuotationNeededLeads;
