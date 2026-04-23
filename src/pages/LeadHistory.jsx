@@ -106,6 +106,7 @@ const LeadHistory = ({ user }) => {
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
                             <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                                <th style={thStyle}>S.No</th>
                                 <th style={thStyle}>Lead Name</th>
                                 <th style={thStyle}>Final Status</th>
                                 <th style={thStyle}>Contact</th>
@@ -115,8 +116,9 @@ const LeadHistory = ({ user }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredLeads.map((l) => (
+                            {filteredLeads.map((l, index) => (
                                 <tr key={l.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }} className="row-hover">
+                                    <td style={{ ...tdStyle, fontWeight: '700', color: '#94a3b8' }}>{index + 1}</td>
                                     <td style={tdStyle}>
                                         <p style={{ fontWeight: '700', margin: 0 }}>{l.FullName}</p>
                                         <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0 }}>ID: {l.LeadID}</p>
