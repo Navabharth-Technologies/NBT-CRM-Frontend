@@ -14,6 +14,7 @@ const UserHeader = ({ user, title, onLogout }) => {
     const dropdownRef = useRef(null);
 
     const fetchNotifications = async () => {
+        if (user?.role === 'Call Executive') return;
         try {
             const res = await fetch(`${API_URL}/api/notifications`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
@@ -37,10 +38,12 @@ const UserHeader = ({ user, title, onLogout }) => {
     };
 
     useEffect(() => {
-        fetchNotifications();
-        const interval = setInterval(fetchNotifications, 30000);
-        return () => clearInterval(interval);
-    }, [unreadCount]);
+        if (user?.role !== 'Call Executive') {
+            fetchNotifications();
+            const interval = setInterval(fetchNotifications, 30000);
+            return () => clearInterval(interval);
+        }
+    }, [unreadCount, user?.role]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -90,34 +93,36 @@ const UserHeader = ({ user, title, onLogout }) => {
             <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1e293b' }}>{title || 'Overview'}</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
 
-                <div style={{ position: 'relative' }} ref={dropdownRef}>
-                    <div
-                        style={{ position: 'relative', cursor: 'pointer', padding: '8px', borderRadius: '10px', transition: '0.2s', background: 'transparent' }}
-                        onClick={() => navigate('/notifications')}
-                    >
-                        <Bell size={22} color={unreadCount > 0 ? "#6366f1" : "#94a3b8"} />
-                        {unreadCount > 0 && (
-                            <span style={{
-                                position: 'absolute',
-                                top: '4px',
-                                right: '4px',
-                                background: '#ef4444',
-                                color: 'white',
-                                borderRadius: '50%',
-                                width: '18px',
-                                height: '18px',
-                                fontSize: '10px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                border: '2px solid white',
-                                fontWeight: 'bold'
-                            }}>
-                                {unreadCount > 9 ? '9+' : unreadCount}
-                            </span>
-                        )}
+                {user?.role !== 'Call Executive' && (
+                    <div style={{ position: 'relative' }} ref={dropdownRef}>
+                        <div
+                            style={{ position: 'relative', cursor: 'pointer', padding: '8px', borderRadius: '10px', transition: '0.2s', background: 'transparent' }}
+                            onClick={() => navigate('/notifications')}
+                        >
+                            <Bell size={22} color={unreadCount > 0 ? "#6366f1" : "#94a3b8"} />
+                            {unreadCount > 0 && (
+                                <span style={{
+                                    position: 'absolute',
+                                    top: '4px',
+                                    right: '4px',
+                                    background: '#ef4444',
+                                    color: 'white',
+                                    borderRadius: '50%',
+                                    width: '18px',
+                                    height: '18px',
+                                    fontSize: '10px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    border: '2px solid white',
+                                    fontWeight: 'bold'
+                                }}>
+                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                </span>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
 
                 <div
                     style={{
@@ -155,7 +160,7 @@ const UserHeader = ({ user, title, onLogout }) => {
             </div>
 
             {/* Notification Toast */}
-            {toast && (
+            {toast && user?.role !== 'Call Executive' && (
                 <div style={{
                     position: 'fixed',
                     top: '20px',
@@ -181,7 +186,7 @@ const UserHeader = ({ user, title, onLogout }) => {
                     <Check size={18} color="#10b981" style={{ marginLeft: '10px' }} />
                 </div>
             )}
-            
+
             <style>{`
                 @keyframes slideIn {
                     from { transform: translateX(100%); opacity: 0; }
