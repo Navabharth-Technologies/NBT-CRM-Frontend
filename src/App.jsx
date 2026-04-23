@@ -20,6 +20,7 @@ import CallFollowupManage from './pages/CallFollowupManage';
 import PaymentPendingLeads from './pages/PaymentPendingLeads';
 import LiveTracking from './pages/LiveTracking';
 import LeadHistory from './pages/LeadHistory';
+import Notifications from './pages/Notifications';
 
 // Load persisted session
 const savedUser = (() => {
@@ -79,6 +80,7 @@ function App() {
             <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />
             <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
             <Route path="/admin/history" element={<ProtectedRoute element={user?.role === 'Admin' ? <LeadHistory user={user} /> : <Navigate to="/dashboard" />} />} />
+            <Route path="/notifications" element={<ProtectedRoute element={<Notifications user={user} />} />} />
         </Routes>
     );
 }

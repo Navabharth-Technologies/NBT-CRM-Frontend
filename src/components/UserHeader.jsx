@@ -92,8 +92,8 @@ const UserHeader = ({ user, title, onLogout }) => {
 
                 <div style={{ position: 'relative' }} ref={dropdownRef}>
                     <div
-                        style={{ position: 'relative', cursor: 'pointer', padding: '8px', borderRadius: '10px', transition: '0.2s', background: showNotifications ? '#f1f5f9' : 'transparent' }}
-                        onClick={() => setShowNotifications(!showNotifications)}
+                        style={{ position: 'relative', cursor: 'pointer', padding: '8px', borderRadius: '10px', transition: '0.2s', background: 'transparent' }}
+                        onClick={() => navigate('/notifications')}
                     >
                         <Bell size={22} color={unreadCount > 0 ? "#6366f1" : "#94a3b8"} />
                         {unreadCount > 0 && (
@@ -117,55 +117,6 @@ const UserHeader = ({ user, title, onLogout }) => {
                             </span>
                         )}
                     </div>
-
-                    {showNotifications && (
-                        <div style={{
-                            position: 'absolute',
-                            top: '50px',
-                            right: '0',
-                            width: '320px',
-                            background: 'white',
-                            borderRadius: '16px',
-                            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
-                            border: '1px solid #f1f5f9',
-                            overflow: 'hidden'
-                        }}>
-                            <div style={{ padding: '15px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: '700' }}>Notifications</h4>
-                            </div>
-
-                            <div style={{ maxHeight: '350px', overflowY: 'auto' }}>
-                                {notifications.length > 0 ? (
-                                    notifications.map((n) => (
-                                        <div
-                                            key={n.NotificationID}
-                                            style={{
-                                                padding: '15px 20px',
-                                                borderBottom: '1px solid #f8fafc',
-                                                background: n.IsRead ? 'transparent' : 'rgba(99, 102, 241, 0.03)',
-                                                cursor: 'pointer'
-                                            }}
-                                            onClick={() => {
-                                                if (!n.IsRead) markAsRead(n.NotificationID);
-                                                if (n.LeadID) {
-                                                    navigate(`/leads/${n.LeadID}`);
-                                                    setShowNotifications(false);
-                                                }
-                                            }}
-                                        >
-                                            <p style={{ margin: 0, fontSize: '0.85rem', color: n.IsRead ? '#64748b' : '#1e293b', fontWeight: n.IsRead ? '400' : '500' }}>
-                                                {n.Message}
-                                            </p>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div style={{ padding: '40px 20px', textAlign: 'center' }}>
-                                        <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.85rem' }}>No notifications yet</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
                 </div>
 
                 <div
