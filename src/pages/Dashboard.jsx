@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard } from 'lucide-react';
+import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -67,11 +67,17 @@ const Dashboard = ({ user, onLogout }) => {
                                     <Link to="/leads/meeting-followup" style={navStyle}><Calendar size={20} /> Meeting Follow-up</Link>
                                     <Link to="/leads/quotation-needed" style={navStyle}><FileText size={20} /> Quotation Requests</Link>
                                     <Link to="/leads/payment-pending" style={navStyle}><CreditCard size={20} /> Payment Pending</Link>
+                                    <Link to="/tracking" style={navStyle}><Navigation size={20} /> Live Tracking</Link>
                                 </>
                             )}
                         </>
                     )}
-                    {user?.role === 'Admin' && <Link to="/admin" style={navStyle}><Settings size={20} /> Admin Tools</Link>}
+                    {user?.role === 'Admin' && (
+                        <>
+                            <Link to="/tracking" style={navStyle}><Navigation size={20} /> Live Tracking</Link>
+                            <Link to="/admin" style={navStyle}><Settings size={20} /> Admin Tools</Link>
+                        </>
+                    )}
                 </nav>
                 <button onClick={() => { onLogout(); navigate('/'); }} style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--danger)', background: 'none', border: 'none', cursor: 'pointer', padding: '15px', fontWeight: '600' }}>
                     <LogOut size={20} /> Logout
