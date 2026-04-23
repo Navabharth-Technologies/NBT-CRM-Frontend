@@ -30,6 +30,7 @@ const ManageLead = ({ user }) => {
     const [followupDate, setFollowupDate] = useState('');
     const [followupTime, setFollowupTime] = useState('');
     const [quotationFile, setQuotationFile] = useState(null);
+    const [isMeetingCompleted, setIsMeetingCompleted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [prevMeeting, setPrevMeeting] = useState(null);
 
@@ -80,6 +81,7 @@ const ManageLead = ({ user }) => {
             formData.append('outcome', 'rejected');
             formData.append('reason', rejectReason);
             formData.append('notes', 'Lead rejected by user');
+            formData.append('isMeetingCompleted', '0');
 
             const res = await fetch(`${API_URL}/api/leads/${id}/attend-meeting`, {
                 method: 'POST',
@@ -183,6 +185,8 @@ const ManageLead = ({ user }) => {
             const formData = new FormData();
             formData.append('notes', notes);
             formData.append('outcome', outcome);
+            const completedValue = isMeetingCompleted ? '1' : '0';
+            formData.append('isMeetingCompleted', completedValue);
 
             if (outcome === 'followup') {
                 formData.append('followupDate', followupDate);
@@ -382,9 +386,17 @@ const ManageLead = ({ user }) => {
                                 {lead.meetings.map((m, idx) => (
                                     <div key={idx} style={{ padding: '20px', background: '#fafbff', borderRadius: '12px', border: '1px solid #edf2f7', position: 'relative' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-                                            <span style={{ fontWeight: '700', color: '#1e293b' }}>
-                                                {m.MeetingOutcome ? m.MeetingOutcome.toUpperCase() : 'MEETING'}
-                                            </span>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                <span style={{ fontWeight: '700', color: '#1e293b' }}>
+                                                    {m.MeetingOutcome ? m.MeetingOutcome.toUpperCase() : 'MEETING'}
+                                                </span>
+                                                {m.IsMeetingCompleted && (
+                                                    <span style={{ fontSize: '0.7rem', background: '#10b98120', color: '#10b981', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>✓ COMPLETED</span>
+                                                )}
+                                                {!m.IsMeetingCompleted && m.MeetingOutcome && (
+                                                    <span style={{ fontSize: '0.7rem', background: '#94a3b820', color: '#94a3b8', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>NOT COMPLETED</span>
+                                                )}
+                                            </div>
                                             <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
                                                 {new Date(m.MeetingDate).toLocaleDateString()} at {m.MeetingTime}
                                             </span>
@@ -539,8 +551,40 @@ const ManageLead = ({ user }) => {
                         )}
 
                         <div style={{ display: 'grid', gap: '24px' }}>
-                            {lead.Status !== 'Quotation Needed' && (
+                            <div style={{ padding: '15px', background: '#f8fafc', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <div>
+                                    <p style={{ fontWeight: '700', color: '#1e293b' }}>Meeting Completed?</p>
+                                    <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Toggle ON to enable result fields</p>
+                                </div>
+                                <button
+                                    onClick={() => setIsMeetingCompleted(!isMeetingCompleted)}
+                                    style={{
+                                        width: '60px',
+                                        height: '32px',
+                                        borderRadius: '20px',
+                                        background: isMeetingCompleted ? '#10b981' : '#cbd5e1',
+                                        position: 'relative',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        transition: '0.3s'
+                                    }}
+                                >
+                                    <div style={{
+                                        width: '24px',
+                                        height: '24px',
+                                        background: 'white',
+                                        borderRadius: '50%',
+                                        position: 'absolute',
+                                        top: '4px',
+                                        left: isMeetingCompleted ? '32px' : '4px',
+                                        transition: '0.3s',
+                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                    }} />
+                                </button>
+                            </div>
+
+                            {lead.Status !== 'Quotation Needed' && (
+                                <div style={{ opacity: isMeetingCompleted ? 1 : 0.5, pointerEvents: isMeetingCompleted ? 'all' : 'none' }}>
                                     <label style={labelStyle}>Meeting Notes</label>
                                     <textarea
                                         className="input-field"
@@ -548,12 +592,13 @@ const ManageLead = ({ user }) => {
                                         placeholder="Brief summary of the meeting..."
                                         value={notes}
                                         onChange={e => setNotes(e.target.value)}
+                                        disabled={!isMeetingCompleted}
                                     ></textarea>
                                 </div>
                             )}
 
                             {lead.Status !== 'Quotation Needed' && (
-                                <div>
+                                <div style={{ opacity: isMeetingCompleted ? 1 : 0.5, pointerEvents: isMeetingCompleted ? 'all' : 'none' }}>
                                     <label style={labelStyle}>Meeting Outcome</label>
                                     <div style={{ display: 'flex', gap: '12px' }}>
                                         {[
@@ -564,6 +609,7 @@ const ManageLead = ({ user }) => {
                                             <button
                                                 key={opt.id}
                                                 onClick={() => setOutcome(opt.id)}
+                                                disabled={!isMeetingCompleted}
                                                 style={{
                                                     flex: 1,
                                                     padding: '12px',
@@ -573,7 +619,7 @@ const ManageLead = ({ user }) => {
                                                     background: outcome === opt.id ? `${opt.color}10` : 'white',
                                                     color: outcome === opt.id ? opt.color : '#64748b',
                                                     fontWeight: '700',
-                                                    cursor: 'pointer',
+                                                    cursor: isMeetingCompleted ? 'pointer' : 'default',
                                                     transition: '0.2s'
                                                 }}
                                             >
@@ -585,27 +631,28 @@ const ManageLead = ({ user }) => {
                             )}
 
                             {outcome === 'followup' && lead.Status !== 'Quotation Needed' && (
-                                <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                                <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', opacity: isMeetingCompleted ? 1 : 0.5, pointerEvents: isMeetingCompleted ? 'all' : 'none' }}>
                                     <div>
                                         <label style={labelStyle}><Calendar size={14} style={{ marginRight: '6px' }} /> Next Followup</label>
-                                        <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} />
+                                        <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} disabled={!isMeetingCompleted} />
                                     </div>
                                     <div>
                                         <label style={labelStyle}><Clock size={14} style={{ marginRight: '6px' }} /> Preferred Time</label>
-                                        <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} />
+                                        <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} disabled={!isMeetingCompleted} />
                                     </div>
                                 </div>
                             )}
 
                             {outcome === 'quotation' && user?.role !== 'Field Executive' && (
-                                <div className="fade-in">
+                                <div className="fade-in" style={{ opacity: isMeetingCompleted ? 1 : 0.5, pointerEvents: isMeetingCompleted ? 'all' : 'none' }}>
                                     <label style={labelStyle}><Upload size={14} style={{ marginRight: '6px' }} /> Upload Quotation PDF</label>
                                     <div style={{ position: 'relative' }}>
                                         <input
                                             type="file"
                                             accept="application/pdf"
                                             onChange={e => setQuotationFile(e.target.files[0])}
-                                            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                                            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: isMeetingCompleted ? 'pointer' : 'default' }}
+                                            disabled={!isMeetingCompleted}
                                         />
                                         <div style={{ padding: '20px', border: '2px dashed #e2e8f0', borderRadius: '12px', textAlign: 'center', color: '#94a3b8' }}>
                                             {quotationFile ? <span style={{ color: '#10b981', fontWeight: '600' }}>✓ {quotationFile.name}</span> : 'Click or Drag to upload Quotation PDF'}
@@ -615,7 +662,7 @@ const ManageLead = ({ user }) => {
                             )}
 
                             {outcome === 'quotation' && user?.role === 'Field Executive' && (
-                                <div className="fade-in" style={{ padding: '20px', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.1)' }}>
+                                <div className="fade-in" style={{ padding: '20px', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.1)', opacity: isMeetingCompleted ? 1 : 0.5 }}>
                                     <p style={{ color: '#10b981', fontSize: '0.9rem', fontWeight: '600', textAlign: 'center' }}>
                                         Meeting completed successfully. Field Marketing will be notified to prepare and upload the quotation.
                                     </p>
@@ -623,7 +670,7 @@ const ManageLead = ({ user }) => {
                             )}
 
                             {outcome === 'rejected' && (
-                                <div className="fade-in" style={{ padding: '20px', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fee2e2' }}>
+                                <div className="fade-in" style={{ padding: '20px', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fee2e2', opacity: isMeetingCompleted ? 1 : 0.5 }}>
                                     <p style={{ color: '#ef4444', fontSize: '0.9rem', fontWeight: '600', textAlign: 'center' }}>
                                         Are you sure? This lead will be marked as "Canceled" and closed.
                                     </p>
@@ -631,7 +678,12 @@ const ManageLead = ({ user }) => {
                             )}
 
                             <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
-                                <button className="btn-primary" style={{ flex: 1, height: '56px', fontSize: '1.1rem' }} onClick={handleAttendMeeting} disabled={submitting}>
+                                <button
+                                    className="btn-primary"
+                                    style={{ flex: 1, height: '56px', fontSize: '1.1rem', opacity: isMeetingCompleted ? 1 : 0.7 }}
+                                    onClick={handleAttendMeeting}
+                                    disabled={submitting || !isMeetingCompleted}
+                                >
                                     {submitting ? 'Processing...' : <><Send size={18} style={{ marginRight: '10px' }} /> {lead?.Status === 'Quotation Needed' ? 'Upload & Send Quotation' : 'Finalize Lead'}</>}
                                 </button>
                                 <button style={{ flex: 0.5, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '12px', fontWeight: '700', cursor: 'pointer' }} onClick={() => setShowModal(false)}>Cancel</button>
