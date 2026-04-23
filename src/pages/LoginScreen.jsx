@@ -15,6 +15,14 @@ const LoginScreen = ({ role, onLogin }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+
+        // Email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            setError('Please enter a valid email address.');
+            return;
+        }
+
         setLoading(true);
         try {
             const res = await fetch(`${API_URL}/api/auth/login`, {
@@ -28,7 +36,6 @@ const LoginScreen = ({ role, onLogin }) => {
                 setLoading(false);
                 return;
             }
-            // Persist token
             localStorage.setItem('crm_token', data.token);
             localStorage.setItem('crm_user', JSON.stringify(data.user));
             onLogin(data.user);
@@ -45,72 +52,41 @@ const LoginScreen = ({ role, onLogin }) => {
     };
 
     return (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px' }}>
-            <div className="glass-card fade-in" style={{ width: '420px' }}>
-                <button
-                    onClick={() => navigate('/')}
-                    style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', background: '#f1f5f9' }}>
+            <div className="glass-card fade-in" style={{ width: '420px', background: 'white', padding: '40px', borderRadius: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.05)' }}>
+                <button onClick={() => navigate('/')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <ArrowLeft size={16} /> Back
                 </button>
 
-                <h2 style={{ marginBottom: '8px' }}>Welcome Back</h2>
-                <p style={{ color: '#94a3b8', marginBottom: '30px' }}>
-                    Accessing as <strong style={{ color: '#6366f1' }}>{role?.replace('_', ' ').toUpperCase() || 'USER'}</strong>
-                </p>
+                <h2 style={{ marginBottom: '8px', color: '#1e293b' }}>Welcome Back</h2>
+                <p style={{ color: '#94a3b8', marginBottom: '30px' }}>Accessing as <strong style={{ color: '#6366f1' }}>{role?.replace('_', ' ').toUpperCase() || 'USER'}</strong></p>
 
                 {error && (
-                    <div className="fade-in" style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '12px 16px', borderRadius: '10px', marginBottom: '20px', fontSize: '0.9rem' }}>
+                    <div style={{ background: '#fef2f2', border: '1px solid #fee2e2', color: '#ef4444', padding: '12px', borderRadius: '12px', marginBottom: '20px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <AlertCircle size={16} /> {error}
                     </div>
                 )}
 
                 <form onSubmit={handleSubmit}>
                     <div style={{ marginBottom: '20px' }}>
-                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#94a3b8' }}>
-                            <Mail size={14} style={{ verticalAlign: 'middle', marginRight: '6px' }} />Email
-                        </label>
-                        <input
-                            type="email"
-                            className="input-field"
-                            placeholder="Enter your email"
-                            value={email}
-                            onChange={e => setEmail(e.target.value)}
-                            required
-                        />
+                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#64748b', fontWeight: '600' }}>Email Address</label>
+                        <input type="email" className="input-field" placeholder="name@company.com" value={email} onChange={e => setEmail(e.target.value)} required />
                     </div>
                     <div style={{ marginBottom: '30px' }}>
-                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#94a3b8' }}>
-                            <Lock size={14} style={{ verticalAlign: 'middle', marginRight: '6px' }} />Password
-                        </label>
+                        <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#64748b', fontWeight: '600' }}>Password</label>
                         <div style={{ position: 'relative' }}>
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                className="input-field"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                required
-                                style={{ paddingRight: '45px' }}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '5px' }}
-                            >
-                                {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
+                            <input type={showPassword ? 'text' : 'password'} className="input-field" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #e2e8f0' }} />
+                            <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>{showPassword ? <Eye size={18} /> : <EyeOff size={18} />}</button>
                         </div>
                     </div>
-                    <button type="submit" className="btn-primary" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }} disabled={loading}>
-                        {loading ? <><Loader size={16} style={{ animation: 'spin 1s linear infinite' }} /> Signing In...</> : 'Sign In'}
-                    </button>
+                    <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Siging In...' : 'Sign In'}</button>
                 </form>
-
-                <p style={{ marginTop: '20px', textAlign: 'center', fontSize: '0.8rem', color: '#475569' }}>
-                    Default admin: <strong>admin@lmcrm.com</strong> / <strong>Admin@1234</strong>
-                </p>
             </div>
+            <style>{`
+                .input-field { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 0.95rem; }
+                .btn-primary { width: 100%; padding: 14px; background: #6366f1; color: white; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+                .btn-primary:active { transform: scale(0.98); }
+            `}</style>
         </div>
     );
 };

@@ -56,6 +56,21 @@ const AdminPanel = ({ user }) => {
 
     const handleEmployeeChange = (e) => {
         const { name, value } = e.target;
+
+        // Restriction for Phone
+        if (name === 'phone') {
+            const onlyNums = value.replace(/[^0-9]/g, '').slice(0, 10);
+            setNewEmployee(prev => ({ ...prev, [name]: onlyNums }));
+            return;
+        }
+
+        // Restriction for Name
+        if (name === 'name') {
+            const onlyLetters = value.replace(/[^A-Za-z\s]/g, '');
+            setNewEmployee(prev => ({ ...prev, [name]: onlyLetters }));
+            return;
+        }
+
         setNewEmployee(prev => ({ ...prev, [name]: value }));
     };
 
@@ -86,6 +101,19 @@ const AdminPanel = ({ user }) => {
     const handleSubmitRegistration = async (e) => {
         e.preventDefault();
         setFormError('');
+        // Validations
+        const phoneRegex = /^[6-9][0-9]{9}$/;
+        if (newEmployee.phone && !phoneRegex.test(newEmployee.phone)) {
+            setFormError('Phone number must be 10 digits and start with 6-9.');
+            return;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(newEmployee.email)) {
+            setFormError('Please enter a valid email address.');
+            return;
+        }
+
         if (!newEmployee.name || !newEmployee.email || (!isEditing && !newEmployee.password)) {
             setFormError('Name, email, and password are required.');
             return;
