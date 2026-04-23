@@ -8,24 +8,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^6.0.1",
-    "axios": "^1.15.1",
-    "framer-motion": "^12.38.0",
-<<<<<<< HEAD
+    "@vitejs/plugin-react": "^4.0.0",
+    "axios": "latest",
+    "framer-motion": "latest",
     "leaflet": "^1.9.4",
-    "lodash": "^4.18.1",
-    "lucide-react": "^1.8.0",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5",
-    "react-leaflet": "^5.0.0",
-    "react-router-dom": "^7.14.1",
-    "socket.io-client": "^4.8.3",
-=======
-    "lucide-react": "^1.8.0",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5",
-    "react-router-dom": "^7.14.1",
->>>>>>> 9d58e681cbd3a8e69bab6cd436b91b63f5f15e20
-    "vite": "^8.0.9"
+    "lodash": "latest",
+    "lucide-react": "latest",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-leaflet": "^4.2.1",
+    "react-router-dom": "^6.0.0",
+    "socket.io-client": "^4.8.1",
+    "vite": "latest"
   }
 }

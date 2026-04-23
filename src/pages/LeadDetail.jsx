@@ -57,11 +57,7 @@ const LeadDetail = ({ user }) => {
         { label: 'Interested', done: lead.Status !== 'Not Interested' && lead.Status !== 'busy' && lead.Status !== 'invalid' },
         { label: 'Meeting Scheduled', done: lead.Status === 'Meeting Scheduled' || lead.meetings?.length > 0 },
         { label: 'Quotation Sent', done: lead.Status === 'Quotation Sent' },
-<<<<<<< HEAD
         { label: 'Converted', done: lead.Status === 'Converted' || lead.Status === 'Paid' }
-=======
-        { label: 'Converted', done: lead.Status === 'Converted' }
->>>>>>> 9d58e681cbd3a8e69bab6cd436b91b63f5f15e20
     ];
 
     return (
@@ -164,20 +160,7 @@ const LeadDetail = ({ user }) => {
                                 <div style={{ display: 'grid', gap: '10px' }}>
                                     <IconItem icon={<CheckCircle2 size={16} />} text="Meeting Attained" done={lead.meetings?.length > 0} />
                                     <IconItem icon={<FileText size={16} />} text="Quotation Requested" done={lead.meetings?.some(m => m.QuotationRequested)} />
-                                    <IconItem icon={<CheckCircle2 size={16} />} text="Deal Closed" done={lead.Status === 'Converted'} />
-                                </div>
-                            </div>
-                        )}
-
-                        {user.role === 'Admin' && (
-                            <div className="glass-card">
-                                <h3>Quick Actions</h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '20px' }}>
-                                    <button className="btn-primary" style={{ width: '100%', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }} onClick={() => setShowMeetingModal(true)}>
-                                        <PlusCircle size={16} /> Record Meeting
-                                    </button>
-                                    <button className="btn-primary" style={{ width: '100%', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', border: '1px solid #10b981', fontSize: '0.9rem' }}>Send Quotation</button>
-                                    <button className="btn-primary" style={{ width: '100%', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid #ef4444', fontSize: '0.9rem' }}>Mark Lost</button>
+                                    <IconItem icon={<CheckCircle2 size={16} />} text="Deal Closed" done={lead.Status === 'Converted' || lead.Status === 'Paid'} />
                                 </div>
                             </div>
                         )}
