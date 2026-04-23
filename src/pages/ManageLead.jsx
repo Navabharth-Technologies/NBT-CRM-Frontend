@@ -46,7 +46,6 @@ const ManageLead = ({ user }) => {
     const [showPaymentModal, setShowPaymentModal] = useState(false);
     const [paymentTotal, setPaymentTotal] = useState('');
     const [paymentPaid, setPaymentPaid] = useState('');
-    const [paymentPending, setPaymentPending] = useState('');
     const [paymentDate, setPaymentDate] = useState('');
     const [paymentDue, setPaymentDue] = useState('');
 
@@ -72,33 +71,6 @@ const ManageLead = ({ user }) => {
     useEffect(() => {
         fetchLead();
     }, [id]);
-
-    const submitRejectLead = async () => {
-        if (!rejectReason.trim()) return alert('Please enter a reason for rejection.');
-        setSubmitting(true);
-        try {
-            const formData = new FormData();
-            formData.append('outcome', 'rejected');
-            formData.append('reason', rejectReason);
-            formData.append('notes', 'Lead rejected by user');
-            formData.append('isMeetingCompleted', '0');
-
-            const res = await fetch(`${API_URL}/api/leads/${id}/attend-meeting`, {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
-                body: formData
-            });
-
-            if (!res.ok) throw new Error('Failed to reject lead');
-            setLead(prev => ({ ...prev, Status: 'Canceled' }));
-            setShowRejectModal(false);
-            alert('Lead Rejected successfully');
-        } catch (err) {
-            alert(err.message);
-        } finally {
-            setSubmitting(false);
-        }
-    };
 
     const handleAcceptPayment = async () => {
         const total = parseFloat(paymentTotal);
@@ -148,13 +120,11 @@ const ManageLead = ({ user }) => {
             setIsBalancePayment(true);
             setPaymentTotal(lead.PaymentTotal || '');
             setPaymentPaid('');
-            setPaymentPending(pendingValue);
             setPaymentDate(new Date().toISOString().split('T')[0]);
         } else {
             setIsBalancePayment(false);
             setPaymentTotal('');
             setPaymentPaid('');
-            setPaymentPending('');
             setPaymentDate(new Date().toISOString().split('T')[0]);
         }
         setShowPaymentModal(true);
@@ -188,7 +158,7 @@ const ManageLead = ({ user }) => {
             setLead(prev => ({ ...prev, Status: resData.status }));
             setShowModal(false);
             alert(`Process completed: Status is now ${resData.status}`);
-            fetchLead(); // Refresh history
+            fetchLead();
         } catch (err) {
             alert(err.message);
         } finally {
@@ -226,10 +196,10 @@ const ManageLead = ({ user }) => {
                     )}
 
                     <div style={{ gridColumn: 'span 2', display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '20px' }}>
-                        {['Quatation', 'Due Payment', 'Quotation Needed'].includes(lead.Status) ? (
+                        {['Interested', 'Meeting Scheduled', 'Quatation', 'Due Payment', 'Quotation Needed', 'followup', 'call-followup', 'meeting followup'].includes(lead.Status) ? (
                             <>
-                                {lead.Status !== 'Quotation Needed' && (
-                                    <button onClick={openPaymentModal} className="btn-primary" style={{ background: '#10b981' }}><CheckCircle2 size={20} /> {lead.Status === 'Due Payment' ? 'Pay Balance' : 'Accept Payment'}</button>
+                                {lead.Status === 'Due Payment' && (
+                                    <button onClick={openPaymentModal} className="btn-primary" style={{ background: '#10b981' }}><CheckCircle2 size={20} /> Pay Balance</button>
                                 )}
                                 <button onClick={() => setShowModal(true)} className="btn-primary" style={{ background: '#6366f1' }}><Calendar size={20} /> Attend Meeting / Finalize</button>
                                 <button onClick={() => setShowRejectModal(true)} className="btn-primary" style={{ background: '#ef4444' }}><XCircle size={20} /> Reject Lead</button>
@@ -238,47 +208,111 @@ const ManageLead = ({ user }) => {
                             <button disabled className="btn-primary" style={{ opacity: 0.7 }}>{lead.Status}</button>
                         )}
                     </div>
-
-                    {lead.meetings && lead.meetings.length > 0 && (
-                        <div style={{ gridColumn: 'span 2', marginTop: '40px' }}>
-                            <h3 style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '10px' }}>History</h3>
-                            {lead.meetings.map((m, i) => (
-                                <div key={i} style={{ padding: '15px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '10px' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                        <strong>{m.MeetingOutcome?.toUpperCase()}</strong>
-                                        <span>{new Date(m.MeetingDate).toLocaleDateString()}</span>
-                                    </div>
-                                    <p>{m.MeetingNotes}</p>
-                                    {m.IsMeetingCompleted && <span style={{ color: '#10b981', fontSize: '0.8rem' }}>✓ Completed</span>}
-                                </div>
-                            ))}
-                        </div>
-                    )}
                 </div>
             </div>
 
-            {/* Modal Components (Simplified for brevity in resolution) */}
             {showModal && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ background: 'white', width: '500px', borderRadius: '20px', padding: '30px' }}>
-                        <h2>Finalize Result</h2>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '20px 0', padding: '10px', background: '#f8fafc', borderRadius: '10px' }}>
-                            <span>Meeting Completed?</span>
-                            <button onClick={() => setIsMeetingCompleted(!isMeetingCompleted)} style={{ background: isMeetingCompleted ? '#10b981' : '#cbd5e1', border: 'none', width: '50px', height: '24px', borderRadius: '12px', cursor: 'pointer', position: 'relative' }}>
-                                <div style={{ width: '20px', height: '20px', background: 'white', borderRadius: '50%', position: 'absolute', top: '2px', left: isMeetingCompleted ? '28px' : '2px', transition: '0.2s' }} />
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
+                    <div style={{ background: 'white', width: '550px', borderRadius: '24px', padding: '40px', boxShadow: '0 30px 60px rgba(0,0,0,0.2)' }}>
+                        <h2 style={{ fontSize: '1.8rem', marginBottom: '8px' }}>Finalize Lead Status</h2>
+                        <p style={{ color: '#94a3b8', marginBottom: '24px' }}>Review the meeting results and select the next step.</p>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '24px', padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                            <span style={{ fontWeight: '600', color: '#475569' }}>Meeting Completed?</span>
+                            <button
+                                onClick={() => setIsMeetingCompleted(!isMeetingCompleted)}
+                                style={{
+                                    width: '50px',
+                                    height: '24px',
+                                    borderRadius: '12px',
+                                    background: isMeetingCompleted ? '#10b981' : '#cbd5e1',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    position: 'relative',
+                                    transition: '0.3s'
+                                }}
+                            >
+                                <div style={{
+                                    width: '18px',
+                                    height: '18px',
+                                    background: 'white',
+                                    borderRadius: '50%',
+                                    position: 'absolute',
+                                    top: '3px',
+                                    left: isMeetingCompleted ? '29px' : '3px',
+                                    transition: '0.3s'
+                                }} />
                             </button>
+                            <span style={{ fontSize: '0.85rem', fontWeight: '700', color: isMeetingCompleted ? '#10b981' : '#94a3b8' }}>
+                                {isMeetingCompleted ? 'YES' : 'NO'}
+                            </span>
                         </div>
-                        <textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes..." style={{ width: '100%', height: '100px', marginBottom: '20px', padding: '10px', borderRadius: '8px', border: '1px solid #ddd' }} />
-                        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-                            <button onClick={() => setOutcome('followup')} style={{ flex: 1, padding: '10px', background: outcome === 'followup' ? '#f59e0b' : '#eee', border: 'none', borderRadius: '8px' }}>Followup</button>
-                            <button onClick={() => setOutcome('quotation')} style={{ flex: 1, padding: '10px', background: outcome === 'quotation' ? '#10b981' : '#eee', border: 'none', borderRadius: '8px' }}>Quotation</button>
-                        </div>
-                        <button onClick={handleAttendMeeting} className="btn-primary" style={{ width: '100%' }}>Submit</button>
-                        <button onClick={() => setShowModal(false)} style={{ width: '100%', marginTop: '10px', background: 'none', border: 'none', color: '#64748b' }}>Cancel</button>
+
+                        {(!isMeetingCompleted && lead.Status !== 'Quotation Needed') ? (
+                            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+                                <AlertCircle size={30} style={{ marginBottom: '10px' }} />
+                                <p>Please mark meeting as completed to enable actions.</p>
+                                <button style={{ marginTop: '20px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: 'bold' }} onClick={() => setShowModal(false)}>Cancel</button>
+                            </div>
+                        ) : (
+                            <div style={{ display: 'grid', gap: '24px' }}>
+                                <div>
+                                    <label style={labelStyle}>Meeting Notes</label>
+                                    <textarea
+                                        className="input-field"
+                                        style={{ height: '100px', resize: 'none' }}
+                                        placeholder="Summary..."
+                                        value={notes}
+                                        onChange={e => setNotes(e.target.value)}
+                                    ></textarea>
+                                </div>
+                                <div>
+                                    <label style={labelStyle}>Outcome</label>
+                                    <div style={{ display: 'flex', gap: '12px' }}>
+                                        {['followup', 'quotation', 'rejected'].map(opt => (
+                                            <button
+                                                key={opt}
+                                                onClick={() => setOutcome(opt)}
+                                                style={{
+                                                    flex: 1,
+                                                    padding: '12px',
+                                                    borderRadius: '12px',
+                                                    border: '2px solid',
+                                                    borderColor: outcome === opt ? '#6366f1' : '#f1f5f9',
+                                                    background: outcome === opt ? '#6366f110' : 'white',
+                                                    color: outcome === opt ? '#6366f1' : '#64748b',
+                                                    fontWeight: '700',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {outcome === 'followup' && (
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                                        <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} />
+                                        <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} />
+                                    </div>
+                                )}
+
+                                {outcome === 'quotation' && (
+                                    <input type="file" accept="application/pdf" onChange={e => setQuotationFile(e.target.files[0])} />
+                                )}
+
+                                <div style={{ display: 'flex', gap: '15px' }}>
+                                    <button className="btn-primary" style={{ flex: 1 }} onClick={handleAttendMeeting} disabled={submitting}>
+                                        {submitting ? 'Updating...' : 'Submit Action'}
+                                    </button>
+                                    <button style={{ flex: 0.5, background: '#f1f5f9', border: 'none', borderRadius: '12px', cursor: 'pointer' }} onClick={() => setShowModal(false)}>Cancel</button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
-            {/* ... other modals (Payment, Reject) similarly handled ... */}
         </div>
     );
 };
