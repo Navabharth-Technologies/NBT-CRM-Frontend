@@ -190,12 +190,65 @@ const LeadForm = ({ user }) => {
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
-                        <label style={labelStyle}>Address *</label>
-                        <textarea name="address" className="input-field" rows="2" placeholder="Enter Full Address" value={formData.address} onChange={handleChange} required></textarea>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                            <label style={labelStyle}>Services Interested</label>
+                            <button type="button" onClick={addService} style={{ padding: '6px 12px', background: '#eef2ff', color: '#6366f1', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
+                                <Plus size={14} /> Add Service
+                            </button>
+                        </div>
+                        {formData.services.map((service, index) => (
+                            <div key={index} style={{ display: 'flex', gap: '15px', marginBottom: '15px', alignItems: 'flex-start' }}>
+                                <div style={{ flex: 1 }}>
+                                    <select
+                                        className="input-field"
+                                        value={service.type}
+                                        onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Select Service</option>
+                                        <option value="Web Development">Web Development</option>
+                                        <option value="Digital Marketing">Digital Marketing</option>
+                                        <option value="App Development">App Development</option>
+                                        <option value="SEO">SEO</option>
+                                        <option value="Graphic Design">Graphic Design</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                {service.type === 'Other' && (
+                                    <div style={{ flex: 1 }}>
+                                        <input
+                                            className="input-field"
+                                            placeholder="Enter Service Name"
+                                            value={service.custom}
+                                            onChange={(e) => handleServiceChange(index, 'custom', e.target.value)}
+                                            required
+                                        />
+                                    </div>
+                                )}
+                                {formData.services.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => removeService(index)}
+                                        style={{ padding: '12px', background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: '12px', cursor: 'pointer' }}
+                                    >
+                                        <Trash2 size={18} />
+                                    </button>
+                                )}
+                            </div>
+                        ))}
                     </div>
 
-                    {/* ... rest of the form ... */}
                     <div style={{ gridColumn: 'span 2' }}>
+                        <label style={labelStyle}>Address *</label>
+                        <textarea name="address" className="input-field" rows="3" placeholder="Enter Full Address" value={formData.address} onChange={handleChange} required></textarea>
+                    </div>
+
+                    <div>
+                        <label style={labelStyle}>Call Date</label>
+                        <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} />
+                    </div>
+
+                    <div>
                         <label style={labelStyle}>Lead Status</label>
                         <select name="status" className="input-field" value={formData.status} onChange={handleChange}>
                             <option value="Interested">Interested</option>
@@ -205,6 +258,44 @@ const LeadForm = ({ user }) => {
                             <option value="invalid">Invalid</option>
                         </select>
                     </div>
+
+                    <div style={{ gridColumn: 'span 2' }}>
+                        <label style={labelStyle}>Call Note</label>
+                        <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange}></textarea>
+                    </div>
+
+                    {formData.status === 'Interested' && (
+                        <>
+                            <div className="fade-in">
+                                <label style={labelStyle}>Meeting Date</label>
+                                <input type="date" name="meetingDate" className="input-field" value={formData.meetingDate} onChange={handleChange} required />
+                            </div>
+                            <div className="fade-in">
+                                <label style={labelStyle}>Meeting Time</label>
+                                <input type="time" name="meetingTime" className="input-field" value={formData.meetingTime} onChange={handleChange} required />
+                            </div>
+                        </>
+                    )}
+
+                    {formData.status === 'call-followup' && (
+                        <>
+                            <div className="fade-in">
+                                <label style={labelStyle}>Followup Date</label>
+                                <input type="date" name="followupDate" className="input-field" value={formData.followupDate} onChange={handleChange} required />
+                            </div>
+                            <div className="fade-in">
+                                <label style={labelStyle}>Followup Time</label>
+                                <input type="time" name="followupTime" className="input-field" value={formData.followupTime} onChange={handleChange} required />
+                            </div>
+                        </>
+                    )}
+
+                    {formData.status === 'Not Interested' && (
+                        <div style={{ gridColumn: 'span 2' }} className="fade-in">
+                            <label style={labelStyle}>Reason</label>
+                            <textarea name="reason" className="input-field" rows="2" placeholder="Why not interested?" value={formData.reason} onChange={handleChange} required></textarea>
+                        </div>
+                    )}
 
                     <button type="submit" className="btn-primary" style={{ gridColumn: 'span 2', marginTop: '20px' }} disabled={submitting}>
                         {submitting ? 'Saving...' : 'Save Lead'}
