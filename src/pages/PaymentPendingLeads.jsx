@@ -70,23 +70,31 @@ const PaymentPendingLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
-                                <tr style={{ background: '#f8fafc' }}>
-                                    <th style={{ padding: '20px' }}>Client</th>
-                                    <th style={{ padding: '20px' }}>Total Amount</th>
-                                    <th style={{ padding: '20px' }}>Pending</th>
-                                    <th style={{ padding: '20px' }}>Status</th>
-                                    <th style={{ padding: '20px' }}>Action</th>
+                                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>S.No</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Client</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Total Amount</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Pending</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Status</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Due Date</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {filtered.map(lead => (
-                                    <tr key={lead.LeadID}>
-                                        <td style={{ padding: '20px' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '20px' }}>₹{Number(lead.PaymentTotal || 0).toLocaleString()}</td>
-                                        <td style={{ padding: '20px' }}>₹{Number(lead.LatestPendingAmount || 0).toLocaleString()}</td>
-                                        <td style={{ padding: '20px' }}>{lead.Status}</td>
-                                        <td style={{ padding: '20px' }}>
-                                            <button onClick={() => navigate(`/leads/manage/${lead.LeadID}`)} className="btn-primary">Manage</button>
+                                {filtered.map((lead, index) => (
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                        <td style={{ padding: '16px 20px', color: '#64748b' }}>{index + 1}</td>
+                                        <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '16px 20px' }}>₹{Number(lead.PaymentTotal || 0).toLocaleString()}</td>
+                                        <td style={{ padding: '16px 20px', color: '#ef4444', fontWeight: '700' }}>₹{Number(lead.LatestPendingAmount || 0).toLocaleString()}</td>
+                                        <td style={{ padding: '16px 20px' }}>
+                                            <span style={{ padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', background: '#f1f5f9', color: '#64748b' }}>{lead.Status}</span>
+                                        </td>
+                                        <td style={{ padding: '16px 20px', color: '#64748b', fontWeight: '500' }}>
+                                            {lead.Status === 'Due Payment' && lead.DuePaymentDate ? new Date(lead.DuePaymentDate).toLocaleDateString('en-IN') : '—'}
+                                        </td>
+                                        <td style={{ padding: '16px 20px' }}>
+                                            <button onClick={() => navigate(`/leads/manage/${lead.LeadID}`)} className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.8rem', width: 'auto' }}>Manage</button>
                                         </td>
                                     </tr>
                                 ))}
