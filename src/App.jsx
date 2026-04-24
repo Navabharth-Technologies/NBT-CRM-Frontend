@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Toaster, toast } from 'react-hot-toast';
+import io from 'socket.io-client';
 import useLocationTracker from './utils/useLocationTracker';
 import EntryScreen from './pages/EntryScreen';
 import LoginScreen from './pages/LoginScreen';
@@ -43,6 +45,36 @@ function App() {
     // Global Location Tracking (Only for Field Executives)
     useLocationTracker(user);
 
+    // Real-time Notifications
+    useEffect(() => {
+        if (!user) return;
+
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const socket = io(API_URL);
+
+        socket.emit('join', { userId: user.id || user.UserID, role: user.role });
+
+        socket.on('notification', (data) => {
+            toast.success(data.message, {
+                duration: 5000,
+                position: 'top-right',
+                style: {
+                    background: '#ffffff',
+                    color: '#1e293b',
+                    fontWeight: '600',
+                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                    borderRadius: '12px',
+                    borderLeft: '4px solid #6366f1'
+                },
+                icon: '🔔'
+            });
+            // Also trigger a refresh in UserHeader if possible, 
+            // but for now, simple toast is what user requested.
+        });
+
+        return () => socket.disconnect();
+    }, [user]);
+
     const handleLogin = (userData) => {
         setUser(userData);
     };
@@ -69,29 +101,32 @@ function App() {
     };
 
     return (
-        <Routes>
-            <Route path="/" element={<EntryScreen onSelectRole={handleSetRole} />} />
-            <Route path="/login" element={<LoginScreen role={selectedRole} onLogin={handleLogin} />} />
-            <Route path="/reset-password" element={user && user.isFirstLogin ? <ResetPassword user={user} onComplete={handleLevelUp} /> : <Navigate to="/dashboard" />} />
+        <>
+            <Toaster />
+            <Routes>
+                <Route path="/" element={<EntryScreen onSelectRole={handleSetRole} />} />
+                <Route path="/login" element={<LoginScreen role={selectedRole} onLogin={handleLogin} />} />
+                <Route path="/reset-password" element={user && user.isFirstLogin ? <ResetPassword user={user} onComplete={handleLevelUp} /> : <Navigate to="/dashboard" />} />
 
-            <Route path="/dashboard" element={<ProtectedRoute element={<Dashboard user={user} onLogout={handleLogout} />} />} />
-            <Route path="/leads/new" element={<ProtectedRoute element={<LeadForm user={user} />} />} />
-            <Route path="/leads" element={<ProtectedRoute element={<LeadList user={user} />} />} />
-            <Route path="/leads/:id" element={<ProtectedRoute element={<LeadDetail user={user} />} />} />
-            <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
-            <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
-            <Route path="/leads/interested" element={<ProtectedRoute element={<InterestedLeads user={user} />} />} />
-            <Route path="/leads/lead-gen-followup" element={<ProtectedRoute element={<LeadGenFollowupLeads user={user} />} />} />
-            <Route path="/leads/meeting-followup" element={<ProtectedRoute element={<MeetingFollowupLeads user={user} />} />} />
-            <Route path="/leads/quotation-needed" element={<ProtectedRoute element={<QuotationNeededLeads user={user} />} />} />
-            <Route path="/admin/operations/:id" element={<ProtectedRoute element={<EmployeeOperations user={user} />} />} />
-            <Route path="/leads/payment-pending" element={<ProtectedRoute element={<PaymentPendingLeads user={user} />} />} />
-            <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
-            <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />
-            <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
-            <Route path="/admin/history" element={<ProtectedRoute element={user?.role === 'Admin' ? <LeadHistory user={user} /> : <Navigate to="/dashboard" />} />} />
-            <Route path="/notifications" element={<ProtectedRoute element={<Notifications user={user} />} />} />
-        </Routes>
+                <Route path="/dashboard" element={<ProtectedRoute element={<Dashboard user={user} onLogout={handleLogout} />} />} />
+                <Route path="/leads/new" element={<ProtectedRoute element={<LeadForm user={user} />} />} />
+                <Route path="/leads" element={<ProtectedRoute element={<LeadList user={user} />} />} />
+                <Route path="/leads/:id" element={<ProtectedRoute element={<LeadDetail user={user} />} />} />
+                <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
+                <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
+                <Route path="/leads/interested" element={<ProtectedRoute element={<InterestedLeads user={user} />} />} />
+                <Route path="/leads/lead-gen-followup" element={<ProtectedRoute element={<LeadGenFollowupLeads user={user} />} />} />
+                <Route path="/leads/meeting-followup" element={<ProtectedRoute element={<MeetingFollowupLeads user={user} />} />} />
+                <Route path="/leads/quotation-needed" element={<ProtectedRoute element={<QuotationNeededLeads user={user} />} />} />
+                <Route path="/admin/operations/:id" element={<ProtectedRoute element={<EmployeeOperations user={user} />} />} />
+                <Route path="/leads/payment-pending" element={<ProtectedRoute element={<PaymentPendingLeads user={user} />} />} />
+                <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
+                <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />
+                <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/history" element={<ProtectedRoute element={user?.role === 'Admin' ? <LeadHistory user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/notifications" element={<ProtectedRoute element={<Notifications user={user} />} />} />
+            </Routes>
+        </>
     );
 }
 

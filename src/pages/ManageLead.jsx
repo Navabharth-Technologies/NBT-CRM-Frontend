@@ -139,7 +139,7 @@ const ManageLead = ({ user }) => {
     };
 
     const handleAttendMeeting = async () => {
-        const isFmQuotation = user?.role === 'Field Marketing' && lead.Status === 'Quotation Needed' && outcome === 'quotation';
+        const isFmQuotation = user?.role === 'Field Marketing' && outcome === 'quotation';
 
         if (!isFmQuotation && !notes.trim()) return alert('Please enter meeting notes.');
         setSubmitting(true);
@@ -219,9 +219,15 @@ const ManageLead = ({ user }) => {
                             ) : (
                                 <>
                                     {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meeting followup' || lead.Status === 'call-followup') && (
-                                        <button className="btn-primary" style={{ flex: 1 }} onClick={openMeetingModal}>
-                                            <Calendar size={18} /> {lead.Status === 'Quotation Needed' ? 'Upload Quotation' : 'Attend Meeting / Finalize'}
-                                        </button>
+                                        user?.role === 'Field Executive' && lead.Status === 'Quotation Needed' ? (
+                                            <div style={{ flex: 1, padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                                                <CheckCircle2 size={18} color="#10b981" /> Request forwarded to field marketing
+                                            </div>
+                                        ) : (
+                                            <button className="btn-primary" style={{ flex: 1 }} onClick={openMeetingModal}>
+                                                <Calendar size={18} /> {lead.Status === 'Quotation Needed' ? 'Upload Quotation' : 'Attend Meeting / Finalize'}
+                                            </button>
+                                        )
                                     )}
 
                                     {(lead.Status === 'Quatation' || lead.Status === 'Quotation Done' || lead.Status === 'Due Payment') && (
@@ -316,6 +322,13 @@ const ManageLead = ({ user }) => {
                                                     <label style={labelStyle}>Followup Time</label>
                                                     <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required />
                                                 </div>
+                                            </div>
+                                        )}
+
+                                        {outcome === 'quotation' && user?.role === 'Field Marketing' && (
+                                            <div style={{ marginBottom: '20px' }} className="fade-in">
+                                                <label style={labelStyle}>Upload Quotation (PDF) *</label>
+                                                <input type="file" accept=".pdf" className="input-field" onChange={e => setQuotationFile(e.target.files[0])} required />
                                             </div>
                                         )}
 

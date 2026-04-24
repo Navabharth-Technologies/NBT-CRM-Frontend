@@ -164,6 +164,21 @@ const LeadDetail = ({ user }) => {
                                 </div>
                             </div>
                         )}
+
+                        {parseFloat(lead.LatestPendingAmount) > 0 && (
+                            <div className="glass-card" style={{ background: '#fef2f2', border: '1px solid #fee2e2' }}>
+                                <h3 style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <AlertCircle size={20} /> Due Payment
+                                </h3>
+                                <div style={{ marginTop: '20px', padding: '15px', background: 'white', borderRadius: '12px' }}>
+                                    <label style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Pending Amount</label>
+                                    <h2 style={{ fontSize: '2rem', color: '#ef4444', margin: '5px 0' }}>₹{parseFloat(lead.LatestPendingAmount).toLocaleString()}</h2>
+                                    <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#64748b' }}>
+                                        Project Total: ₹{parseFloat(lead.PaymentTotal || 0).toLocaleString()}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

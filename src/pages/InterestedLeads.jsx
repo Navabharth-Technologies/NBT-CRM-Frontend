@@ -116,6 +116,7 @@ const InterestedLeads = ({ user }) => {
                                         <td style={{ padding: '16px 20px', display: 'flex', gap: '12px' }}>
                                             <button
                                                 onClick={() => setSelectingLead(lead)}
+                                                disabled={!!lead.AssignedTo}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -127,13 +128,15 @@ const InterestedLeads = ({ user }) => {
                                                     borderRadius: '8px',
                                                     fontSize: '0.8rem',
                                                     fontWeight: '600',
-                                                    cursor: 'pointer'
+                                                    cursor: lead.AssignedTo ? 'not-allowed' : 'pointer',
+                                                    opacity: lead.AssignedTo ? 0.5 : 1
                                                 }}
                                             >
                                                 <UserPlus size={14} /> Assign
                                             </button>
                                             <button
                                                 onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                disabled={!!lead.AssignedTo}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -145,7 +148,8 @@ const InterestedLeads = ({ user }) => {
                                                     borderRadius: '8px',
                                                     fontSize: '0.8rem',
                                                     fontWeight: '600',
-                                                    cursor: 'pointer'
+                                                    cursor: lead.AssignedTo ? 'not-allowed' : 'pointer',
+                                                    opacity: lead.AssignedTo ? 0.5 : 1
                                                 }}
                                             >
                                                 <Eye size={14} /> Manage

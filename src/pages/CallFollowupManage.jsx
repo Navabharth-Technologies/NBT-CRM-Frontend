@@ -27,6 +27,9 @@ const CallFollowupManage = ({ user }) => {
     const [status, setStatus] = useState('call-followup');
     const [followupDate, setFollowupDate] = useState('');
     const [followupTime, setFollowupTime] = useState('');
+    const [meetingDate, setMeetingDate] = useState('');
+    const [meetingTime, setMeetingTime] = useState('');
+    const [services, setServices] = useState([{ type: '', custom: '' }]);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -49,15 +52,31 @@ const CallFollowupManage = ({ user }) => {
         fetchLead();
     }, [id]);
 
+    const handleServiceChange = (index, field, value) => {
+        const newServices = [...services];
+        newServices[index][field] = value;
+        setServices(newServices);
+    };
+
+    const addService = () => setServices([...services, { type: '', custom: '' }]);
+    const removeService = (index) => setServices(services.filter((_, i) => i !== index));
+
     const handleUpdate = async (e) => {
         e.preventDefault();
         setSubmitting(true);
         try {
+            const serviceSummary = status === 'Interested'
+                ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
+                : '';
+
             const payload = {
                 status,
                 callNote,
+                serviceInterested: serviceSummary,
                 followupDate: status === 'call-followup' ? followupDate : null,
-                followupTime: status === 'call-followup' ? formatTo12Hr(followupTime) : null
+                followupTime: status === 'call-followup' ? formatTo12Hr(followupTime) : null,
+                meetingDate: status === 'Interested' ? meetingDate : null,
+                meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
             };
 
             const res = await fetch(`${API_URL}/api/leads/${id}/call-update`, {
@@ -143,6 +162,56 @@ const CallFollowupManage = ({ user }) => {
                                 <option value="not answere">Not Answered</option>
                             </select>
                         </div>
+
+                        {status === 'Interested' && (
+                            <>
+                                <div style={{ marginBottom: '20px' }} className="fade-in">
+                                    <label style={labelStyle}>Services Interested</label>
+                                    {services.map((service, index) => (
+                                        <div key={index} style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={service.type}
+                                                onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
+                                            >
+                                                <option value="">Select Service</option>
+                                                <option value="Web Development">Web Development</option>
+                                                <option value="Digital Marketing">Digital Marketing</option>
+                                                <option value="App Development">App Development</option>
+                                                <option value="SEO">SEO</option>
+                                                <option value="Graphic Design">Graphic Design</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                            {service.type === 'Other' && (
+                                                <input
+                                                    className="input-field"
+                                                    style={{ flex: 1 }}
+                                                    placeholder="Custom Service"
+                                                    value={service.custom}
+                                                    onChange={(e) => handleServiceChange(index, 'custom', e.target.value)}
+                                                />
+                                            )}
+                                            {services.length > 1 && (
+                                                <button type="button" onClick={() => removeService(index)} style={{ background: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: '8px', padding: '0 10px', cursor: 'pointer' }}>×</button>
+                                            )}
+                                        </div>
+                                    ))}
+                                    <button type="button" onClick={addService} style={{ background: 'none', border: '1px dashed #6366f1', color: '#6366f1', padding: '8px 15px', borderRadius: '8px', fontSize: '0.8rem', cursor: 'pointer' }}>+ Add Service</button>
+                                </div>
+
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
+                                    <div>
+                                        <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Meeting Date</label>
+                                        <input type="date" className="input-field" value={meetingDate} onChange={e => setMeetingDate(e.target.value)} required={status === 'Interested'} />
+                                    </div>
+                                    <div>
+                                        <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Meeting Time</label>
+                                        <input type="time" className="input-field" value={meetingTime} onChange={e => setMeetingTime(e.target.value)} required={status === 'Interested'} />
+                                    </div>
+                                </div>
+                            </>
+                        )}
 
                         {status === 'call-followup' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
