@@ -36,7 +36,9 @@ const Dashboard = ({ user, onLogout }) => {
         { label: 'Total Leads', key: 'totalLeads', color: '#6366f1' },
         { label: 'Conversions', key: 'conversions', color: '#10b981' },
         { label: 'Pending', key: 'pending', color: '#f59e0b' },
-        { label: 'Revenue', key: 'totalRevenue', color: '#ec4899', isCurrency: true }
+        ...(user?.role !== 'Call Executive' && user?.role !== 'Field Executive' ? [
+            { label: 'Revenue', key: 'totalRevenue', color: '#ec4899', isCurrency: true }
+        ] : [])
     ];
 
     return (
