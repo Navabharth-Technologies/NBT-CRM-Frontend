@@ -29,7 +29,16 @@ const savedUser = (() => {
 
 function App() {
     const [user, setUser] = useState(savedUser);
-    const [selectedRole, setSelectedRole] = useState(null);
+    const [selectedRole, setSelectedRole] = useState(localStorage.getItem('selected_role'));
+
+    const handleSetRole = (role) => {
+        setSelectedRole(role);
+        if (role) {
+            localStorage.setItem('selected_role', role);
+        } else {
+            localStorage.removeItem('selected_role');
+        }
+    };
 
     // Global Location Tracking (Only for Field Executives)
     useLocationTracker(user);
@@ -47,6 +56,7 @@ function App() {
         localStorage.removeItem('crm_user');
         setUser(null);
         setSelectedRole(null);
+        localStorage.removeItem('selected_role');
     };
 
     const ProtectedRoute = ({ element }) => {
@@ -60,7 +70,7 @@ function App() {
 
     return (
         <Routes>
-            <Route path="/" element={<EntryScreen onSelectRole={setSelectedRole} />} />
+            <Route path="/" element={<EntryScreen onSelectRole={handleSetRole} />} />
             <Route path="/login" element={<LoginScreen role={selectedRole} onLogin={handleLogin} />} />
             <Route path="/reset-password" element={user && user.isFirstLogin ? <ResetPassword user={user} onComplete={handleLevelUp} /> : <Navigate to="/dashboard" />} />
 
