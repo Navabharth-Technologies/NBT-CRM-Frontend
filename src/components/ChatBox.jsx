@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, X, Send, User, Loader, Minus } from 'lucide-react';
+import { MessageSquare, X, Send, User, Loader, Minus, Trash2 } from 'lucide-react';
 import io from 'socket.io-client';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -112,7 +112,29 @@ const ChatBox = ({ user, partner, onClose }) => {
     const handleTextChange = (e) => {
         setInputText(e.target.value);
         const targetId = activePartner.UserID || activePartner.id;
-        socketRef.current.emit('typing', { receiverId: targetId, isTyping: e.target.value.length > 0 });
+        if (socketRef.current) socketRef.current.emit('typing', { receiverId: targetId, isTyping: e.target.value.length > 0 });
+    };
+
+    const clearHistory = async () => {
+        if (!window.confirm('Are you sure you want to clear the entire chat history?')) return;
+        const targetId = activePartner.UserID || activePartner.id;
+        try {
+            const res = await fetch(`${API_URL}/api/chat/clear/${targetId}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+            });
+            if (res.ok) setMessages([]);
+        } catch (err) { console.error(err); }
+    };
+
+    const deleteMessage = async (msgId) => {
+        try {
+            const res = await fetch(`${API_URL}/api/chat/message/${msgId}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+            });
+            if (res.ok) setMessages(prev => prev.filter(m => m.MessageID !== msgId));
+        } catch (err) { console.error(err); }
     };
 
     if (!partner) return null;
@@ -156,7 +178,14 @@ const ChatBox = ({ user, partner, onClose }) => {
                         <div style={{ fontSize: '0.7rem', opacity: 0.8 }}>{activePartner.Role}</div>
                     </div>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <button
+                        onClick={(e) => { e.stopPropagation(); clearHistory(); }}
+                        title="Clear History"
+                        style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <Trash2 size={16} />
+                    </button>
                     <button style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}><Minus size={18} /></button>
                     <button onClick={(e) => { e.stopPropagation(); onClose(); }} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}><X size={18} /></button>
                 </div>
@@ -174,12 +203,13 @@ const ChatBox = ({ user, partner, onClose }) => {
                             messages.map((msg, i) => {
                                 const isMine = msg.SenderID === (user.id || user.UserID);
                                 return (
-                                    <div key={i} style={{
+                                    <div key={i} className="message-container" style={{
                                         alignSelf: isMine ? 'flex-end' : 'flex-start',
                                         maxWidth: '80%',
                                         display: 'flex',
                                         flexDirection: 'column',
-                                        alignItems: isMine ? 'flex-end' : 'flex-start'
+                                        alignItems: isMine ? 'flex-end' : 'flex-start',
+                                        position: 'relative'
                                     }}>
                                         <div style={{
                                             padding: '10px 14px',
@@ -188,9 +218,35 @@ const ChatBox = ({ user, partner, onClose }) => {
                                             color: isMine ? 'white' : '#1e293b',
                                             fontSize: '0.9rem',
                                             boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
-                                            border: isMine ? 'none' : '1px solid #e2e8f0'
+                                            border: isMine ? 'none' : '1px solid #e2e8f0',
+                                            position: 'relative',
+                                            group: 'true'
                                         }}>
                                             {msg.Message}
+                                            <button
+                                                className="delete-msg-btn"
+                                                onClick={() => deleteMessage(msg.MessageID)}
+                                                style={{
+                                                    position: 'absolute',
+                                                    top: '-8px',
+                                                    right: isMine ? 'auto' : '-8px',
+                                                    left: isMine ? '-8px' : 'auto',
+                                                    background: '#ef4444',
+                                                    color: 'white',
+                                                    border: 'none',
+                                                    borderRadius: '50%',
+                                                    width: '18px',
+                                                    height: '18px',
+                                                    display: 'none',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    cursor: 'pointer',
+                                                    fontSize: '10px',
+                                                    boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                                                }}
+                                            >
+                                                <X size={10} />
+                                            </button>
                                         </div>
                                         <span style={{ fontSize: '0.65rem', color: '#94a3b8', marginTop: '4px' }}>
                                             {new Date(msg.Timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -235,6 +291,9 @@ const ChatBox = ({ user, partner, onClose }) => {
                     </form>
                 </>
             )}
+            <style>{`
+                .message-container:hover .delete-msg-btn { display: flex !important; }
+            `}</style>
         </div>
     );
 };
