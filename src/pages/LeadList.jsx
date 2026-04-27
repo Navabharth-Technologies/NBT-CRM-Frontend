@@ -217,15 +217,15 @@ const LeadList = ({ user }) => {
                                         >
                                             <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{i + 1}</td>
                                             <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                            <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || '—'}</td>
-                                            <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || '—'}</td>
-                                            <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.CreatorName || '—'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.CreatorName || 'N/A'}</td>
                                             {user?.role === 'Admin' && (
                                                 <>
-                                                    <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{lead.AssignedByName || '—'}</td>
-                                                    <td style={{ padding: '16px 20px', color: '#10b981', fontWeight: '500' }}>{lead.AssignedToName || '—'}</td>
-                                                    <td style={{ padding: '16px 20px', color: '#6366f1', fontSize: '0.85rem' }}>{lead.MeetingDoneByName || '—'}</td>
-                                                    <td style={{ padding: '16px 20px', color: '#f59e0b', fontSize: '0.85rem' }}>{lead.QuotationUploadedByName || '—'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{lead.AssignedByName || 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#10b981', fontWeight: '500' }}>{lead.AssignedToName || 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#6366f1', fontSize: '0.85rem' }}>{lead.MeetingDoneByName || 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#f59e0b', fontSize: '0.85rem' }}>{lead.QuotationUploadedByName || 'N/A'}</td>
                                                 </>
                                             )}
                                             <td style={{ padding: '16px 20px' }}>
@@ -234,7 +234,7 @@ const LeadList = ({ user }) => {
                                                 </span>
                                             </td>
                                             <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>
-                                                {lead.CreatedAt ? new Date(lead.CreatedAt).toLocaleDateString() : '—'}
+                                                {lead.CreatedAt ? new Date(lead.CreatedAt).toLocaleDateString() : 'N/A'}
                                             </td>
                                             <td style={{ padding: '16px 20px', display: 'flex', gap: '12px', alignItems: 'center' }}>
                                                 <Eye
@@ -310,19 +310,19 @@ const LeadList = ({ user }) => {
                                     <div style={{ display: 'grid', gap: '20px' }}>
                                         <div>
                                             <label style={detailLabel}>Company</label>
-                                            <div style={detailValue}>{leadDetails.CompanyName || '—'}</div>
+                                            <div style={detailValue}>{leadDetails.CompanyName || 'N/A'}</div>
                                         </div>
                                         <div>
                                             <label style={detailLabel}>Email</label>
-                                            <div style={detailValue}>{leadDetails.Email || '—'}</div>
+                                            <div style={detailValue}>{leadDetails.Email || 'N/A'}</div>
                                         </div>
                                         <div>
                                             <label style={detailLabel}>Phone</label>
-                                            <div style={detailValue}>{leadDetails.Phone || '—'}</div>
+                                            <div style={detailValue}>{leadDetails.Phone || 'N/A'}</div>
                                         </div>
                                         <div>
                                             <label style={detailLabel}>Services Interested</label>
-                                            <div style={{ ...detailValue, color: '#6366f1', fontWeight: '600' }}>{leadDetails.ServiceInterested || '—'}</div>
+                                            <div style={{ ...detailValue, color: '#6366f1', fontWeight: '600' }}>{leadDetails.ServiceInterested || 'N/A'}</div>
                                         </div>
                                         <div style={{ background: '#f8fafc', padding: '15px', borderRadius: '12px' }}>
                                             <label style={detailLabel}>Discussion Summary</label>

@@ -11,6 +11,7 @@ const PaymentPendingLeads = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
+    const [activeTab, setActiveTab] = useState('Due Payments'); // 'Paid' or 'Due Payments'
 
     const fetchPaymentPending = async () => {
         setLoading(true);
@@ -33,21 +34,35 @@ const PaymentPendingLeads = ({ user }) => {
         fetchPaymentPending();
     }, []);
 
-    const filtered = leads.filter(l =>
-        l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
-        l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
-        l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
-    );
+    const filtered = leads.filter(l => {
+        const matchesSearch = l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+            l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+            l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
+
+        // Filter by tab
+        let matchesTab = true;
+        if (activeTab === 'Paid') {
+            matchesTab = l.Status === 'Paid';
+        } else if (activeTab === 'Quoted') {
+            matchesTab = l.Status === 'Quatation';
+        } else if (activeTab === 'Due Payments') {
+            matchesTab = l.Status !== 'Paid';
+        } else if (activeTab === 'All') {
+            matchesTab = true;
+        }
+
+        return matchesSearch && matchesTab;
+    });
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
-            <UserHeader user={user} title="Payment Pending Leads" />
+            <UserHeader user={user} title="Payments" />
 
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box', overflowY: 'auto' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Payment Pending</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads with quotations sent, waiting for payment/finalization.</p>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Payments</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Review and manage client payments and outstanding balances.</p>
                     </div>
                 </header>
 
@@ -56,10 +71,81 @@ const PaymentPendingLeads = ({ user }) => {
                     <input
                         className="input-field"
                         style={{ paddingLeft: '44px' }}
-                        placeholder="Search..."
+                        placeholder="Search by client or company..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                     />
+                </div>
+
+                <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', background: '#f1f5f9', padding: '6px', borderRadius: '14px', width: 'fit-content' }}>
+                    <button
+                        onClick={() => setActiveTab('Due Payments')}
+                        style={{
+                            padding: '10px 24px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: activeTab === 'Due Payments' ? '#fff' : 'transparent',
+                            color: activeTab === 'Due Payments' ? '#6366f1' : '#64748b',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            boxShadow: activeTab === 'Due Payments' ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : 'none',
+                            transition: '0.2s',
+                            fontSize: '0.9rem'
+                        }}
+                    >
+                        Due Payments
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('Paid')}
+                        style={{
+                            padding: '10px 24px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: activeTab === 'Paid' ? '#fff' : 'transparent',
+                            color: activeTab === 'Paid' ? '#10b981' : '#64748b',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            boxShadow: activeTab === 'Paid' ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : 'none',
+                            transition: '0.2s',
+                            fontSize: '0.9rem'
+                        }}
+                    >
+                        Paid
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('Quoted')}
+                        style={{
+                            padding: '10px 24px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: activeTab === 'Quoted' ? '#fff' : 'transparent',
+                            color: activeTab === 'Quoted' ? '#6366f1' : '#64748b',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            boxShadow: activeTab === 'Quoted' ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : 'none',
+                            transition: '0.2s',
+                            fontSize: '0.9rem'
+                        }}
+                    >
+                        Quoted
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('All')}
+                        style={{
+                            padding: '10px 24px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            background: activeTab === 'All' ? '#fff' : 'transparent',
+                            color: activeTab === 'All' ? '#6366f1' : '#64748b',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            boxShadow: activeTab === 'All' ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : 'none',
+                            transition: '0.2s',
+                            fontSize: '0.9rem'
+                        }}
+                    >
+                        All
+                    </button>
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
@@ -81,23 +167,89 @@ const PaymentPendingLeads = ({ user }) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filtered.map((lead, index) => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                        <td style={{ padding: '16px 20px', color: '#64748b' }}>{index + 1}</td>
-                                        <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '16px 20px' }}>₹{Number(lead.PaymentTotal || 0).toLocaleString()}</td>
-                                        <td style={{ padding: '16px 20px', color: '#ef4444', fontWeight: '700' }}>₹{Number(lead.LatestPendingAmount || 0).toLocaleString()}</td>
-                                        <td style={{ padding: '16px 20px' }}>
-                                            <span style={{ padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', background: '#f1f5f9', color: '#64748b' }}>{lead.Status}</span>
-                                        </td>
-                                        <td style={{ padding: '16px 20px', color: '#64748b', fontWeight: '500' }}>
-                                            {lead.Status === 'Due Payment' && lead.DuePaymentDate ? new Date(lead.DuePaymentDate).toLocaleDateString('en-IN') : '—'}
-                                        </td>
-                                        <td style={{ padding: '16px 20px' }}>
-                                            <button onClick={() => navigate(`/leads/manage/${lead.LeadID}`)} className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.8rem', width: 'auto' }}>Manage</button>
-                                        </td>
-                                    </tr>
-                                ))}
+                                {filtered.map((lead, index) => {
+                                    let breakdown = [];
+                                    try {
+                                        if (lead.BillingBreakdown) {
+                                            breakdown = JSON.parse(lead.BillingBreakdown);
+                                        }
+                                    } catch (e) { console.error('Parse error', e); }
+
+                                    const hasBreakdown = breakdown.length > 0;
+
+                                    return (
+                                        <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', verticalAlign: 'top' }}>
+                                            <td style={{ padding: '16px 20px', color: '#64748b' }}>{index + 1}</td>
+                                            <td style={{ padding: '16px 20px' }}>
+                                                <div style={{ fontWeight: '600', marginBottom: '8px' }}>{lead.FullName}</div>
+                                                {hasBreakdown && (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                        {breakdown.map((item, idx) => (
+                                                            <div key={idx} style={{ fontSize: '0.75rem', color: '#6366f1', display: 'flex', alignItems: 'center' }}>
+                                                                <FileText size={10} style={{ marginRight: '4px' }} />
+                                                                {item.service}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                                {!hasBreakdown && lead.ServiceInterested && (
+                                                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{lead.ServiceInterested}</div>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: '16px 20px' }}>
+                                                {hasBreakdown ? (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                        {breakdown.map((item, idx) => (
+                                                            <div key={idx} style={{ fontSize: '0.8rem' }}>₹{Number(item.total || 0).toLocaleString()}</div>
+                                                        ))}
+                                                        <div style={{ fontWeight: '700', marginTop: '4px', borderTop: '1px solid #eee', paddingTop: '4px' }}>
+                                                            Total: ₹{Number(lead.PaymentTotal || 0).toLocaleString()}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <span>₹{Number(lead.PaymentTotal || 0).toLocaleString()}</span>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: '16px 20px' }}>
+                                                {hasBreakdown ? (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                        {breakdown.map((item, idx) => (
+                                                            <div key={idx} style={{ fontSize: '0.8rem', color: (parseFloat(item.total) - parseFloat(item.paid)) > 0 ? '#ef4444' : '#10b981', fontWeight: '600' }}>
+                                                                ₹{(parseFloat(item.total || 0) - parseFloat(item.paid || 0)).toLocaleString()}
+                                                            </div>
+                                                        ))}
+                                                        <div style={{ fontWeight: '800', marginTop: '4px', borderTop: '1px solid #eee', paddingTop: '4px', color: '#ef4444' }}>
+                                                            Total: ₹{Number(lead.LatestPendingAmount || 0).toLocaleString()}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <span style={{ color: '#ef4444', fontWeight: '700' }}>₹{Number(lead.LatestPendingAmount || 0).toLocaleString()}</span>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: '16px 20px' }}>
+                                                <span style={{ padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700', background: '#f1f5f9', color: '#64748b' }}>{lead.Status}</span>
+                                            </td>
+                                            <td style={{ padding: '16px 20px', color: '#64748b' }}>
+                                                {hasBreakdown ? (
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                        {breakdown.map((item, idx) => (
+                                                            <div key={idx} style={{ fontSize: '0.8rem', fontWeight: '500', color: (parseFloat(item.total) - parseFloat(item.paid)) > 0 ? '#64748b' : '#10b981' }}>
+                                                                {item.dueDate ? new Date(item.dueDate).toLocaleDateString('en-IN') : 'N/A'}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <span style={{ fontWeight: '500' }}>
+                                                        {lead.Status === 'Due Payment' && lead.DuePaymentDate ? new Date(lead.DuePaymentDate).toLocaleDateString('en-IN') : 'N/A'}
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: '16px 20px' }}>
+                                                <button onClick={() => navigate(`/leads/manage/${lead.LeadID}`)} className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.8rem', width: 'auto' }}>Manage</button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     )}

@@ -9,7 +9,7 @@ const useLocationTracker = (user) => {
     const lastSendRef = useRef(0);
 
     useEffect(() => {
-        if (!user || user.role !== 'Field Executive') return;
+        if (!user || user.role !== 'Field Executive' || !user.IsOnline) return;
 
         // 1. Initialize Socket
         socketRef.current = io(API_URL);

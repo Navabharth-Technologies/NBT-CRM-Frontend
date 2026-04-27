@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2, BarChart2, Activity } from 'lucide-react';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2, BarChart2, Activity, MessageSquare } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -256,11 +256,11 @@ const AdminPanel = ({ user }) => {
                                     {users[selectedRole].map((u, i) => (
                                         <tr key={u.UserID || i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                                             <td style={{ padding: '15px 20px', fontWeight: '600' }}>{u.EmployeeName}</td>
-                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.EmployeeID || '—'}</td>
+                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.EmployeeID || 'N/A'}</td>
                                             <td style={{ padding: '15px 20px' }}>{u.Email}</td>
-                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.ContactNumber || '—'}</td>
+                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.ContactNumber || 'N/A'}</td>
                                             <td style={{ padding: '15px 20px', color: '#94a3b8', fontSize: '0.85rem' }}>
-                                                {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString() : '—'}
+                                                {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString() : 'N/A'}
                                             </td>
                                             <td style={{ padding: '15px 20px' }}>
                                                 <button
@@ -269,8 +269,24 @@ const AdminPanel = ({ user }) => {
                                                 >
                                                     <BarChart2 size={13} /> View Stats
                                                 </button>
+                                                {(selectedRole === 'Call Executive' || selectedRole === 'Field Executive') && (
+                                                    <button
+                                                        onClick={() => navigate(`/admin/time-logs/${u.UserID}`)}
+                                                        style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600', marginTop: '8px' }}
+                                                    >
+                                                        <Activity size={13} /> Time Logs
+                                                    </button>
+                                                )}
                                             </td>
                                             <td style={{ padding: '15px 20px', display: 'flex', gap: '8px' }}>
+                                                {u.UserID !== user?.id && (
+                                                    <button
+                                                        onClick={() => window.dispatchEvent(new CustomEvent('open_chat', { detail: u }))}
+                                                        style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}
+                                                    >
+                                                        <MessageSquare size={13} /> Chat
+                                                    </button>
+                                                )}
                                                 <button onClick={() => handleEditClick(u)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
                                                     <RefreshCw size={13} /> Edit
                                                 </button>
@@ -285,7 +301,7 @@ const AdminPanel = ({ user }) => {
                         )}
                     </div>
                 </div>
-            </div>
+            </div >
         );
     }
 

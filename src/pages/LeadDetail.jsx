@@ -76,9 +76,9 @@ const LeadDetail = ({ user }) => {
                                 <div>
                                     <h1 style={{ fontSize: '2rem', marginBottom: '10px' }}>{lead.FullName}</h1>
                                     <div style={{ display: 'flex', gap: '15px', color: '#64748b' }}>
-                                        <div style={infoRow}><Building size={16} /> {lead.CompanyName || 'No Company'}</div>
-                                        <div style={infoRow}><Mail size={16} /> {lead.Email || 'No Email'}</div>
-                                        <div style={infoRow}><Phone size={16} /> {lead.Phone || 'No Phone'}</div>
+                                        <div style={infoRow}><Building size={16} /> {lead.CompanyName || 'N/A'}</div>
+                                        <div style={infoRow}><Mail size={16} /> {lead.Email || 'N/A'}</div>
+                                        <div style={infoRow}><Phone size={16} /> {lead.Phone || 'N/A'}</div>
                                     </div>
                                 </div>
                                 <span style={{ padding: '8px 20px', background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1', borderRadius: '30px', fontWeight: '800', fontSize: '0.9rem' }}>

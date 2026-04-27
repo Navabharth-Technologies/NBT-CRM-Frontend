@@ -96,8 +96,8 @@ const QuotationNeededLeads = ({ user }) => {
                                     <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                                         <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{index + 1}</td>
                                         <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || '—'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || '—'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
                                         <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.AssignedToName || lead.AssignedTo || 'FE'}</td>
                                         <td style={{ padding: '16px 20px' }}>
                                             <button

@@ -23,6 +23,11 @@ import PaymentPendingLeads from './pages/PaymentPendingLeads';
 import LiveTracking from './pages/LiveTracking';
 import LeadHistory from './pages/LeadHistory';
 import Notifications from './pages/Notifications';
+import ClientList from './pages/ClientList';
+import TimeLogs from './pages/TimeLogs';
+import EmployeeList from './pages/EmployeeList';
+import Chat from './pages/Chat';
+import ChatBox from './components/ChatBox';
 
 // Load persisted session
 const savedUser = (() => {
@@ -32,6 +37,11 @@ const savedUser = (() => {
 function App() {
     const [user, setUser] = useState(savedUser);
     const [selectedRole, setSelectedRole] = useState(localStorage.getItem('selected_role'));
+    const [chatPartner, setChatPartner] = useState(null);
+
+    const openChat = (partner) => {
+        setChatPartner(partner);
+    };
 
     const handleSetRole = (role) => {
         setSelectedRole(role);
@@ -44,6 +54,15 @@ function App() {
 
     // Global Location Tracking (Only for Field Executives)
     useLocationTracker(user);
+
+    useEffect(() => {
+        const handleStorageUpdate = () => {
+            const updated = JSON.parse(localStorage.getItem('crm_user'));
+            if (updated) setUser(updated);
+        };
+        window.addEventListener('user_updated', handleStorageUpdate);
+        return () => window.removeEventListener('user_updated', handleStorageUpdate);
+    }, []);
 
     // Real-time Notifications
     useEffect(() => {
@@ -124,10 +143,34 @@ function App() {
                 <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />
                 <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/admin/history" element={<ProtectedRoute element={user?.role === 'Admin' ? <LeadHistory user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/clients" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <ClientList user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/field-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <EmployeeList user={user} type="field" /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/call-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <EmployeeList user={user} type="call" /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/time-logs/:id" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <TimeLogs user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/chat" element={<ProtectedRoute element={<Chat user={user} />} />} />
                 <Route path="/notifications" element={<ProtectedRoute element={<Notifications user={user} />} />} />
             </Routes>
+            {user && chatPartner && (
+                <ChatBox
+                    user={user}
+                    partner={chatPartner}
+                    onClose={() => setChatPartner(null)}
+                />
+            )}
+            {/* Global Chat Listener */}
+            <ChatTrigger onOpenChat={openChat} />
         </>
     );
 }
+
+// Small utility to listen for chat triggers
+const ChatTrigger = ({ onOpenChat }) => {
+    useEffect(() => {
+        const handleOpenChat = (e) => onOpenChat(e.detail);
+        window.addEventListener('open_chat', handleOpenChat);
+        return () => window.removeEventListener('open_chat', handleOpenChat);
+    }, [onOpenChat]);
+    return null;
+};
 
 export default App;

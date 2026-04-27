@@ -97,16 +97,16 @@ const LeadGenFollowupLeads = ({ user }) => {
                                         <td style={{ padding: '20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981' }}>
                                                 <Calendar size={14} />
-                                                {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : '—'}
+                                                {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                 <Clock size={14} />
-                                                {lead.FollowupTime || '—'}
+                                                {lead.FollowupTime || 'N/A'}
                                             </div>
                                         </td>
-                                        <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || '—'}</td>
+                                        <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || 'N/A'}</td>
                                         <td style={{ padding: '20px' }}>
                                             <button
                                                 onClick={() => navigate(user?.role === 'Call Executive' ? `/leads/call-manage/${lead.LeadID}` : `/leads/manage/${lead.LeadID}`)}

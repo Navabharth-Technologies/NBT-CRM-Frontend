@@ -11,6 +11,9 @@
     "@vitejs/plugin-react": "^4.0.0",
     "axios": "latest",
     "framer-motion": "latest",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.7",
     "leaflet": "^1.9.4",
     "lodash": "latest",
     "lucide-react": "latest",
@@ -19,6 +22,7 @@
     "react-hot-toast": "^2.6.0",
     "react-leaflet": "^4.2.1",
     "react-router-dom": "^6.0.0",
+    "recharts": "^3.8.1",
     "socket.io-client": "^4.8.3",
     "vite": "latest"
   }

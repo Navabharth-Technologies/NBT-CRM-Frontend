@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -36,10 +36,9 @@ const ManageLead = ({ user }) => {
 
     // Payment Modal State
     const [showPaymentModal, setShowPaymentModal] = useState(false);
-    const [paymentTotal, setPaymentTotal] = useState('');
-    const [paymentPaid, setPaymentPaid] = useState('');
     const [paymentDate, setPaymentDate] = useState('');
-    const [paymentDue, setPaymentDue] = useState('');
+    const [billingItems, setBillingItems] = useState([]); // [{ service: '', total: '', tenure: '', customTenure: '', paid: '', dueDate: '', resumeDate: '' }]
+
 
     // Reject Modal State
     const [showRejectModal, setShowRejectModal] = useState(false);
@@ -70,15 +69,52 @@ const ManageLead = ({ user }) => {
     };
 
     const handleAcceptPayment = async () => {
-        const total = parseFloat(paymentTotal);
-        const paidNow = parseFloat(paymentPaid);
+        const activeItems = billingItems.filter(i => i.included);
+        if (activeItems.length === 0) return alert('Please select at least one service to collect payment for.');
 
-        if (!paymentTotal || !paymentPaid || !paymentDate) return alert('Please fill in all payment details.');
-        if (paidNow > total) return alert('Paid amount cannot exceed total amount.');
+        const anyEmpty = activeItems.some(i => !i.service || !i.total || !i.paid || !i.tenure);
+        if (anyEmpty || !paymentDate) return alert('Please fill in all details for each selected service.');
 
-        const prevPaid = lead.payment ? parseFloat(lead.payment.PaidAmount) : 0;
-        const newTotalPaid = isBalancePayment ? (prevPaid + paidNow) : paidNow;
-        const newPending = total - newTotalPaid;
+        const totalSum = activeItems.reduce((acc, i) => acc + parseFloat(i.total || 0), 0);
+        const currentPaidSum = activeItems.reduce((acc, i) => acc + parseFloat(i.paid || 0), 0);
+
+        if (currentPaidSum > totalSum) return alert('Paid amount cannot exceed total amount for the current selection.');
+
+        const prevPaidTotal = isBalancePayment ? parseFloat(lead.payment?.PaidAmount || 0) : 0;
+        const newTotalPaid = prevPaidTotal + currentPaidSum;
+        const originalTotal = isBalancePayment ? parseFloat(lead.payment?.TotalAmount || 0) : totalSum;
+        const newPending = originalTotal - newTotalPaid;
+
+        // Update breakdown for cumulative storage
+        let updatedBreakdown = [];
+        if (isBalancePayment) {
+            updatedBreakdown = recordBreakdown.map(prevItem => {
+                const currentItem = activeItems.find(i => i.service === prevItem.service);
+                if (currentItem) {
+                    const cumulativePaidForItem = (parseFloat(prevItem.paid || 0)) + (parseFloat(currentItem.paid || 0));
+                    return {
+                        ...currentItem,
+                        paid: cumulativePaidForItem,
+                        total: prevItem.total // Keep original total in breakdown
+                    };
+                }
+                return prevItem; // Keep original state for unselected services
+            });
+        } else {
+            updatedBreakdown = billingItems.map(item => ({
+                ...item,
+                paid: parseFloat(item.paid || 0)
+            }));
+        }
+
+        // Earliest due date as the main due date (from active items or remaining dues)
+        const allDues = updatedBreakdown.map(i => ({ service: i.service, due: i.dueDate, pending: parseFloat(i.total || 0) - parseFloat(i.paid || 0) }));
+        const validDates = allDues.filter(i => i.pending > 0 && i.due).map(i => i.due);
+        const mainDueDate = validDates.length > 0 ? validDates.sort()[0] : (allDues.length > 0 ? allDues[0].due : null);
+
+        const breakdownNotes = activeItems.map(i =>
+            `${i.service}: ₹${i.total} (${i.tenure === 'full' ? 'Full' : (i.tenure === 'other' ? i.customTenure : i.tenure) + ' months'}), Paid Now: ₹${i.paid}, Resume on: ${i.resumeDate || 'N/A'}`
+        ).join(' | ');
 
         setSubmitting(true);
         try {
@@ -90,19 +126,21 @@ const ManageLead = ({ user }) => {
                 },
                 body: JSON.stringify({
                     leadId: id,
-                    totalAmount: total,
+                    totalAmount: originalTotal,
                     paidAmount: newTotalPaid,
                     pendingAmount: newPending,
                     paymentDate: paymentDate,
-                    duePaymentDate: newPending > 0 ? paymentDue : null,
-                    notes: isBalancePayment ? `Balance payment of ₹${paidNow} recorded.` : "Initial contract payment."
+                    duePaymentDate: newPending > 0 ? mainDueDate : null,
+                    notes: `${isBalancePayment ? 'Balance payment: ' : 'Initial payment: '}${breakdownNotes}`,
+                    billingBreakdown: updatedBreakdown
                 })
             });
 
+
             if (!res.ok) throw new Error('Failed to record payment');
-            const resData = await res.json();
             alert('Payment recorded successfully!');
             setShowPaymentModal(false);
+            setBillingItems([]);
             fetchLead();
         } catch (err) {
             alert(err.message);
@@ -111,20 +149,140 @@ const ManageLead = ({ user }) => {
         }
     };
 
+    const calculateDates = (baseDate, tenure, custom) => {
+        if (!baseDate || !tenure) return { due: '', resume: '' };
+        if (tenure === 'full') return { due: '', resume: 'N/A' };
+
+        const months = tenure === 'other' ? parseInt(custom) : parseInt(tenure);
+        if (isNaN(months)) return { due: '', resume: '' };
+
+        const d = new Date(baseDate);
+        d.setMonth(d.getMonth() + months);
+        const formatted = d.toISOString().split('T')[0];
+        return { due: formatted, resume: formatted };
+    };
+
+    const updateBillingItem = (index, field, value) => {
+        const newItems = [...billingItems];
+        newItems[index][field] = value;
+
+        if (field === 'tenure' || field === 'customTenure' || field === 'total' || field === 'paid') {
+            const { due, resume } = calculateDates(paymentDate, newItems[index].tenure, newItems[index].customTenure);
+            newItems[index].dueDate = due;
+            newItems[index].resumeDate = resume;
+        }
+        setBillingItems(newItems);
+    };
+
+    const addBillingItem = () => {
+        setBillingItems([...billingItems, { service: '', total: '', tenure: '', customTenure: '', paid: '', dueDate: '', resumeDate: '' }]);
+    };
+
+    const removeBillingItem = (index) => {
+        setBillingItems(billingItems.filter((_, i) => i !== index));
+    };
+
+
+    const [recordBreakdown, setRecordBreakdown] = useState([]);
+
     const openPaymentModal = () => {
         const pendingValue = parseFloat(lead.LatestPendingAmount || 0);
-        if (pendingValue > 0) {
-            setIsBalancePayment(true);
-            setPaymentTotal(lead.PaymentTotal || '');
-            setPaymentPaid('');
+        const isBalance = pendingValue > 0;
+        const isResume = lead.Status === 'Paid';
+        setIsBalancePayment(isBalance);
+
+        const initialDate = new Date().toISOString().split('T')[0];
+        setPaymentDate(initialDate);
+
+        let savedBreakdown = [];
+        try {
+            if (lead.payment?.BillingBreakdown) {
+                savedBreakdown = JSON.parse(lead.payment.BillingBreakdown);
+                setRecordBreakdown(savedBreakdown);
+            }
+        } catch (e) { console.error('Parse breakdown error', e); }
+
+        if (isBalance) {
+            const pendingTotal = parseFloat(lead.LatestPendingAmount || 0);
+            if (savedBreakdown.length > 0) {
+                // Populate with pending amounts from saved breakdown
+                setBillingItems(savedBreakdown.map(item => ({
+                    service: item.service,
+                    total: parseFloat(item.total || 0) - parseFloat(item.paid || 0), // The "Total" for this collection is the remaining balance
+                    tenure: item.tenure,
+                    customTenure: item.customTenure,
+                    paid: '', // Ready to collect
+                    dueDate: item.dueDate,
+                    resumeDate: item.resumeDate,
+                    included: (parseFloat(item.total || 0) - parseFloat(item.paid || 0)) > 0
+                })));
+            } else {
+                // Fallback for old records: Assign total pending to the first service
+                const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : ['General Service'];
+                setBillingItems(services.map((s, idx) => ({
+                    service: s,
+                    total: idx === 0 ? pendingTotal : 0,
+                    tenure: '',
+                    customTenure: '',
+                    paid: '',
+                    dueDate: '',
+                    resumeDate: '',
+                    included: idx === 0 && pendingTotal > 0
+                })));
+            }
+        } else if (isResume) {
+            // New cycle for Paid lead
+            if (savedBreakdown.length > 0) {
+                setBillingItems(savedBreakdown.map(item => ({
+                    service: item.service,
+                    total: item.total, // Suggest same price
+                    tenure: '',
+                    customTenure: '',
+                    paid: '',
+                    dueDate: '',
+                    resumeDate: '',
+                    included: true
+                })));
+            } else {
+                const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
+                setBillingItems(services.map(s => ({
+                    service: s,
+                    total: '',
+                    tenure: '',
+                    customTenure: '',
+                    paid: '',
+                    dueDate: '',
+                    resumeDate: '',
+                    included: true
+                })));
+            }
         } else {
-            setIsBalancePayment(false);
-            setPaymentTotal('');
-            setPaymentPaid('');
+            const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
+            setBillingItems(services.map(s => ({
+                service: s,
+                total: '',
+                tenure: '',
+                customTenure: '',
+                paid: '',
+                dueDate: '',
+                resumeDate: '',
+                included: true
+            })));
         }
-        setPaymentDate(new Date().toISOString().split('T')[0]);
+
         setShowPaymentModal(true);
     };
+
+
+    useEffect(() => {
+        if (paymentDate) {
+            setBillingItems(prev => prev.map(item => {
+                const { due, resume } = calculateDates(paymentDate, item.tenure, item.customTenure);
+                return { ...item, dueDate: due, resumeDate: resume };
+            }));
+        }
+    }, [paymentDate]);
+
 
     const openMeetingModal = () => {
         if (lead.Status === 'Quotation Needed') {
@@ -175,6 +333,25 @@ const ManageLead = ({ user }) => {
         }
     };
 
+    const handleDeleteLead = async () => {
+        if (!window.confirm("Are you sure you want to permanently delete this lead? This action cannot be undone and will remove all associated meetings and payments.")) return;
+
+        setSubmitting(true);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/${id}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (!res.ok) throw new Error('Failed to delete lead');
+            alert('Lead deleted successfully');
+            navigate('/dashboard');
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const labelStyle = { display: 'block', marginBottom: '8px', fontWeight: '600', color: '#64748b', fontSize: '0.85rem' };
 
     if (loading) return <div style={{ height: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="spin" color="#6366f1" /></div>;
@@ -205,17 +382,36 @@ const ManageLead = ({ user }) => {
                             <p style={labelStyle}>Initial Call Note</p>
                             <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.5' }}>{lead.CallNote || 'No notes available.'}</p>
                         </div>
-                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Date</p><p style={{ fontWeight: '600' }}>{lead.MeetingDate ? new Date(lead.MeetingDate).toLocaleDateString() : '—'}</p></div>
-                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Time</p><p style={{ fontWeight: '600' }}>{lead.MeetingTime || '—'}</p></div>
+                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Date</p><p style={{ fontWeight: '600' }}>{lead.MeetingDate ? new Date(lead.MeetingDate).toLocaleDateString() : 'N/A'}</p></div>
+                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Time</p><p style={{ fontWeight: '600' }}>{lead.MeetingTime || 'N/A'}</p></div>
+                        <div style={{ gridColumn: 'span 2', marginTop: '10px' }}>
+                            <p style={labelStyle}>Services Interested</p>
+                            <p style={{ fontWeight: '700', color: '#6366f1' }}>{lead.ServiceInterested || 'N/A'}</p>
+                        </div>
                     </div>
 
                     <div style={{ marginTop: '40px', paddingTop: '30px', borderTop: '1px solid #e2e8f0' }}>
                         <h3 style={{ marginBottom: '20px' }}>Quick Actions</h3>
                         <div style={{ display: 'flex', gap: '15px' }}>
                             {lead.Status === 'Paid' ? (
-                                <button className="btn-primary" disabled style={{ background: '#10b981', opacity: 0.8, width: '100%' }}>
-                                    <CheckCircle2 size={18} /> Paid Successfully
-                                </button>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', width: '100%' }}>
+                                    <button className="btn-primary" disabled style={{ background: '#10b981', opacity: 0.8, width: '100%' }}>
+                                        <CheckCircle2 size={18} /> Paid Successfully
+                                    </button>
+                                    <button className="btn-primary" style={{ background: '#6366f1', width: '100%' }} onClick={openPaymentModal}>
+                                        <RefreshCw size={18} /> Resume Service / Next Cycle
+                                    </button>
+                                    {user?.role === 'Admin' && (
+                                        <button
+                                            className="btn-primary"
+                                            style={{ background: '#ef4444', width: '100%' }}
+                                            onClick={handleDeleteLead}
+                                            disabled={submitting}
+                                        >
+                                            {submitting ? 'Deleting...' : 'Remove Client Permanently'}
+                                        </button>
+                                    )}
+                                </div>
                             ) : (
                                 <>
                                     {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meeting followup' || lead.Status === 'call-followup') && (
@@ -233,6 +429,21 @@ const ManageLead = ({ user }) => {
                                     {(lead.Status === 'Quatation' || lead.Status === 'Quotation Done' || lead.Status === 'Due Payment') && (
                                         <button className="btn-primary" style={{ background: '#10b981', flex: 1 }} onClick={openPaymentModal}>
                                             <CreditCard size={18} /> {lead.Status === 'Due Payment' ? 'Receive Balance Payment' : 'Receive Payments'}
+                                        </button>
+                                    )}
+                                    {lead.Status === 'Paid' && (
+                                        <button className="btn-primary" style={{ background: '#10b981', flex: 1 }} onClick={openPaymentModal}>
+                                            <RefreshCw size={18} /> Resume Service / Next Cycle
+                                        </button>
+                                    )}
+                                    {user?.role === 'Admin' && lead.Status !== 'Paid' && (
+                                        <button
+                                            className="btn-primary"
+                                            style={{ background: '#ef4444', flex: 1 }}
+                                            onClick={handleDeleteLead}
+                                            disabled={submitting}
+                                        >
+                                            Remove Lead
                                         </button>
                                     )}
                                 </>
@@ -353,44 +564,150 @@ const ManageLead = ({ user }) => {
             {/* Payment Modal */}
             {showPaymentModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
-                        <h2 style={{ marginBottom: '20px' }}>{isBalancePayment ? 'Collect Balance Payment' : 'Receive Initial Payment'}</h2>
-
-                        <div style={{ display: 'grid', gap: '20px' }}>
+                    <div className="modal-content" style={{ width: '800px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                             <div>
-                                <label style={labelStyle}>Total Amount *</label>
-                                <input className="input-field" value={paymentTotal} onChange={e => handleAmountChange(e, setPaymentTotal)} disabled={isBalancePayment} placeholder="₹ 0" />
+                                <h2 style={{ margin: 0 }}>{isBalancePayment ? 'Collect Balance Payment' : 'Receive Initial Payment'}</h2>
+                                {isBalancePayment && (
+                                    <p style={{ margin: '5px 0 0', color: '#f97316', fontWeight: '700' }}>
+                                        Total Pending: ₹{parseFloat(lead.LatestPendingAmount || 0).toLocaleString()}
+                                    </p>
+                                )}
                             </div>
-                            <div>
-                                <label style={labelStyle}>{isBalancePayment ? 'Amount Being Paid Now *' : 'Paid Amount *'}</label>
-                                <input className="input-field" value={paymentPaid} onChange={e => handleAmountChange(e, setPaymentPaid)} placeholder="₹ 0" />
-                            </div>
-
-                            {(parseFloat(paymentTotal || 0) - (isBalancePayment ? (parseFloat(lead.payment?.PaidAmount || 0) + parseFloat(paymentPaid || 0)) : parseFloat(paymentPaid || 0))) > 0 && (
-                                <div className="fade-in" style={{ padding: '15px', background: '#fff7ed', borderRadius: '12px', border: '1px solid #ffedd5' }}>
-                                    <div style={{ marginBottom: '15px' }}>
-                                        <label style={labelStyle}>Pending Amount</label>
-                                        <h3 style={{ color: '#f97316', margin: 0 }}>₹{(parseFloat(paymentTotal || 0) - (isBalancePayment ? (parseFloat(lead.payment?.PaidAmount || 0) + parseFloat(paymentPaid || 0)) : parseFloat(paymentPaid || 0))).toLocaleString()}</h3>
-                                    </div>
-                                    <div>
-                                        <label style={labelStyle}>Due Date *</label>
-                                        <input type="date" className="input-field" value={paymentDue} onChange={e => setPaymentDue(e.target.value)} required />
-                                        <p style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '5px' }}>You will be notified 3 days before this date.</p>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div>
-                                <label style={labelStyle}>Payment Date</label>
-                                <input type="date" className="input-field" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <label style={{ ...labelStyle, marginBottom: 0 }}>Payment Date:</label>
+                                <input type="date" className="input-field" style={{ width: 'auto' }} value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
                             </div>
                         </div>
 
-                        <button className="btn-primary" style={{ marginTop: '30px' }} onClick={handleAcceptPayment} disabled={submitting}>Confirm Payment</button>
-                        <button style={{ width: '100%', marginTop: '10px', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }} onClick={() => setShowPaymentModal(false)}>Cancel</button>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                            {billingItems.map((item, index) => (
+                                <div key={index} className="glass-card" style={{ padding: '24px', background: 'white', border: '1px solid #e2e8f0', borderRadius: '20px', position: 'relative', opacity: item.included ? 1 : 0.6, transition: '0.3s', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
+                                    {/* Card Header with Toggle */}
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #f1f5f9' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                            <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: item.included ? '#10b981' : '#cbd5e1' }}></div>
+                                            <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#1e293b' }}>{item.service || 'General Service'}</h3>
+                                        </div>
+                                        {isBalancePayment && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                <span style={{ fontSize: '0.7rem', fontWeight: '800', color: item.included ? '#10b981' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                                    {item.included ? 'Ready to Collect' : 'Skipped'}
+                                                </span>
+                                                <button
+                                                    className={`toggle-btn ${item.included ? 'active' : ''}`}
+                                                    onClick={() => updateBillingItem(index, 'included', !item.included)}
+                                                >
+                                                    <div className="toggle-handle"></div>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Billing Details Grid */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '20px' }}>
+                                        <div>
+                                            <label style={labelStyle}>Total Amount *</label>
+                                            <input
+                                                className="input-field"
+                                                placeholder="₹ 0"
+                                                value={item.total}
+                                                onChange={e => updateBillingItem(index, 'total', e.target.value.replace(/\D/g, ''))}
+                                                disabled={!item.included}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={labelStyle}>Plan / Tenure</label>
+                                            <select
+                                                className="input-field"
+                                                value={item.tenure}
+                                                onChange={e => updateBillingItem(index, 'tenure', e.target.value)}
+                                                style={{ appearance: 'auto' }}
+                                                disabled={!item.included}
+                                            >
+                                                <option value="">Select Plan</option>
+                                                <option value="1">1 Month</option>
+                                                <option value="2">2 Months</option>
+                                                <option value="3">3 Months</option>
+                                                <option value="6">6 Months</option>
+                                                <option value="12">1 Year</option>
+                                                <option value="full">Full Payment</option>
+                                                <option value="other">Other</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style={labelStyle}>Paid Amount *</label>
+                                            <input
+                                                className="input-field"
+                                                placeholder="₹ 0"
+                                                style={{ fontWeight: '700', color: '#10b981', border: item.included && !item.paid ? '1px solid #10b981' : '1px solid #e2e8f0' }}
+                                                value={item.paid}
+                                                onChange={e => updateBillingItem(index, 'paid', e.target.value.replace(/\D/g, ''))}
+                                                disabled={!item.included}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style={labelStyle}>Current Pending</label>
+                                            <div style={{ padding: '12px', background: '#fff1f2', borderRadius: '12px', border: '1px solid #fecdd3', fontWeight: '800', color: '#ef4444', textAlign: 'center' }}>
+                                                ₹{Math.max(0, (parseFloat(item.total || 0) - parseFloat(item.paid || 0))).toLocaleString()}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Dates Section */}
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px', padding: '15px', background: '#f8fafc', borderRadius: '12px' }}>
+                                        <div>
+                                            <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Due Date</label>
+                                            <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#1e293b' }}>{item.dueDate || 'N/A'}</div>
+                                        </div>
+                                        <div>
+                                            <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Resume Date</label>
+                                            <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#6366f1' }}>{item.resumeDate || 'N/A'}</div>
+                                        </div>
+                                    </div>
+
+                                    {item.tenure === 'other' && (
+                                        <div style={{ marginTop: '15px' }}>
+                                            <label style={labelStyle}>Specify Months</label>
+                                            <input
+                                                type="number"
+                                                className="input-field"
+                                                placeholder="Months"
+                                                value={item.customTenure}
+                                                onChange={e => updateBillingItem(index, 'customTenure', e.target.value)}
+                                                disabled={!item.included}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+
+                        </div>
+
+                        <div style={{ marginTop: '30px', borderTop: '1px solid #e2e8f0', paddingTop: '20px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+                                <div>
+                                    <p style={{ ...labelStyle, margin: 0 }}>Selected Billing</p>
+                                    <h3 style={{ margin: 0, fontSize: '1.5rem' }}>₹{billingItems.filter(i => i.included).reduce((acc, i) => acc + parseFloat(i.total || 0), 0).toLocaleString()}</h3>
+                                </div>
+                                <div style={{ textAlign: 'center' }}>
+                                    <p style={{ ...labelStyle, margin: 0 }}>Selected Pending</p>
+                                    <h3 style={{ margin: 0, fontSize: '1.5rem', color: '#f97316' }}>₹{billingItems.filter(i => i.included).reduce((acc, i) => acc + (parseFloat(i.total || 0) - parseFloat(i.paid || 0)), 0).toLocaleString()}</h3>
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                    <p style={{ ...labelStyle, margin: 0 }}>Selected Paid</p>
+                                    <h3 style={{ margin: 0, fontSize: '1.5rem', color: '#10b981' }}>₹{billingItems.filter(i => i.included).reduce((acc, i) => acc + parseFloat(i.paid || 0), 0).toLocaleString()}</h3>
+                                </div>
+                            </div>
+                            <button className="btn-primary" onClick={handleAcceptPayment} disabled={submitting}>
+                                {submitting ? 'Recording...' : (isBalancePayment ? 'Confirm Balance Payment' : 'Confirm Initial Payment')}
+                            </button>
+                            <button style={{ width: '100%', marginTop: '10px', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }} onClick={() => setShowPaymentModal(false)}>Cancel</button>
+                        </div>
                     </div>
                 </div>
             )}
+
 
             <style>{`
                 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; alignItems: center; justifyContent: center; backdrop-filter: blur(4px); }

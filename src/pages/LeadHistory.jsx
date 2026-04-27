@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, Search, Calendar, CheckCircle2, XCircle, User, Filter, ArrowLeft } from 'lucide-react';
+import { Loader, Search, Calendar, CheckCircle2, XCircle, User, Filter, ArrowLeft, Download } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -43,6 +45,51 @@ const LeadHistory = ({ user }) => {
         return matchesSearch && matchesFilter && matchesDate;
     });
 
+    const handleDownloadPDF = () => {
+        const doc = jsPDF ? new jsPDF() : null;
+        if (!doc) return;
+
+        // Add Title
+        doc.setFontSize(22);
+        doc.setTextColor(30, 41, 59);
+        doc.text('Lead History Report', 14, 22);
+
+        doc.setFontSize(11);
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
+        doc.text(`Filter Status: ${filterStatus} | Total Records: ${filteredLeads.length}`, 14, 37);
+
+        const tableColumn = ["S.No", "Lead Name", "Company", "ID", "Status", "Contact", "Executive", "Date"];
+        const tableRows = [];
+
+        filteredLeads.forEach((l, index) => {
+            const leadData = [
+                index + 1,
+                l.FullName,
+                l.CompanyName || 'N/A',
+                l.LeadID,
+                l.Status === 'Quatation' ? 'Converted' : l.Status,
+                l.Phone,
+                l.AssignedToName || 'Unassigned',
+                new Date(l.UpdatedAt).toLocaleDateString()
+            ];
+            tableRows.push(leadData);
+        });
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 45,
+            theme: 'grid',
+            headStyles: { fillColor: [99, 102, 241], fontSize: 10, fontStyle: 'bold' },
+            bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
+            alternateRowStyles: { fillColor: [248, 250, 252] },
+            margin: { top: 45 }
+        });
+
+        doc.save(`Lead_History_${filterStatus}_${new Date().toISOString().split('T')[0]}.pdf`);
+    };
+
     if (loading) return <div style={{ height: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="spin" color="#6366f1" /></div>;
 
     return (
@@ -54,8 +101,33 @@ const LeadHistory = ({ user }) => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px' }}>
                         <button onClick={() => navigate('/admin')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '700' }}><ArrowLeft size={18} /> Admin Portal</button>
                     </div>
-                    <h1 style={{ fontSize: '2.2rem', color: '#1e293b' }}>Lead History</h1>
-                    <p style={{ color: '#64748b' }}>Records of all converted, rejected, and canceled leads.</p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                        <div>
+                            <h1 style={{ fontSize: '2.2rem', color: '#1e293b', margin: 0 }}>Lead History</h1>
+                            <p style={{ color: '#64748b', margin: '5px 0 0 0' }}>Records of all converted, rejected, and canceled leads.</p>
+                        </div>
+                        <button
+                            onClick={handleDownloadPDF}
+                            disabled={filteredLeads.length === 0}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                background: '#6366f1',
+                                color: 'white',
+                                border: 'none',
+                                padding: '12px 20px',
+                                borderRadius: '12px',
+                                cursor: 'pointer',
+                                fontWeight: '700',
+                                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)',
+                                opacity: filteredLeads.length === 0 ? 0.6 : 1,
+                                transition: '0.3s'
+                            }}
+                        >
+                            <Download size={18} /> Download List PDF
+                        </button>
+                    </div>
                 </header>
 
                 <div className="glass-card" style={{ padding: '24px', marginBottom: '30px', display: 'flex', gap: '20px', alignItems: 'center' }}>
@@ -108,6 +180,7 @@ const LeadHistory = ({ user }) => {
                             <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
                                 <th style={thStyle}>S.No</th>
                                 <th style={thStyle}>Lead Name</th>
+                                <th style={thStyle}>Company</th>
                                 <th style={thStyle}>Final Status</th>
                                 <th style={thStyle}>Contact</th>
                                 <th style={thStyle}>Executive</th>
@@ -123,6 +196,7 @@ const LeadHistory = ({ user }) => {
                                         <p style={{ fontWeight: '700', margin: 0 }}>{l.FullName}</p>
                                         <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0 }}>ID: {l.LeadID}</p>
                                     </td>
+                                    <td style={{ ...tdStyle, color: '#475569', fontSize: '0.9rem' }}>{l.CompanyName || 'N/A'}</td>
                                     <td style={tdStyle}>
                                         <span style={{
                                             padding: '4px 12px',

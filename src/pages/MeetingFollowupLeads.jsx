@@ -104,13 +104,13 @@ const MeetingFollowupLeads = ({ user }) => {
                                         <td style={{ padding: '20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', fontWeight: '600' }}>
                                                 <Calendar size={14} />
-                                                {lead.MeetingFollowupDate ? new Date(lead.MeetingFollowupDate).toLocaleDateString() : '—'}
+                                                {lead.MeetingFollowupDate ? new Date(lead.MeetingFollowupDate).toLocaleDateString() : 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
                                                 <Clock size={14} />
-                                                {lead.MeetingFollowupTime || '—'}
+                                                {lead.MeetingFollowupTime || 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>

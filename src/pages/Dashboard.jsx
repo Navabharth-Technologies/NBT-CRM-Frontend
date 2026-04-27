@@ -1,6 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity } from 'lucide-react';
+import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, DollarSign, Download, FileDown, MessageSquare } from 'lucide-react';
+import {
+    BarChart as ReBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, Legend, ResponsiveContainer,
+    AreaChart, Area
+} from 'recharts';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -9,6 +15,11 @@ const Dashboard = ({ user, onLogout }) => {
     const navigate = useNavigate();
     const [overview, setOverview] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+    const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+    const [timeData, setTimeData] = useState([]);
+    const [loadingCharts, setLoadingCharts] = useState(false);
+    const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
 
     const fetchOverview = useCallback(async () => {
@@ -31,6 +42,134 @@ const Dashboard = ({ user, onLogout }) => {
     useEffect(() => {
         fetchOverview();
     }, [fetchOverview]);
+
+    const fetchTimeSeries = useCallback(async () => {
+        if (user?.role !== 'Admin') return;
+        setLoadingCharts(true);
+        try {
+            const res = await fetch(`${API_URL}/api/stats/time-series?startDate=${startDate}&endDate=${endDate}`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+            });
+            if (res.ok) setTimeData(await res.json());
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoadingCharts(false);
+        }
+    }, [startDate, endDate, user?.role]);
+
+    useEffect(() => {
+        fetchTimeSeries();
+    }, [fetchTimeSeries]);
+
+    const handleDownloadPDF = async () => {
+        setExporting(true);
+        try {
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = doc.internal.pageSize.getWidth();
+
+            // Header
+            doc.setFillColor(99, 102, 241); // indigo-500
+            doc.rect(0, 0, pageWidth, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(24);
+            doc.setFont('helvetica', 'bold');
+            doc.text('CRM Performance Report', 20, 25);
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`Generated on: ${new Date().toLocaleString()}`, 20, 32);
+            doc.text(`Period: ${startDate} to ${endDate}`, pageWidth - 20, 32, { align: 'right' });
+
+            let y = 55;
+
+            // Totals Section
+            const totals = timeData.reduce((acc, curr) => {
+                acc.interested += curr.interested;
+                acc.converted += curr.converted;
+                acc.followups += curr.followups;
+                acc.notInterested += curr.notInterested;
+                acc.revenue += curr.revenue;
+                acc.due += curr.due;
+                return acc;
+            }, { interested: 0, converted: 0, followups: 0, notInterested: 0, revenue: 0, due: 0 });
+
+            doc.setTextColor(30, 41, 59);
+            doc.setFontSize(16);
+            doc.text('Performance Summary', 20, y);
+            y += 10;
+
+            doc.setDrawColor(226, 232, 240);
+            doc.line(20, y, pageWidth - 20, y);
+            y += 10;
+
+            doc.setFontSize(11);
+            const gridX = [20, 80, 140];
+            doc.text([`Interested: ${totals.interested}`, `Converted: ${totals.converted}`], gridX[0], y);
+            doc.text([`Follow-ups: ${totals.followups}`, `Not Interested: ${totals.notInterested}`], gridX[1], y);
+            doc.text([`Revenue: INR ${totals.revenue.toLocaleString()}`, `Due Amount: INR ${totals.due.toLocaleString()}`], gridX[2], y);
+
+            y += 25;
+
+            // Chart 1
+            const leadChart = document.getElementById('lead-chart-export');
+            if (leadChart) {
+                doc.setFontSize(14);
+                doc.text('Lead Distribution Trends', 20, y);
+                y += 5;
+                const canvas = await html2canvas(leadChart, { scale: 2 });
+                const imgData = canvas.toDataURL('image/png');
+                doc.addImage(imgData, 'PNG', 20, y, 170, 85);
+                y += 95;
+            }
+
+            // Chart 2
+            const finChart = document.getElementById('financial-chart-export');
+            if (finChart) {
+                if (y > 200) { doc.addPage(); y = 20; }
+                doc.setFontSize(14);
+                doc.text('Financial Growth Trends', 20, y);
+                y += 5;
+                const canvas = await html2canvas(finChart, { scale: 2 });
+                const imgData = canvas.toDataURL('image/png');
+                doc.addImage(imgData, 'PNG', 20, y, 170, 85);
+            }
+
+            doc.save(`CRM_Report_${startDate}_${endDate}.pdf`);
+        } catch (err) {
+            console.error(err);
+            alert('Failed to generate PDF');
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    const [isOnline, setIsOnline] = useState(user?.IsOnline || false);
+
+    useEffect(() => {
+        setIsOnline(user?.IsOnline || false);
+    }, [user?.IsOnline]);
+
+    const toggleStatus = async () => {
+        const newStatus = !isOnline;
+        try {
+            const res = await fetch(`${API_URL}/api/users/toggle-status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token')}`
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            if (res.ok) {
+                const updatedUser = { ...user, IsOnline: newStatus };
+                localStorage.setItem('crm_user', JSON.stringify(updatedUser));
+                setIsOnline(newStatus);
+                window.dispatchEvent(new Event('user_updated'));
+            }
+        } catch (err) {
+            console.error('Toggle status error:', err);
+        }
+    };
 
     const statsConfig = [
         { label: 'Total Leads', key: 'totalLeads', color: '#6366f1' },
@@ -57,6 +196,7 @@ const Dashboard = ({ user, onLogout }) => {
                 <h2 style={{ color: '#6366f1', marginBottom: '40px', fontSize: '1.8rem', fontWeight: '800' }}>CRM Portal</h2>
                 <nav style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <Link to="/dashboard" style={navActiveStyle}><LayoutDashboard size={20} /> Dashboard</Link>
+                    <Link to="/chat" style={navStyle}><MessageSquare size={20} /> Internal Chat</Link>
                     {user?.role !== 'Admin' && <Link to="/leads/new" style={navStyle}><UserPlus size={20} /> New Lead</Link>}
                     <Link to="/leads" style={navStyle}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Leads' : 'Leads List'}</Link>
                     {(user?.role === 'Field Marketing' || user?.role === 'Call Executive') && (
@@ -67,7 +207,7 @@ const Dashboard = ({ user, onLogout }) => {
                                 <>
                                     <Link to="/leads/meeting-followup" style={navStyle}><Calendar size={20} /> Meeting Follow-up</Link>
                                     <Link to="/leads/quotation-needed" style={navStyle}><FileText size={20} /> Quotation Requests</Link>
-                                    <Link to="/leads/payment-pending" style={navStyle}><CreditCard size={20} /> Payment Pending</Link>
+                                    <Link to="/leads/payment-pending" style={navStyle}><CreditCard size={20} /> Payments</Link>
                                     <Link to="/tracking" style={navStyle}><Navigation size={20} /> Live Tracking</Link>
                                 </>
                             )}
@@ -80,6 +220,13 @@ const Dashboard = ({ user, onLogout }) => {
                             <Link to="/admin/history" style={navStyle}><Activity size={20} /> Lead History</Link>
                         </>
                     )}
+                    {(user?.role === 'Admin' || user?.role === 'Field Marketing') && (
+                        <>
+                            <Link to="/admin/clients" style={navStyle}><Users size={20} /> Clients</Link>
+                            <Link to="/admin/field-executives" style={navStyle}><Users size={20} /> Field Executive Lists</Link>
+                            <Link to="/admin/call-executives" style={navStyle}><Users size={20} /> Call Executive Lists</Link>
+                        </>
+                    )}
                 </nav>
                 <button onClick={() => { onLogout(); navigate('/'); }} style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '15px', fontWeight: '600' }}>
                     <LogOut size={20} /> Logout
@@ -89,6 +236,47 @@ const Dashboard = ({ user, onLogout }) => {
             <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
                 <UserHeader user={user} title={`${user?.role?.replace('_', ' ')} Overview`} />
                 <section style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+                    {(user?.role === 'Field Executive' || user?.role === 'Call Executive') && (
+                        <div className="glass-card" style={{ padding: '15px 24px', marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'white' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ padding: '8px', background: isOnline ? '#dcfce7' : '#f1f5f9', borderRadius: '10px', color: isOnline ? '#10b981' : '#94a3b8' }}>
+                                    <Activity size={20} />
+                                </div>
+                                <div>
+                                    <h4 style={{ margin: 0, fontSize: '0.95rem' }}>Availability Status</h4>
+                                    <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b' }}>Turn online to record activity and share location</p>
+                                </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <span style={{ fontSize: '0.8rem', fontWeight: '700', color: isOnline ? '#10b981' : '#64748b' }}>
+                                    {isOnline ? 'ONLINE' : 'OFFLINE'}
+                                </span>
+                                <div
+                                    onClick={toggleStatus}
+                                    style={{
+                                        width: '44px',
+                                        height: '22px',
+                                        background: isOnline ? '#10b981' : '#cbd5e1',
+                                        borderRadius: '22px',
+                                        position: 'relative',
+                                        cursor: 'pointer',
+                                        transition: '0.3s'
+                                    }}
+                                >
+                                    <div style={{
+                                        width: '16px',
+                                        height: '16px',
+                                        background: 'white',
+                                        borderRadius: '50%',
+                                        position: 'absolute',
+                                        top: '3px',
+                                        left: isOnline ? '25px' : '3px',
+                                        transition: '0.3s'
+                                    }} />
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '20px', marginBottom: '32px' }}>
                         {statsConfig.map((stat, i) => (
                             <div key={i} className="glass-card" style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
@@ -99,6 +287,139 @@ const Dashboard = ({ user, onLogout }) => {
                             </div>
                         ))}
                     </div>
+
+                    {user?.role === 'Admin' && (
+                        <div style={{ marginTop: '0px' }} className="fade-in">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <TrendingUp size={24} color="#6366f1" />
+                                    <h2 style={{ fontSize: '1.5rem', margin: 0 }}>Analytics & Trends</h2>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                                    <button
+                                        onClick={handleDownloadPDF}
+                                        disabled={exporting || loadingCharts || timeData.length === 0}
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            padding: '8px 16px',
+                                            background: '#10b981',
+                                            color: 'white',
+                                            border: 'none',
+                                            borderRadius: '8px',
+                                            cursor: 'pointer',
+                                            fontWeight: '600',
+                                            fontSize: '0.85rem',
+                                            opacity: (exporting || loadingCharts || timeData.length === 0) ? 0.6 : 1
+                                        }}
+                                    >
+                                        {exporting ? <Loader className="spin" size={16} /> : <FileDown size={16} />}
+                                        Download Report
+                                    </button>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>From:</label>
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            style={{ padding: '8px 12px', width: '150px' }}
+                                            value={startDate}
+                                            onChange={e => setStartDate(e.target.value)}
+                                        />
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>To:</label>
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            style={{ padding: '8px 12px', width: '150px' }}
+                                            value={endDate}
+                                            onChange={e => setEndDate(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))', gap: '30px' }}>
+                                {/* Leads Distribution Chart */}
+                                <div id="lead-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '400px', background: 'white' }}>
+                                    <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <List size={18} color="#6366f1" /> Lead Distribution
+                                    </h3>
+                                    {loadingCharts ? (
+                                        <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
+                                    ) : (
+                                        <div style={{ width: '100%', height: '300px' }}>
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <ReBarChart data={timeData}>
+                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                                    <XAxis
+                                                        dataKey="label"
+                                                        axisLine={false}
+                                                        tickLine={false}
+                                                        tick={{ fontSize: 12, fill: '#94a3b8' }}
+                                                        tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                    />
+                                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                                                    <ReTooltip
+                                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                                                    />
+                                                    <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
+                                                    <Bar dataKey="interested" name="Interested" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                                                    <Bar dataKey="converted" name="Converted" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                                    <Bar dataKey="followups" name="Follow-ups" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                                                    <Bar dataKey="notInterested" name="Not Interested" fill="#f87171" radius={[4, 4, 0, 0]} />
+                                                </ReBarChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Revenue Chart */}
+                                <div id="financial-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '400px', background: 'white' }}>
+                                    <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <DollarSign size={18} color="#10b981" /> Financial Trends
+                                    </h3>
+                                    {loadingCharts ? (
+                                        <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
+                                    ) : (
+                                        <div style={{ width: '100%', height: '300px' }}>
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <AreaChart data={timeData}>
+                                                    <defs>
+                                                        <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                                                            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                                        </linearGradient>
+                                                        <linearGradient id="colorDue" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+                                                            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                                    <XAxis
+                                                        dataKey="label"
+                                                        axisLine={false}
+                                                        tickLine={false}
+                                                        tick={{ fontSize: 12, fill: '#94a3b8' }}
+                                                        tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                    />
+                                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                                                    <ReTooltip
+                                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                                                        formatter={(val) => [`₹${val.toLocaleString()}`, '']}
+                                                    />
+                                                    <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
+                                                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#10b981" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={3} />
+                                                    <Area type="monotone" dataKey="due" name="Due Amount" stroke="#f59e0b" fillOpacity={1} fill="url(#colorDue)" strokeWidth={3} />
+                                                </AreaChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </section>
             </main>
         </div>

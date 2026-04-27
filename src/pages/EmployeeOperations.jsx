@@ -43,6 +43,7 @@ const EmployeeOperations = ({ user }) => {
         if (activeFilter === 'Success') return ['Quatation', 'quotation', 'Paid', 'Converted'].includes(h.Status);
         if (activeFilter === 'Canceled') return h.Status === 'Canceled' || h.Status === 'rejected';
         if (activeFilter === 'Meetings') return h.ActivityType === 'Meeting Action';
+        if (activeFilter === 'Sessions') return ['Online', 'Offline'].includes(h.ActivityType);
         return true;
     });
 
@@ -55,6 +56,28 @@ const EmployeeOperations = ({ user }) => {
                 <button onClick={() => navigate('/admin')} style={{ color: '#6366f1', background: 'none', border: 'none', cursor: 'pointer', marginBottom: '20px' }}>← Back</button>
                 <h1>{employee.EmployeeName}</h1>
                 <p>{employee.Role} • {employee.EmployeeID}</p>
+
+                <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
+                    {['All', 'Created', 'Success', 'Canceled', 'Meetings', 'Sessions'].map(f => (
+                        <button
+                            key={f}
+                            onClick={() => toggleFilter(f)}
+                            style={{
+                                padding: '6px 12px',
+                                borderRadius: '20px',
+                                fontSize: '0.8rem',
+                                fontWeight: '600',
+                                border: '1px solid #6366f1',
+                                background: activeFilter === f ? '#6366f1' : 'white',
+                                color: activeFilter === f ? 'white' : '#6366f1',
+                                cursor: 'pointer',
+                                transition: '0.2s'
+                            }}
+                        >
+                            {f}
+                        </button>
+                    ))}
+                </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginTop: '30px' }}>
                     <StatCard label="Leads Created" value={leads.totalCreated} color="#6366f1" />
@@ -78,7 +101,7 @@ const EmployeeOperations = ({ user }) => {
                                     <td style={{ padding: '16px' }}>{h.ActivityType}</td>
                                     <td style={{ padding: '16px' }}>{h.Subject}</td>
                                     <td style={{ padding: '16px' }}>{h.Status}</td>
-                                    <td style={{ padding: '16px' }}>{new Date(h.Date).toLocaleDateString()}</td>
+                                    <td style={{ padding: '16px' }}>{new Date(h.Date).toLocaleString()}</td>
                                 </tr>
                             ))}
                         </tbody>

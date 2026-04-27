@@ -1,0 +1,156 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Loader, Clock, Calendar, User } from 'lucide-react';
+import UserHeader from '../components/UserHeader';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const TimeLogs = ({ user }) => {
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const [logs, setLogs] = useState([]);
+    const [employee, setEmployee] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchLogs = async () => {
+            try {
+                const res = await fetch(`${API_URL}/api/stats/employee/${id}`, {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setEmployee(data.employee);
+                    // Use dedicated activity logs from backend
+                    const rawLogs = data.activityLogs || [];
+                    setLogs(processLogs(rawLogs));
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchLogs();
+    }, [id]);
+
+    const processLogs = (rawLogs) => {
+        if (!rawLogs || rawLogs.length === 0) return [];
+
+        // Sort by date ascending to process pairs
+        const sorted = [...rawLogs].sort((a, b) => new Date(a.Date) - new Date(b.Date));
+        const pairs = [];
+        let currentPair = null;
+
+        sorted.forEach(log => {
+            const type = (log.ActivityType || '').toLowerCase();
+            if (type === 'online') {
+                if (currentPair) {
+                    // Push previous incomplete pair if it doesn't have a logout
+                    pairs.push(currentPair);
+                }
+                currentPair = { date: log.Date, login: log.Date, logout: null };
+            } else if (type === 'offline') {
+                if (currentPair) {
+                    currentPair.logout = log.Date;
+                    pairs.push(currentPair);
+                    currentPair = null;
+                } else {
+                    // Offline without a matching Online in this batch
+                    pairs.push({ date: log.Date, login: null, logout: log.Date });
+                }
+            }
+        });
+
+        // Handle the last open session
+        if (currentPair) {
+            pairs.push(currentPair);
+        }
+
+        // Sort back to descending for display
+        return pairs.sort((a, b) => new Date(b.date) - new Date(a.date));
+    };
+
+    if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="spin" /></div>;
+
+    return (
+        <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
+            <UserHeader user={user} title="Availability Logs" />
+            <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px' }} className="fade-in">
+                <button
+                    onClick={() => navigate(-1)}
+                    style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '600' }}
+                >
+                    <ArrowLeft size={20} /> Back
+                </button>
+
+                <div className="glass-card" style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', gap: '20px', padding: '30px' }}>
+                    <div style={{ width: '60px', height: '60px', background: '#6366f110', color: '#6366f1', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <User size={30} />
+                    </div>
+                    <div>
+                        <h1 style={{ margin: 0, fontSize: '1.8rem' }}>{employee?.EmployeeName}</h1>
+                        <p style={{ margin: '4px 0 0 0', color: '#64748b' }}>{employee?.Role} • {employee?.EmployeeID}</p>
+                    </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: 0 }}>
+                    <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <Clock size={20} color="#6366f1" />
+                        <h3 style={{ margin: 0 }}>Session Activity History</h3>
+                    </div>
+                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <thead>
+                            <tr style={{ textAlign: 'left', background: '#f8fafc', fontSize: '0.85rem', color: '#64748b' }}>
+                                <th style={{ padding: '15px 24px' }}>Date</th>
+                                <th style={{ padding: '15px 24px' }}>Login Time</th>
+                                <th style={{ padding: '15px 24px' }}>Logout Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {logs.length === 0 ? (
+                                <tr>
+                                    <td colSpan="3" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>No session logs found for this executive.</td>
+                                </tr>
+                            ) : (
+                                logs.map((log, i) => {
+                                    // Treat as local time by removing 'Z' if present
+                                    const dateObj = new Date((log.date || '').replace('Z', ''));
+                                    const formatTime = (dateStr) => {
+                                        if (!dateStr) return <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>Active / Pending</span>;
+                                        // Treat as local time
+                                        const t = new Date(dateStr.replace('Z', ''));
+                                        return t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+                                    };
+                                    return (
+                                        <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                            <td style={{ padding: '15px 24px', fontWeight: '500' }}>
+                                                {dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                            </td>
+                                            <td style={{ padding: '15px 24px', color: '#10b981', fontWeight: '700' }}>
+                                                <div style={{ fontSize: '0.65rem', marginBottom: '4px', opacity: 0.6 }}>ONLINE</div>
+                                                {formatTime(log.login)}
+                                            </td>
+                                            <td style={{ padding: '15px 24px', color: log.logout ? '#ef4444' : '#64748b', fontWeight: '700' }}>
+                                                <div style={{ fontSize: '0.65rem', marginBottom: '4px', opacity: 0.6 }}>OFFLINE</div>
+                                                {formatTime(log.logout)}
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <style>{`
+                .spin { animation: spin 1s linear infinite; }
+                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                .fade-in { animation: fadeIn 0.4s ease-out; }
+                @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+            `}</style>
+        </div>
+    );
+};
+
+export default TimeLogs;

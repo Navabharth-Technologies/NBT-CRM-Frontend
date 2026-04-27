@@ -89,6 +89,7 @@ const LiveTracking = ({ user }) => {
                         name: exec.EmployeeName,
                         phone: exec.Phone || 'N/A',
                         employeeId: exec.EmployeeID,
+                        isOnline: exec.IsOnline,
                         pos: exec.Latitude ? [exec.Latitude, exec.Longitude] : null,
                         path: []
                     };
@@ -118,10 +119,21 @@ const LiveTracking = ({ user }) => {
                         ...current,
                         pos: [lat, lng],
                         path: newPath,
+                        isOnline: true,
                         lastUpdate: new Date().toLocaleTimeString()
                     }
                 };
             });
+        });
+
+        socketRef.current.on('executiveStatusChange', (data) => {
+            const { userId, status } = data;
+            if (status === 'Offline') {
+                setExecutives(prev => ({
+                    ...prev,
+                    [userId]: { ...prev[userId], pos: null, path: [], isOnline: false }
+                }));
+            }
         });
 
         return () => {
@@ -159,7 +171,7 @@ const LiveTracking = ({ user }) => {
                                         padding: '24px',
                                         cursor: 'pointer',
                                         transition: '0.3s',
-                                        border: exec.pos ? '2px solid #10b981' : '1px solid #e2e8f0'
+                                        border: exec.isOnline ? '2px solid #10b981' : '1px solid #e2e8f0'
                                     }}
                                 >
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
@@ -171,10 +183,10 @@ const LiveTracking = ({ user }) => {
                                             borderRadius: '20px',
                                             fontSize: '0.7rem',
                                             fontWeight: '800',
-                                            background: exec.pos ? '#dcfce7' : '#f1f5f9',
-                                            color: exec.pos ? '#166534' : '#64748b'
+                                            background: exec.isOnline ? '#dcfce7' : '#f1f5f9',
+                                            color: exec.isOnline ? '#166534' : '#64748b'
                                         }}>
-                                            {exec.pos ? 'LIVE NOW' : 'OFFLINE'}
+                                            {exec.isOnline ? 'LIVE NOW' : 'OFFLINE'}
                                         </span>
                                     </div>
                                     <h3 style={{ margin: '0 0 4px 0', fontSize: '1.2rem' }}>{exec.name}</h3>
@@ -207,10 +219,15 @@ const LiveTracking = ({ user }) => {
                         </div>
 
                         <div style={{ flex: 1, borderRadius: '24px', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0', position: 'relative' }}>
-                            {!selectedData?.pos ? (
+                            {!selectedData?.isOnline ? (
                                 <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
                                     <MapPin size={48} color="#cbd5e1" style={{ marginBottom: '15px' }} />
                                     <p style={{ color: '#94a3b8' }}>Waiting for {selectedData?.name} to come online...</p>
+                                </div>
+                            ) : !selectedData?.pos ? (
+                                <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
+                                    <Loader size={32} className="spin" color="#6366f1" style={{ marginBottom: '15px' }} />
+                                    <p style={{ color: '#94a3b8' }}>Getting live coordinates for {selectedData?.name}...</p>
                                 </div>
                             ) : (
                                 <MapContainer center={selectedData.pos} zoom={15} style={{ height: '100%', width: '100%' }}>

@@ -65,20 +65,34 @@ const Notifications = ({ user }) => {
         return d.toLocaleDateString() + ' at ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
     };
 
+    const handleNotificationClick = (n) => {
+        if (n.Type === 'Chat' && n.TargetID) {
+            // Open chat page or trigger chatbox
+            // We'll go to chat page for clarity or trigger the popup
+            window.dispatchEvent(new CustomEvent('open_chat', {
+                detail: { UserID: n.TargetID, EmployeeName: 'Chat Partner', Role: 'Member' }
+            }));
+        } else if (n.LeadID) {
+            navigate(`/leads/${n.LeadID}`);
+        } else if (n.Type === 'Payment') {
+            navigate('/leads/payment-pending');
+        }
+    };
+
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Notifications" />
 
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-                    <button 
-                        onClick={() => navigate(-1)} 
+                    <button
+                        onClick={() => navigate(-1)}
                         style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontWeight: '600', fontSize: '0.95rem' }}
                     >
                         <ArrowLeft size={18} /> Back
                     </button>
                     {notifications.length > 0 && (
-                        <button 
+                        <button
                             onClick={markAllRead}
                             style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem' }}
                         >
@@ -102,38 +116,41 @@ const Notifications = ({ user }) => {
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
                             {notifications.map((n, index) => (
-                                <div 
+                                <div
                                     key={n.NotificationID}
-                                    style={{ 
-                                        padding: '24px 32px', 
+                                    onClick={() => handleNotificationClick(n)}
+                                    style={{
+                                        padding: '24px 32px',
                                         borderBottom: index === notifications.length - 1 ? 'none' : '1px solid #f1f5f9',
                                         background: n.IsRead ? 'white' : 'rgba(99, 102, 241, 0.02)',
                                         display: 'flex',
                                         gap: '24px',
                                         alignItems: 'flex-start',
-                                        transition: '0.2s'
+                                        transition: '0.2s',
+                                        cursor: 'pointer'
                                     }}
+                                    className="notif-row"
                                 >
-                                    <div style={{ 
-                                        width: '48px', 
-                                        height: '48px', 
-                                        borderRadius: '12px', 
-                                        background: '#f8fafc', 
-                                        display: 'flex', 
-                                        alignItems: 'center', 
-                                        justifyContent: 'center', 
+                                    <div style={{
+                                        width: '48px',
+                                        height: '48px',
+                                        borderRadius: '12px',
+                                        background: '#f8fafc',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
                                         color: n.IsRead ? '#94a3b8' : '#6366f1',
                                         flexShrink: 0
                                     }}>
                                         <Bell size={20} />
                                     </div>
-                                    
+
                                     <div style={{ flex: 1 }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                                             <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: '700', color: '#1e293b' }}>
                                                 {n.Message}
                                             </h4>
-                                            <button 
+                                            <button
                                                 onClick={(e) => { e.stopPropagation(); deleteNotification(n.NotificationID); }}
                                                 style={{ background: 'none', border: 'none', color: '#cbd5e1', cursor: 'pointer', padding: '4px', borderRadius: '6px' }}
                                             >
@@ -146,7 +163,7 @@ const Notifications = ({ user }) => {
                                                 {formatDate(n.CreatedAt)}
                                             </div>
                                             {n.LeadID && (
-                                                <button 
+                                                <button
                                                     onClick={() => navigate(`/leads/${n.LeadID}`)}
                                                     style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '700', fontSize: '0.85rem', padding: 0 }}
                                                 >
@@ -160,6 +177,10 @@ const Notifications = ({ user }) => {
                         </div>
                     )}
                 </div>
+                <style>{`
+                    .notif-row:hover { background-color: #f8fafc !important; }
+                    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                `}</style>
             </div>
         </div>
     );
