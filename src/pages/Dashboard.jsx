@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, DollarSign, Download, FileDown, MessageSquare } from 'lucide-react';
+import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, DollarSign, Download, FileDown, MessageSquare, CheckCircle } from 'lucide-react';
 import {
     BarChart as ReBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, Legend, ResponsiveContainer,
     AreaChart, Area
@@ -199,6 +199,7 @@ const Dashboard = ({ user, onLogout }) => {
                     <Link to="/chat" style={navStyle}><MessageSquare size={20} /> Internal Chat</Link>
                     {user?.role !== 'Admin' && <Link to="/leads/new" style={navStyle}><UserPlus size={20} /> New Lead</Link>}
                     <Link to="/leads" style={navStyle}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Leads' : 'Leads List'}</Link>
+                    {user?.role === 'Field Executive' && <Link to="/leads/finalized" style={navStyle}><CheckCircle size={20} /> Finalized Leads</Link>}
                     {(user?.role === 'Field Marketing' || user?.role === 'Call Executive') && (
                         <>
                             {user?.role === 'Field Marketing' && <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Interested Leads</Link>}

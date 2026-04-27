@@ -11,28 +11,31 @@ const TimeLogs = ({ user }) => {
     const [logs, setLogs] = useState([]);
     const [employee, setEmployee] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+    const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+
+    const fetchLogs = async () => {
+        setLoading(true);
+        try {
+            const res = await fetch(`${API_URL}/api/stats/employee/${id}?startDate=${startDate}&endDate=${endDate}`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setEmployee(data.employee);
+                const rawLogs = data.activityLogs || [];
+                setLogs(processLogs(rawLogs));
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchLogs = async () => {
-            try {
-                const res = await fetch(`${API_URL}/api/stats/employee/${id}`, {
-                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    setEmployee(data.employee);
-                    // Use dedicated activity logs from backend
-                    const rawLogs = data.activityLogs || [];
-                    setLogs(processLogs(rawLogs));
-                }
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setLoading(false);
-            }
-        };
         fetchLogs();
-    }, [id]);
+    }, [id, startDate, endDate]);
 
     const processLogs = (rawLogs) => {
         if (!rawLogs || rawLogs.length === 0) return [];
@@ -84,13 +87,25 @@ const TimeLogs = ({ user }) => {
                     <ArrowLeft size={20} /> Back
                 </button>
 
-                <div className="glass-card" style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', gap: '20px', padding: '30px' }}>
-                    <div style={{ width: '60px', height: '60px', background: '#6366f110', color: '#6366f1', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <User size={30} />
+                <div className="glass-card" style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '30px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                        <div style={{ width: '60px', height: '60px', background: '#6366f110', color: '#6366f1', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <User size={30} />
+                        </div>
+                        <div>
+                            <h1 style={{ margin: 0, fontSize: '1.8rem' }}>{employee?.EmployeeName}</h1>
+                            <p style={{ margin: '4px 0 0 0', color: '#64748b' }}>{employee?.Role} • {employee?.EmployeeID}</p>
+                        </div>
                     </div>
-                    <div>
-                        <h1 style={{ margin: 0, fontSize: '1.8rem' }}>{employee?.EmployeeName}</h1>
-                        <p style={{ margin: '4px 0 0 0', color: '#64748b' }}>{employee?.Role} • {employee?.EmployeeID}</p>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#64748b' }}>From</label>
+                            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem' }} />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#64748b' }}>To</label>
+                            <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem' }} />
+                        </div>
                     </div>
                 </div>
 

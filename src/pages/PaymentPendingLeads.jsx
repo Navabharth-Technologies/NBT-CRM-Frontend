@@ -232,15 +232,18 @@ const PaymentPendingLeads = ({ user }) => {
                                             <td style={{ padding: '16px 20px', color: '#64748b' }}>
                                                 {hasBreakdown ? (
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                                        {breakdown.map((item, idx) => (
-                                                            <div key={idx} style={{ fontSize: '0.8rem', fontWeight: '500', color: (parseFloat(item.total) - parseFloat(item.paid)) > 0 ? '#64748b' : '#10b981' }}>
-                                                                {item.dueDate ? new Date(item.dueDate).toLocaleDateString('en-IN') : 'N/A'}
-                                                            </div>
-                                                        ))}
+                                                        {breakdown.map((item, idx) => {
+                                                            const isFullyPaid = (parseFloat(item.total || 0) - parseFloat(item.paid || 0)) <= 0;
+                                                            return (
+                                                                <div key={idx} style={{ fontSize: '0.8rem', fontWeight: '500', color: isFullyPaid ? '#10b981' : '#64748b' }}>
+                                                                    {isFullyPaid ? 'N/A' : (item.dueDate ? new Date(item.dueDate).toLocaleDateString('en-IN') : 'N/A')}
+                                                                </div>
+                                                            );
+                                                        })}
                                                     </div>
                                                 ) : (
                                                     <span style={{ fontWeight: '500' }}>
-                                                        {lead.Status === 'Due Payment' && lead.DuePaymentDate ? new Date(lead.DuePaymentDate).toLocaleDateString('en-IN') : 'N/A'}
+                                                        {lead.Status === 'Paid' ? 'N/A' : (lead.DuePaymentDate ? new Date(lead.DuePaymentDate).toLocaleDateString('en-IN') : 'N/A')}
                                                     </span>
                                                 )}
                                             </td>

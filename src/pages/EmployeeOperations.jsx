@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader, Users, CheckCircle, XCircle, Calendar, History, TrendingUp, Briefcase } from 'lucide-react';
+import { ArrowLeft, Loader, Users, CheckCircle, XCircle, Calendar, History, TrendingUp, Briefcase, RefreshCw } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -12,24 +12,28 @@ const EmployeeOperations = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [activeFilter, setActiveFilter] = useState('All');
+    const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+    const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+
+    const fetchStats = async () => {
+        setLoading(true);
+        try {
+            const res = await fetch(`${API_URL}/api/stats/employee/${id}?startDate=${startDate}&endDate=${endDate}`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (!res.ok) throw new Error('Failed to fetch employee stats');
+            const result = await res.json();
+            setData(result);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchStats = async () => {
-            try {
-                const res = await fetch(`${API_URL}/api/stats/employee/${id}`, {
-                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
-                });
-                if (!res.ok) throw new Error('Failed to fetch employee stats');
-                const result = await res.json();
-                setData(result);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
         fetchStats();
-    }, [id]);
+    }, [id, startDate, endDate]);
 
     if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="animate-spin" /></div>;
     if (error) return <div style={{ padding: '40px', textAlign: 'center' }}><p>{error}</p></div>;
@@ -40,10 +44,9 @@ const EmployeeOperations = ({ user }) => {
     const filteredHistory = history.filter(h => {
         if (activeFilter === 'All') return true;
         if (activeFilter === 'Created') return h.ActivityType === 'Lead Creation';
-        if (activeFilter === 'Success') return ['Quatation', 'quotation', 'Paid', 'Converted'].includes(h.Status);
+        if (activeFilter === 'Success') return ['Quatation', 'quotation', 'Paid', 'Converted', 'Due Payment'].includes(h.Status);
         if (activeFilter === 'Canceled') return h.Status === 'Canceled' || h.Status === 'rejected';
         if (activeFilter === 'Meetings') return h.ActivityType === 'Meeting Action';
-        if (activeFilter === 'Sessions') return ['Online', 'Offline'].includes(h.ActivityType);
         return true;
     });
 
@@ -54,11 +57,43 @@ const EmployeeOperations = ({ user }) => {
             <UserHeader user={user} title="Performance Analysis" />
             <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px' }}>
                 <button onClick={() => navigate('/admin')} style={{ color: '#6366f1', background: 'none', border: 'none', cursor: 'pointer', marginBottom: '20px' }}>← Back</button>
-                <h1>{employee.EmployeeName}</h1>
-                <p>{employee.Role} • {employee.EmployeeID}</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px' }}>
+                    <div>
+                        <h1 style={{ margin: 0 }}>{employee.EmployeeName}</h1>
+                        <p style={{ margin: '5px 0 0', color: '#64748b' }}>{employee.Role} • {employee.EmployeeID}</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: '15px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.75rem', fontWeight: '600', color: '#64748b' }}>From</label>
+                            <input
+                                type="date"
+                                className="input-field"
+                                style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                            />
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '0.75rem', fontWeight: '600', color: '#64748b' }}>To</label>
+                            <input
+                                type="date"
+                                className="input-field"
+                                style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                            />
+                        </div>
+                        <button
+                            onClick={fetchStats}
+                            style={{ padding: '10px 20px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '10px', alignSelf: 'flex-end', cursor: 'pointer', fontWeight: '600' }}
+                        >
+                            <RefreshCw size={16} />
+                        </button>
+                    </div>
+                </div>
 
                 <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
-                    {['All', 'Created', 'Success', 'Canceled', 'Meetings', 'Sessions'].map(f => (
+                    {['All', 'Created', 'Success', 'Canceled', 'Meetings'].map(f => (
                         <button
                             key={f}
                             onClick={() => toggleFilter(f)}
