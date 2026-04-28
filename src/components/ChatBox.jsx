@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MessageSquare, X, Send, User, Loader, Minus, Trash2 } from 'lucide-react';
 import io from 'socket.io-client';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const ChatBox = ({ user, partner, onClose }) => {
     const [messages, setMessages] = useState([]);
@@ -53,13 +53,15 @@ const ChatBox = ({ user, partner, onClose }) => {
             }
 
             // Listen for messages
+            socketRef.current.off('receiveMessage');
             socketRef.current.on('receiveMessage', (msg) => {
-                if (msg.senderId === (currentPartner.UserID || currentPartner.id)) {
+                if (msg.SenderID === (currentPartner.UserID || currentPartner.id)) {
                     setMessages(prev => [...prev, msg]);
                 }
             });
 
             // Listen for typing
+            socketRef.current.off('userTyping');
             socketRef.current.on('userTyping', (data) => {
                 if (data.userId === (currentPartner.UserID || currentPartner.id)) {
                     setIsTyping(data.isTyping);
@@ -70,7 +72,11 @@ const ChatBox = ({ user, partner, onClose }) => {
         initChat();
 
         return () => {
-            if (socketRef.current) socketRef.current.disconnect();
+            if (socketRef.current) {
+                socketRef.current.off('receiveMessage');
+                socketRef.current.off('userTyping');
+                socketRef.current.disconnect();
+            }
         };
     }, [partner, user]);
 

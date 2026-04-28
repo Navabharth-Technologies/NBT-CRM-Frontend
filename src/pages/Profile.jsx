@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Mail, IdCard, X, LogOut, Loader } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const Profile = ({ user }) => {
     const navigate = useNavigate();

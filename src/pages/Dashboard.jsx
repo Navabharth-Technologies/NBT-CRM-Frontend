@@ -9,7 +9,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const Dashboard = ({ user, onLogout }) => {
     const navigate = useNavigate();
@@ -200,11 +200,11 @@ const Dashboard = ({ user, onLogout }) => {
                     {user?.role !== 'Admin' && <Link to="/leads/new" style={navStyle}><UserPlus size={20} /> New Lead</Link>}
                     <Link to="/leads" style={navStyle}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Leads' : 'Leads List'}</Link>
                     {user?.role === 'Field Executive' && <Link to="/leads/finalized" style={navStyle}><CheckCircle size={20} /> Finalized Leads</Link>}
-                    {(user?.role === 'Field Marketing' || user?.role === 'Call Executive') && (
+                    {(user?.role === 'Team Lead' || user?.role === 'Call Executive') && (
                         <>
-                            {user?.role === 'Field Marketing' && <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Interested Leads</Link>}
+                            {user?.role === 'Team Lead' && <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Interested Leads</Link>}
                             <Link to="/leads/lead-gen-followup" style={navStyle}><Clock size={20} /> Lead Gen Follow-up</Link>
-                            {user?.role === 'Field Marketing' && (
+                            {user?.role === 'Team Lead' && (
                                 <>
                                     <Link to="/leads/meeting-followup" style={navStyle}><Calendar size={20} /> Meeting Follow-up</Link>
                                     <Link to="/leads/quotation-needed" style={navStyle}><FileText size={20} /> Quotation Requests</Link>
@@ -221,7 +221,7 @@ const Dashboard = ({ user, onLogout }) => {
                             <Link to="/admin/history" style={navStyle}><Activity size={20} /> Lead History</Link>
                         </>
                     )}
-                    {(user?.role === 'Admin' || user?.role === 'Field Marketing') && (
+                    {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
                         <>
                             <Link to="/admin/clients" style={navStyle}><Users size={20} /> Clients</Link>
                             <Link to="/admin/field-executives" style={navStyle}><Users size={20} /> Field Executive Lists</Link>

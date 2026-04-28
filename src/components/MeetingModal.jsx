@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, Calendar, Clock, FileText, Star, Loader } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const formatTo12Hr = (time24) => {
     if (!time24) return null;

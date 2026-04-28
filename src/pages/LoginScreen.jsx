@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, ArrowLeft, AlertCircle, Loader, Eye, EyeOff, Sparkles, LogIn } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const LoginScreen = ({ role, onLogin }) => {
     const navigate = useNavigate();
@@ -69,7 +69,7 @@ const LoginScreen = ({ role, onLogin }) => {
 
                 <div style={headerStyle}>
                     <h2 style={titleStyle}>Welcome <span className="text-gradient">Back</span></h2>
-                    <p style={subtitleStyle}>Accessing as <strong style={{ color: '#818cf8', textTransform: 'capitalize' }}>{role?.replace('_', ' ') || 'USER'}</strong></p>
+                    <p style={subtitleStyle}>Accessing as <strong style={{ color: '#818cf8', textTransform: 'capitalize' }}>{role === 'field_marketing' ? 'Team Lead' : (role?.replace('_', ' ') || 'USER')}</strong></p>
                 </div>
 
                 {error && (

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, UserCheck, Loader } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const AssignModal = ({ lead, onClose, onAssign }) => {
     const [executives, setExecutives] = useState([]);

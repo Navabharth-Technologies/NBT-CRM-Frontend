@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2, BarChart2, Activity, MessageSquare } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const getAuthHeader = () => ({
     'Content-Type': 'application/json',
@@ -13,8 +13,8 @@ const getAuthHeader = () => ({
 const AdminPanel = ({ user }) => {
     const navigate = useNavigate();
     const [selectedRole, setSelectedRole] = useState(null);
-    const [users, setUsers] = useState({ 'Call Executive': [], 'Field Marketing': [], 'Field Executive': [] });
-    const [summary, setSummary] = useState({ 'Call Executive': 0, 'Field Marketing': 0, 'Field Executive': 0 });
+    const [users, setUsers] = useState({ 'Call Executive': [], 'Team Lead': [], 'Field Executive': [] });
+    const [summary, setSummary] = useState({ 'Call Executive': 0, 'Team Lead': 0, 'Field Executive': 0 });
     const [loadingUsers, setLoadingUsers] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
@@ -26,7 +26,7 @@ const AdminPanel = ({ user }) => {
 
     const roles = [
         { name: 'Call Executive', icon: '📞', color: '#6366f1' },
-        { name: 'Field Marketing', icon: '📣', color: '#10b981' },
+        { name: 'Team Lead', icon: '📣', color: '#10b981' },
         { name: 'Field Executive', icon: '🚀', color: '#f59e0b' },
     ];
 

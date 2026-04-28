@@ -6,7 +6,7 @@ import { Loader, MapPin, Navigation, ChevronLeft, User, ShieldCheck, Clock } fro
 import UserHeader from '../components/UserHeader';
 import 'leaflet/dist/leaflet.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const executiveIcon = new L.Icon({
     iconUrl: 'https://cdn-icons-png.flaticon.com/512/61/61168.png',

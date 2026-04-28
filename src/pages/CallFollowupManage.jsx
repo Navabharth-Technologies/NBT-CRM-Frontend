@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Loader, AlertCircle, Phone, Mail, Building, Save, Clock, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const formatTo12Hr = (time24) => {
     if (!time24) return null;
@@ -73,8 +73,8 @@ const CallFollowupManage = ({ user }) => {
                 status,
                 callNote,
                 serviceInterested: serviceSummary,
-                followupDate: status === 'call-followup' ? followupDate : null,
-                followupTime: status === 'call-followup' ? formatTo12Hr(followupTime) : null,
+                followupDate: (status === 'call-followup' || status === 'busy' || status === 'not answere') ? followupDate : null,
+                followupTime: (status === 'call-followup' || status === 'busy' || status === 'not answere') ? formatTo12Hr(followupTime) : null,
                 meetingDate: status === 'Interested' ? meetingDate : null,
                 meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
             };
@@ -175,12 +175,13 @@ const CallFollowupManage = ({ user }) => {
                                                 value={service.type}
                                                 onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
                                             >
-                                                <option value="">Select Service</option>
-                                                <option value="Web Development">Web Development</option>
+                                                <option value="Web site/page development">Web site/page development</option>
+                                                <option value="Web Application development">Web Application development</option>
                                                 <option value="Digital Marketing">Digital Marketing</option>
-                                                <option value="App Development">App Development</option>
+                                                <option value="Android/ios Application development">Android/ios Application development</option>
                                                 <option value="SEO">SEO</option>
                                                 <option value="Graphic Design">Graphic Design</option>
+                                                <option value="IVR service">IVR service</option>
                                                 <option value="Other">Other</option>
                                             </select>
                                             {service.type === 'Other' && (
@@ -213,7 +214,7 @@ const CallFollowupManage = ({ user }) => {
                             </>
                         )}
 
-                        {status === 'call-followup' && (
+                        {(status === 'call-followup' || status === 'busy' || status === 'not answere') && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                 <div>
                                     <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date</label>

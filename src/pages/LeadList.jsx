@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, Edit, Search, Loader, RefreshCw, FileText } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
@@ -75,7 +75,7 @@ const LeadList = ({ user }) => {
         if (viewFilter === 'Attained Meeting') {
             matchesView = l.Status === 'Meeting Attended' || l.Status === 'Quatation' || l.MeetingFollowupDate;
         } else if (viewFilter === 'Created Leads') {
-            matchesView = l.CreatorRole === 'Field Marketing';
+            matchesView = l.CreatorRole === 'Team Lead';
         } else if (viewFilter === "Executive's Leads") {
             matchesView = l.CreatorRole === 'Call Executive' || l.CreatorRole === 'Field Executive';
         }
@@ -105,7 +105,7 @@ const LeadList = ({ user }) => {
                 {/* Role Filter Tabs - Only visible to Admin */}
                 {user?.role === 'Admin' && (
                     <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }} className="fade-in">
-                        {['All', 'Call Executive', 'Field Executive', 'Field Marketing'].map(role => (
+                        {['All', 'Call Executive', 'Field Executive', 'Team Lead'].map(role => (
                             <button
                                 key={role}
                                 onClick={() => setRoleFilter(role)}
@@ -196,10 +196,10 @@ const LeadList = ({ user }) => {
                                     <th style={{ padding: '16px 20px' }}>Created By</th>
                                     {user?.role === 'Admin' && (
                                         <>
-                                            <th style={{ padding: '16px 20px' }}>Assigned By (FM)</th>
+                                            <th style={{ padding: '16px 20px' }}>Assigned By (TL)</th>
                                             <th style={{ padding: '16px 20px' }}>Assigned To (FE)</th>
                                             <th style={{ padding: '16px 20px' }}>Meeting Done By</th>
-                                            <th style={{ padding: '16px 20px' }}>Finalized By (FM)</th>
+                                            <th style={{ padding: '16px 20px' }}>Finalized By (TL)</th>
                                         </>
                                     )}
                                     <th style={{ padding: '16px 20px' }}>Status</th>
@@ -249,6 +249,14 @@ const LeadList = ({ user }) => {
                                                         style={{ cursor: 'pointer', color: '#10b981' }}
                                                         onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
                                                         title="Manage Lead"
+                                                    />
+                                                )}
+                                                {user?.role === 'Call Executive' && (lead.Status === 'busy' || lead.Status === 'call-followup' || lead.Status === 'not answere') && (
+                                                    <Edit
+                                                        size={17}
+                                                        style={{ cursor: 'pointer', color: '#f59e0b' }}
+                                                        onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                        title="Repeat Call Action"
                                                     />
                                                 )}
                                             </td>

@@ -2,7 +2,7 @@ import { Bell, BellOff, Check, ChevronRight, LogOut, User, Settings, Trash2, Loa
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const UserHeader = ({ user, title, onLogout }) => {
     const navigate = useNavigate();

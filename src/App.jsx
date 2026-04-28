@@ -69,11 +69,12 @@ function App() {
     useEffect(() => {
         if (!user) return;
 
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
         const socket = io(API_URL);
 
         socket.emit('join', { userId: user.id || user.UserID, role: user.role });
 
+        socket.off('notification');
         socket.on('notification', (data) => {
             toast.success(data.message, {
                 duration: 5000,
@@ -92,7 +93,10 @@ function App() {
             // but for now, simple toast is what user requested.
         });
 
-        return () => socket.disconnect();
+        return () => {
+            socket.off('notification');
+            socket.disconnect();
+        };
     }, [user]);
 
     const handleLogin = (userData) => {
@@ -142,12 +146,12 @@ function App() {
                 <Route path="/leads/payment-pending" element={<ProtectedRoute element={<PaymentPendingLeads user={user} />} />} />
                 <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
                 <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />
-                <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/admin/history" element={<ProtectedRoute element={user?.role === 'Admin' ? <LeadHistory user={user} /> : <Navigate to="/dashboard" />} />} />
-                <Route path="/admin/clients" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <ClientList user={user} /> : <Navigate to="/dashboard" />} />} />
-                <Route path="/admin/field-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <EmployeeList user={user} type="field" /> : <Navigate to="/dashboard" />} />} />
-                <Route path="/admin/call-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <EmployeeList user={user} type="call" /> : <Navigate to="/dashboard" />} />} />
-                <Route path="/admin/time-logs/:id" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Field Marketing') ? <TimeLogs user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/clients" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <ClientList user={user} /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/field-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <EmployeeList user={user} type="field" /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/call-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <EmployeeList user={user} type="call" /> : <Navigate to="/dashboard" />} />} />
+                <Route path="/admin/time-logs/:id" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <TimeLogs user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/chat" element={<ProtectedRoute element={<Chat user={user} />} />} />
                 <Route path="/leads/finalized" element={<ProtectedRoute element={<FinalizedLeads user={user} />} />} />
                 <Route path="/notifications" element={<ProtectedRoute element={<Notifications user={user} />} />} />

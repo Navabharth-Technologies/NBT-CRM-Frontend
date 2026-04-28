@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const formatTo12Hr = (time24) => {
     if (!time24) return null;
@@ -44,6 +44,28 @@ const ManageLead = ({ user }) => {
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [rejectReason, setRejectReason] = useState('');
 
+    // Quotation Generation State
+    const [quotationMode, setQuotationMode] = useState('manual'); // 'manual' or 'auto'
+    const [selectedQuotes, setSelectedQuotes] = useState([
+        { type: 'personalized', devPrice: '', maintenancePrice: '2000', monthlyPrice: '', price: '', selectedServices: [] }
+    ]);
+
+    const addQuoteOption = () => {
+        setSelectedQuotes([...selectedQuotes, { type: 'personalized', devPrice: '', maintenancePrice: '2000', monthlyPrice: '', price: '', selectedServices: [] }]);
+    };
+
+    const removeQuoteOption = (index) => {
+        if (selectedQuotes.length > 1) {
+            setSelectedQuotes(selectedQuotes.filter((_, i) => i !== index));
+        }
+    };
+
+    const updateQuoteOption = (index, field, value) => {
+        const newQuotes = [...selectedQuotes];
+        newQuotes[index] = { ...newQuotes[index], [field]: value };
+        setSelectedQuotes(newQuotes);
+    };
+
     const fetchLead = async () => {
         try {
             const res = await fetch(`${API_URL}/api/leads/${id}?t=${Date.now()}`, {
@@ -58,6 +80,13 @@ const ManageLead = ({ user }) => {
             setLoading(false);
         }
     };
+
+    const quoteEndRef = useRef(null);
+    useEffect(() => {
+        if (quoteEndRef.current) {
+            quoteEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [selectedQuotes]);
 
     useEffect(() => {
         fetchLead();
@@ -296,14 +325,69 @@ const ManageLead = ({ user }) => {
         setShowModal(true);
     };
 
+    const handleGenerateAutoQuotation = async () => {
+        if (!lead.Email) return alert('Lead must have an email address to generate and send a quotation.');
+
+        // Validate that all selected quotations have their required price fields filled
+        const hasMissingFields = selectedQuotes.some(q => {
+            if (q.type === 'personalized' || q.type === 'website') return !q.devPrice || !q.maintenancePrice;
+            if (q.type === 'digitalMarketing') return !q.monthlyPrice;
+            if (q.type === 'tokensBoy') return !q.price;
+            return false;
+        });
+
+        if (hasMissingFields) {
+            return alert('Missing required fields! Please fill in all price details for your selected quotations.');
+        }
+
+        setSubmitting(true);
+        try {
+            // Map the internal types to the template types expected by backend
+            const formattedQuotes = selectedQuotes.map(q => ({
+                ...q,
+                type: q.type === 'personalized' ? 'Personalized Application' :
+                    q.type === 'digitalMarketing' ? 'Digital Marketing' :
+                        q.type === 'website' ? 'Website Development' :
+                            q.type === 'tokensBoy' ? 'Tokens Boy' : q.type
+            }));
+
+            const res = await fetch(`${API_URL}/api/quotations/generate-quotation`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({
+                    leadId: id,
+                    customerName: lead.FullName,
+                    customerEmail: lead.Email,
+                    quotations: formattedQuotes // Array of quotations
+                })
+            });
+
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.error || 'Failed to generate quotations');
+            }
+
+            alert('Quotations generated and sent successfully!');
+            setShowModal(false);
+            fetchLead();
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const handleAttendMeeting = async () => {
-        const isFmQuotation = user?.role === 'Field Marketing' && outcome === 'quotation';
+        const isFmQuotation = user?.role === 'Team Lead' && outcome === 'quotation';
 
         if (!isFmQuotation && !notes.trim()) return alert('Please enter meeting notes.');
         setSubmitting(true);
         try {
             const formData = new FormData();
-            formData.append('notes', isFmQuotation ? 'Quotation uploaded by Field Marketing' : notes);
+            formData.append('notes', isFmQuotation ? 'Quotation uploaded by Team Lead' : notes);
             formData.append('outcome', outcome);
             formData.append('isMeetingCompleted', isMeetingCompleted ? '1' : '0');
 
@@ -417,7 +501,7 @@ const ManageLead = ({ user }) => {
                                     {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meeting followup' || lead.Status === 'call-followup') && (
                                         user?.role === 'Field Executive' && lead.Status === 'Quotation Needed' ? (
                                             <div style={{ flex: 1, padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                                                <CheckCircle2 size={18} color="#10b981" /> Request forwarded to field marketing
+                                                <CheckCircle2 size={18} color="#10b981" /> Request forwarded to team lead
                                             </div>
                                         ) : (
                                             <button className="btn-primary" style={{ flex: 1 }} onClick={openMeetingModal}>
@@ -468,10 +552,10 @@ const ManageLead = ({ user }) => {
             {/* Finalize Modal */}
             {showModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                    <div className="modal-content" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
                         <h2 style={{ marginBottom: '10px' }}>Meeting Outcome</h2>
                         {/* Hide standard fields if FM is uploading quotation for already requested lead */}
-                        {user?.role === 'Field Marketing' && lead.Status === 'Quotation Needed' && outcome === 'quotation' ? (
+                        {user?.role === 'Team Lead' && lead.Status === 'Quotation Needed' && outcome === 'quotation' ? (
                             <>
                                 <div style={{ marginBottom: '20px', padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }} className="fade-in">
                                     <p style={{ ...labelStyle, marginBottom: '10px', color: '#6366f1' }}>Reference Meeting Details</p>
@@ -490,17 +574,90 @@ const ManageLead = ({ user }) => {
                                         </div>
                                     </div>
                                     <div>
+                                        <p style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '2px' }}>Interested Services</p>
+                                        <p style={{ fontSize: '0.9rem', fontWeight: '800', color: '#6366f1' }}>{lead.ServiceInterested || 'N/A'}</p>
+                                    </div>
+                                    <div style={{ marginTop: '10px' }}>
                                         <p style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '2px' }}>Meeting Notes</p>
                                         <p style={{ fontSize: '0.85rem', color: '#475569', fontStyle: 'italic' }}>
                                             "{lead.meetings?.find(m => m.MeetingOutcome === 'quotation')?.MeetingNotes || 'No specific notes recorded.'}"
                                         </p>
                                     </div>
                                 </div>
-                                <div style={{ marginBottom: '20px' }} className="fade-in">
-                                    <label style={labelStyle}>Upload Quotation (PDF)</label>
-                                    <input type="file" accept=".pdf" className="input-field" onChange={e => setQuotationFile(e.target.files[0])} />
+                                <div style={{ marginBottom: '20px' }}>
+                                    <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+                                        <button onClick={() => setQuotationMode('manual')} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid', borderColor: quotationMode === 'manual' ? '#6366f1' : '#e2e8f0', background: quotationMode === 'manual' ? '#f5f7ff' : 'white', color: quotationMode === 'manual' ? '#6366f1' : '#64748b', fontSize: '0.8rem', fontWeight: '700' }}>Upload Manual</button>
+                                        <button onClick={() => setQuotationMode('auto')} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid', borderColor: quotationMode === 'auto' ? '#6366f1' : '#e2e8f0', background: quotationMode === 'auto' ? '#f5f7ff' : 'white', color: quotationMode === 'auto' ? '#6366f1' : '#64748b', fontSize: '0.8rem', fontWeight: '700' }}>Auto Generate</button>
+                                    </div>
+
+                                    {quotationMode === 'manual' ? (
+                                        <div className="fade-in">
+                                            <label style={labelStyle}>Upload Quotation (PDF) *</label>
+                                            <input type="file" accept=".pdf" className="input-field" onChange={e => setQuotationFile(e.target.files[0])} required />
+                                        </div>
+                                    ) : (
+                                        <div className="fade-in" style={{ padding: '15px', background: '#f8fafc', borderRadius: '15px', border: '1px solid #e2e8f0' }}>
+                                            <div style={{ maxHeight: '400px', overflowY: 'auto', paddingRight: '5px', marginBottom: '15px' }}>
+                                                {selectedQuotes.map((q, idx) => (
+                                                    <div key={idx} style={{ marginBottom: '20px', padding: '15px', background: 'white', borderRadius: '12px', border: '1px solid #edf2f7' }}>
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                                                            <span style={{ fontWeight: '700', color: '#6366f1', fontSize: '0.85rem' }}>Quotation #{idx + 1}</span>
+                                                            {selectedQuotes.length > 1 && (
+                                                                <button onClick={() => removeQuoteOption(idx)} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer', padding: '5px' }}><XCircle size={18} /></button>
+                                                            )}
+                                                        </div>
+
+                                                        <label style={labelStyle}>Quotation Type</label>
+                                                        <select className="input-field" value={q.type} onChange={e => updateQuoteOption(idx, 'type', e.target.value)} style={{ marginBottom: '15px' }}>
+                                                            <option value="personalized">Personalized Application</option>
+                                                            <option value="digitalMarketing">Digital Marketing</option>
+                                                            <option value="website">Website Development</option>
+                                                            <option value="tokensBoy">Tokens Boy App</option>
+                                                        </select>
+
+                                                        {(q.type === 'personalized' || q.type === 'website') && (
+                                                            <>
+                                                                <label style={labelStyle}>Development Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
+                                                                <label style={labelStyle}>Maintenance Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
+                                                            </>
+                                                        )}
+
+                                                        {q.type === 'digitalMarketing' && (
+                                                            <>
+                                                                <label style={labelStyle}>Monthly Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
+                                                            </>
+                                                        )}
+
+                                                        {q.type === 'tokensBoy' && (
+                                                            <>
+                                                                <label style={labelStyle}>Application Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                                <div ref={quoteEndRef} />
+                                            </div>
+
+                                            <button
+                                                onClick={addQuoteOption}
+                                                style={{ width: '100%', padding: '10px', background: 'white', border: '2px dashed #cbd5e1', borderRadius: '12px', color: '#64748b', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                                            >
+                                                <RefreshCw size={16} /> Add Another Quotation
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
-                                <button className="btn-primary" onClick={handleAttendMeeting} disabled={submitting}>{submitting ? 'Uploading...' : 'Finalize & Send Quotation'}</button>
+                                <button
+                                    className="btn-primary"
+                                    onClick={quotationMode === 'auto' ? handleGenerateAutoQuotation : handleAttendMeeting}
+                                    disabled={submitting}
+                                >
+                                    {submitting ? 'Processing...' : (quotationMode === 'auto' ? `Generate & Send ${selectedQuotes.length} Quote(s)` : 'Finalize & Send Quotation')}
+                                </button>
                             </>
                         ) : (
                             <>
@@ -515,6 +672,11 @@ const ManageLead = ({ user }) => {
                                     <>
                                         <label style={labelStyle}>Meeting Notes *</label>
                                         <textarea className="input-field" style={{ height: '100px', marginBottom: '20px' }} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Summary..." />
+
+                                        <div style={{ marginBottom: '25px', padding: '15px', background: '#f0f4ff', borderRadius: '12px', border: '1px solid #dbeafe' }}>
+                                            <p style={{ ...labelStyle, marginBottom: '5px', fontSize: '0.75rem', color: '#4338ca' }}>Lead's Interested Services</p>
+                                            <p style={{ margin: 0, fontWeight: '800', color: '#1e1b4b', fontSize: '1rem' }}>{lead.ServiceInterested || 'None specified'}</p>
+                                        </div>
 
                                         <label style={labelStyle}>Next Step</label>
                                         <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
@@ -536,10 +698,81 @@ const ManageLead = ({ user }) => {
                                             </div>
                                         )}
 
-                                        {outcome === 'quotation' && user?.role === 'Field Marketing' && (
+                                        {outcome === 'quotation' && (
                                             <div style={{ marginBottom: '20px' }} className="fade-in">
-                                                <label style={labelStyle}>Upload Quotation (PDF) *</label>
-                                                <input type="file" accept=".pdf" className="input-field" onChange={e => setQuotationFile(e.target.files[0])} required />
+                                                {user?.role === 'Field Executive' ? (
+                                                    <div style={{ padding: '20px', background: '#f5f7ff', borderRadius: '15px', border: '1px solid #c3dafe', textAlign: 'center', marginBottom: '20px' }}>
+                                                        <p style={{ margin: 0, fontWeight: '700', color: '#1e40af' }}>Quotation request will be forwarded to Team Lead for generation and upload.</p>
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+                                                            <button onClick={() => setQuotationMode('manual')} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid', borderColor: quotationMode === 'manual' ? '#6366f1' : '#e2e8f0', background: quotationMode === 'manual' ? '#f5f7ff' : 'white', color: quotationMode === 'manual' ? '#6366f1' : '#64748b', fontSize: '0.8rem', fontWeight: '700' }}>Upload Manual</button>
+                                                            <button onClick={() => setQuotationMode('auto')} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid', borderColor: quotationMode === 'auto' ? '#6366f1' : '#e2e8f0', background: quotationMode === 'auto' ? '#f5f7ff' : 'white', color: quotationMode === 'auto' ? '#6366f1' : '#64748b', fontSize: '0.8rem', fontWeight: '700' }}>Auto Generate</button>
+                                                        </div>
+
+                                                        {quotationMode === 'manual' ? (
+                                                            <div className="fade-in">
+                                                                <label style={labelStyle}>Upload Quotation (PDF) *</label>
+                                                                <input type="file" accept=".pdf" className="input-field" onChange={e => setQuotationFile(e.target.files[0])} required />
+                                                            </div>
+                                                        ) : (
+                                                            <div className="fade-in" style={{ padding: '15px', background: '#f8fafc', borderRadius: '15px', border: '1px solid #e2e8f0' }}>
+                                                                <div style={{ maxHeight: '400px', overflowY: 'auto', paddingRight: '5px', marginBottom: '15px' }}>
+                                                                    {selectedQuotes.map((q, idx) => (
+                                                                        <div key={idx} style={{ marginBottom: '20px', padding: '15px', background: 'white', borderRadius: '12px', border: '1px solid #edf2f7' }}>
+                                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                                                                                <span style={{ fontWeight: '700', color: '#6366f1', fontSize: '0.85rem' }}>Quotation #{idx + 1}</span>
+                                                                                {selectedQuotes.length > 1 && (
+                                                                                    <button onClick={() => removeQuoteOption(idx)} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer', padding: '5px' }}><XCircle size={18} /></button>
+                                                                                )}
+                                                                            </div>
+
+                                                                            <label style={labelStyle}>Quotation Type</label>
+                                                                            <select className="input-field" value={q.type} onChange={e => updateQuoteOption(idx, 'type', e.target.value)} style={{ marginBottom: '15px' }}>
+                                                                                <option value="personalized">Personalized Application</option>
+                                                                                <option value="digitalMarketing">Digital Marketing</option>
+                                                                                <option value="website">Website Development</option>
+                                                                                <option value="tokensBoy">Tokens Boy App</option>
+                                                                            </select>
+
+                                                                            {(q.type === 'personalized' || q.type === 'website') && (
+                                                                                <>
+                                                                                    <label style={labelStyle}>Development Price (₹)</label>
+                                                                                    <input type="number" className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
+                                                                                    <label style={labelStyle}>Maintenance Price (₹)</label>
+                                                                                    <input type="number" className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
+                                                                                </>
+                                                                            )}
+
+                                                                            {q.type === 'digitalMarketing' && (
+                                                                                <>
+                                                                                    <label style={labelStyle}>Monthly Price (₹)</label>
+                                                                                    <input type="number" className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
+                                                                                </>
+                                                                            )}
+
+                                                                            {q.type === 'tokensBoy' && (
+                                                                                <>
+                                                                                    <label style={labelStyle}>Application Price (₹)</label>
+                                                                                    <input type="number" className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
+                                                                                </>
+                                                                            )}
+                                                                        </div>
+                                                                    ))}
+                                                                    <div ref={quoteEndRef} />
+                                                                </div>
+
+                                                                <button
+                                                                    onClick={addQuoteOption}
+                                                                    style={{ width: '100%', padding: '10px', background: 'white', border: '2px dashed #cbd5e1', borderRadius: '12px', color: '#64748b', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                                                                >
+                                                                    <RefreshCw size={16} /> Add Another Quotation
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
                                             </div>
                                         )}
 
@@ -549,7 +782,13 @@ const ManageLead = ({ user }) => {
                                             </div>
                                         )}
 
-                                        <button className="btn-primary" onClick={handleAttendMeeting} disabled={submitting}>{submitting ? 'Processing...' : 'Submit Action'}</button>
+                                        <button
+                                            className="btn-primary"
+                                            onClick={(user?.role !== 'Field Executive' && quotationMode === 'auto' && outcome === 'quotation') ? handleGenerateAutoQuotation : handleAttendMeeting}
+                                            disabled={submitting}
+                                        >
+                                            {submitting ? 'Processing...' : ((user?.role !== 'Field Executive' && quotationMode === 'auto' && outcome === 'quotation') ? `Generate & Send ${selectedQuotes.length} Quote(s)` : 'Submit Action')}
+                                        </button>
                                     </>
                                 ) : (
                                     <p style={{ textAlign: 'center', color: '#94a3b8', margin: '40px 0' }}>Toggle 'Meeting Done' to continue.</p>

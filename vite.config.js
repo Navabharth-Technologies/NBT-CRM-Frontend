@@ -6,9 +6,18 @@ export default defineConfig({
     plugins: [react()],
     server: {
         port: 3000,
+        host: true,
+        allowedHosts: [
+            "monogamy-reforest-boaster.ngrok-free.dev"
+        ],
         proxy: {
             '/api': {
                 target: 'http://localhost:5000',
+                changeOrigin: true,
+            },
+            '/socket.io': {
+                target: 'http://localhost:5000',
+                ws: true,
                 changeOrigin: true,
             }
         }

@@ -5,7 +5,7 @@ import UserHeader from '../components/UserHeader';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const LeadHistory = ({ user }) => {
     const navigate = useNavigate();

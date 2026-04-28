@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader, Search, User, ArrowLeft, Mail, Phone, Briefcase, Calendar, Shield, MessageSquare } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const EmployeeList = ({ user, type }) => {
     const navigate = useNavigate();

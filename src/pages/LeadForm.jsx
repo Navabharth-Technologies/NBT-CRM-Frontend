@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Save, Loader, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const LeadForm = ({ user }) => {
     const navigate = useNavigate();
@@ -126,8 +126,8 @@ const LeadForm = ({ user }) => {
                 address: formData.address,
                 callDate: formData.callDate || null,
                 callNote: formData.callNote,
-                followupDate: formData.followupDate || null,
-                followupTime: formData.status === 'call-followup' ? formatTo12Hr(formData.followupTime) : null,
+                followupDate: (formData.status === 'call-followup' || formData.status === 'busy' || formData.status === 'not answere') ? formData.followupDate : null,
+                followupTime: (formData.status === 'call-followup' || formData.status === 'busy' || formData.status === 'not answere') ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
                 status: formData.status,
@@ -225,11 +225,13 @@ const LeadForm = ({ user }) => {
                                             required
                                         >
                                             <option value="">Select Service</option>
-                                            <option value="Web Development">Web Development</option>
+                                            <option value="Web site/page development">Web site/page development</option>
+                                            <option value="Web Application development">Web Application development</option>
                                             <option value="Digital Marketing">Digital Marketing</option>
-                                            <option value="App Development">App Development</option>
+                                            <option value="Android/ios Application development">Android/ios Application development</option>
                                             <option value="SEO">SEO</option>
                                             <option value="Graphic Design">Graphic Design</option>
+                                            <option value="IVR service">IVR service</option>
                                             <option value="Other">Other</option>
                                         </select>
                                     </div>
@@ -279,7 +281,7 @@ const LeadForm = ({ user }) => {
                         </>
                     )}
 
-                    {formData.status === 'call-followup' && (
+                    {(formData.status === 'call-followup' || formData.status === 'busy' || formData.status === 'not answere') && (
                         <>
                             <div className="fade-in">
                                 <label style={labelStyle}>Followup Date</label>
