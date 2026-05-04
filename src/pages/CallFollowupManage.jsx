@@ -30,6 +30,7 @@ const CallFollowupManage = ({ user }) => {
     const [meetingDate, setMeetingDate] = useState('');
     const [meetingTime, setMeetingTime] = useState('');
     const [services, setServices] = useState([{ type: '', custom: '' }]);
+    const [customStatus, setCustomStatus] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -72,12 +73,14 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
+            const isFollowupStatus = ['call-followup', 'busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other'].includes(status);
+
             const payload = {
-                status,
-                callNote,
+                status: status === 'other' ? customStatus : status,
+                callNote: isFollowupStatus && status !== 'call-followup' ? (status === 'other' ? customStatus : status) : callNote,
                 serviceInterested: serviceSummary,
-                followupDate: (status === 'call-followup' || status === 'busy' || status === 'not answere') ? followupDate : null,
-                followupTime: (status === 'call-followup' || status === 'busy' || status === 'not answere') ? formatTo12Hr(followupTime) : null,
+                followupDate: status === 'call-followup' ? followupDate : null,
+                followupTime: status === 'call-followup' ? formatTo12Hr(followupTime) : null,
                 meetingDate: status === 'Interested' ? meetingDate : null,
                 meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
             };
@@ -143,17 +146,19 @@ const CallFollowupManage = ({ user }) => {
                     <form className="glass-card" style={{ padding: '30px' }} onSubmit={handleUpdate}>
                         <h3 style={{ marginBottom: '20px', fontSize: '1.1rem' }}>Updating Details</h3>
 
-                        <div style={{ marginBottom: '20px' }}>
-                            <label style={labelStyle}>New Call Note</label>
-                            <textarea
-                                className="input-field"
-                                rows="4"
-                                value={callNote}
-                                onChange={e => setCallNote(e.target.value)}
-                                placeholder="Summary of the followup call..."
-                                required
-                            />
-                        </div>
+                        {!['busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other'].includes(status) && (
+                            <div style={{ marginBottom: '20px' }}>
+                                <label style={labelStyle}>New Call Note</label>
+                                <textarea
+                                    className="input-field"
+                                    rows="4"
+                                    value={callNote}
+                                    onChange={e => setCallNote(e.target.value)}
+                                    placeholder="Summary of the followup call..."
+                                    required
+                                />
+                            </div>
+                        )}
 
                         <div style={{ marginBottom: '20px' }}>
                             <label style={labelStyle}>Lead Status</label>
@@ -163,8 +168,25 @@ const CallFollowupManage = ({ user }) => {
                                 <option value="Not Interested">Not Interested</option>
                                 <option value="busy">Busy</option>
                                 <option value="not answere">Not Answered</option>
+                                <option value="speaking-to-someone-else">Speaking to someone else</option>
+                                <option value="out-of-service">Out of service</option>
+                                <option value="incoming-call-not-available">Incoming call not available</option>
+                                <option value="other">Other</option>
                             </select>
                         </div>
+
+                        {status === 'other' && (
+                            <div style={{ marginBottom: '20px' }} className="fade-in">
+                                <label style={labelStyle}>Specific Lead Status *</label>
+                                <input 
+                                    className="input-field" 
+                                    placeholder="Enter Lead Status" 
+                                    value={customStatus} 
+                                    onChange={e => setCustomStatus(e.target.value)} 
+                                    required 
+                                />
+                            </div>
+                        )}
 
                         {status === 'Interested' && (
                             <>
@@ -217,15 +239,15 @@ const CallFollowupManage = ({ user }) => {
                             </>
                         )}
 
-                        {(status === 'call-followup' || status === 'busy' || status === 'not answere') && (
+                        {status === 'call-followup' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                 <div>
                                     <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date</label>
-                                    <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} required={status === 'call-followup'} />
+                                    <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} required />
                                 </div>
                                 <div>
                                     <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Pref. Time</label>
-                                    <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required={status === 'call-followup'} />
+                                    <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required />
                                 </div>
                             </div>
                         )}
