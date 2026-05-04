@@ -15,6 +15,9 @@ const statusColors = {
     'invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
     'not answere': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'speaking-to-someone-else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'out-of-service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'incoming-call-not-available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'Quatation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
 };
@@ -89,7 +92,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 return false;
             }
 
-            const callStatuses = ['followup', 'call-followup', 'busy', 'not answere', 'invalid'];
+            const callStatuses = ['followup', 'call-followup', 'busy', 'not answere', 'invalid', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available'];
             if (callStatuses.includes(l.Status)) {
                 return false;
             }
@@ -173,20 +176,18 @@ const LeadList = ({ user, isMyCreated }) => {
                             onChange={e => setSearch(e.target.value)}
                         />
                     </div>
-                    {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
-                        <div style={{ minWidth: '180px' }}>
-                            <select
-                                className="input-field"
-                                style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
-                                value={statusFilter}
-                                onChange={e => setStatusFilter(e.target.value)}
-                            >
-                                {['All', ...new Set(leads.map(l => l.Status).filter(Boolean))].map(s => (
-                                    <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
+                    <div style={{ minWidth: '180px' }}>
+                        <select
+                            className="input-field"
+                            style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
+                            value={statusFilter}
+                            onChange={e => setStatusFilter(e.target.value)}
+                        >
+                            {['All', ...new Set(leads.map(l => l.Status).filter(Boolean))].map(s => (
+                                <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
+                            ))}
+                        </select>
+                    </div>
                     <div style={{ minWidth: '150px' }}>
                         <input
                             type="date"
@@ -306,7 +307,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                         title="Manage Lead"
                                                     />
                                                 )}
-                                                {user?.role === 'Call Executive' && (lead.Status === 'busy' || lead.Status === 'call-followup' || lead.Status === 'not answere') && (
+                                                {user?.role === 'Call Executive' && ['busy', 'call-followup', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available'].includes(lead.Status) && (
                                                     <Edit
                                                         size={17}
                                                         style={{ cursor: 'pointer', color: '#f59e0b' }}

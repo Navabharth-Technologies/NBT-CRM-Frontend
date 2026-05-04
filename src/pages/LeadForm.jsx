@@ -17,6 +17,7 @@ const LeadForm = ({ user }) => {
         callDate: new Date().toISOString().split('T')[0],
         callNote: '',
         status: 'Interested',
+        customStatus: '',
         followupDate: '',
         followupTime: '',
         meetingDate: '',
@@ -59,8 +60,15 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
-        if (!formData.fullName || !formData.phone || !formData.address || !formData.company || !formData.callDate || !formData.callNote) {
+        const shouldHideExtra = ['busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other', 'invalid'].includes(formData.status);
+
+        if (!formData.fullName || !formData.phone || !formData.address || !formData.company || !formData.callDate) {
             setSubmitError('Please fill all mandatory fields (marked with *).');
+            return false;
+        }
+
+        if (!shouldHideExtra && !formData.callNote) {
+            setSubmitError('Call Note is required.');
             return false;
         }
 
@@ -120,6 +128,8 @@ const LeadForm = ({ user }) => {
                 .filter(Boolean)
                 .join(', ');
 
+            const isFollowupStatus = ['call-followup', 'busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other'].includes(formData.status);
+
             const payload = {
                 fullName: formData.fullName,
                 phone: formData.phone,
@@ -128,12 +138,12 @@ const LeadForm = ({ user }) => {
                 serviceInterested: serviceSummary,
                 address: formData.address,
                 callDate: formData.callDate || null,
-                callNote: formData.callNote,
-                followupDate: (formData.status === 'call-followup' || formData.status === 'busy' || formData.status === 'not answere') ? formData.followupDate : null,
-                followupTime: (formData.status === 'call-followup' || formData.status === 'busy' || formData.status === 'not answere') ? formatTo12Hr(formData.followupTime) : null,
+                callNote: isFollowupStatus && formData.status !== 'call-followup' ? (formData.status === 'other' ? formData.customStatus : formData.status) : formData.callNote,
+                followupDate: formData.status === 'call-followup' ? formData.followupDate : null,
+                followupTime: formData.status === 'call-followup' ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
-                status: formData.status,
+                status: formData.status === 'other' ? formData.customStatus : formData.status,
                 createdBy: user?.id || user?.UserID || null
             };
             const res = await fetch(`${API_URL}/api/leads`, {
@@ -209,9 +219,28 @@ const LeadForm = ({ user }) => {
                             <option value="call-followup">Followup</option>
                             <option value="Not Interested">Not Interested</option>
                             <option value="busy">Busy</option>
+                            <option value="not answere">Not Answering</option>
+                            <option value="speaking-to-someone-else">Speaking to someone else</option>
+                            <option value="out-of-service">Out of service</option>
+                            <option value="incoming-call-not-available">Incoming call not available</option>
+                            <option value="other">Other</option>
                             <option value="invalid">Invalid</option>
                         </select>
                     </div>
+
+                    {formData.status === 'other' && (
+                        <div style={{ gridColumn: 'span 2' }} className="fade-in">
+                            <label style={labelStyle}>Specific Lead Status *</label>
+                            <input 
+                                name="customStatus" 
+                                className="input-field" 
+                                placeholder="Enter Lead Status" 
+                                value={formData.customStatus} 
+                                onChange={handleChange} 
+                                required 
+                            />
+                        </div>
+                    )}
 
                     {formData.status === 'Interested' && (
                         <div style={{ gridColumn: 'span 2' }} className="fade-in">
@@ -266,10 +295,12 @@ const LeadForm = ({ user }) => {
                         </div>
                     )}
 
-                    <div style={{ gridColumn: 'span 2' }}>
-                        <label style={labelStyle}>Call Note *</label>
-                        <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange} required></textarea>
-                    </div>
+                    {!['busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other', 'invalid'].includes(formData.status) && (
+                        <div style={{ gridColumn: 'span 2' }}>
+                            <label style={labelStyle}>Call Note *</label>
+                            <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange} required></textarea>
+                        </div>
+                    )}
 
                     {formData.status === 'Interested' && (
                         <>
@@ -284,7 +315,7 @@ const LeadForm = ({ user }) => {
                         </>
                     )}
 
-                    {(formData.status === 'call-followup' || formData.status === 'busy' || formData.status === 'not answere') && (
+                    {formData.status === 'call-followup' && (
                         <>
                             <div className="fade-in">
                                 <label style={labelStyle}>Followup Date</label>
