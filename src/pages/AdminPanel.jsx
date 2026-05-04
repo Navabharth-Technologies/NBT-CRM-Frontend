@@ -1,0 +1,345 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2, BarChart2, Activity, MessageSquare } from 'lucide-react';
+import UserHeader from '../components/UserHeader';
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+
+const getAuthHeader = () => ({
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+});
+
+const AdminPanel = ({ user }) => {
+    const navigate = useNavigate();
+    const [selectedRole, setSelectedRole] = useState(null);
+    const [users, setUsers] = useState({ 'Call Executive': [], 'Team Lead': [], 'Field Executive': [] });
+    const [summary, setSummary] = useState({ 'Call Executive': 0, 'Team Lead': 0, 'Field Executive': 0 });
+    const [loadingUsers, setLoadingUsers] = useState(false);
+    const [isCreating, setIsCreating] = useState(false);
+    const [showPopup, setShowPopup] = useState(false);
+    const [formError, setFormError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [newEmployee, setNewEmployee] = useState({ name: '', empId: '', email: '', phone: '', password: '' });
+    const [isEditing, setIsEditing] = useState(false);
+    const [editingUserId, setEditingUserId] = useState(null);
+
+    const roles = [
+        { name: 'Call Executive', icon: '📞', color: '#6366f1' },
+        { name: 'Team Lead', icon: '📣', color: '#10b981' },
+        { name: 'Field Executive', icon: '🚀', color: '#f59e0b' },
+    ];
+
+    const fetchSummary = useCallback(async () => {
+        try {
+            const res = await fetch(`${API_URL}/api/users/summary`, { headers: getAuthHeader() });
+            if (res.ok) setSummary(await res.json());
+        } catch { /* ignore */ }
+    }, []);
+
+    useEffect(() => { fetchSummary(); }, [fetchSummary]);
+
+    const fetchUsersForRole = useCallback(async (role) => {
+        setLoadingUsers(true);
+        try {
+            const res = await fetch(`${API_URL}/api/users?role=${encodeURIComponent(role)}`, { headers: getAuthHeader() });
+            const data = await res.json();
+            setUsers(prev => ({ ...prev, [role]: res.ok ? data : [] }));
+        } catch { /* ignore */ }
+        setLoadingUsers(false);
+    }, []);
+
+    const handleSelectRole = (role) => {
+        setSelectedRole(role);
+        fetchUsersForRole(role);
+    };
+
+    const handleEmployeeChange = (e) => {
+        const { name, value } = e.target;
+
+        // Restriction for Phone
+        if (name === 'phone') {
+            const onlyNums = value.replace(/[^0-9]/g, '').slice(0, 10);
+            setNewEmployee(prev => ({ ...prev, [name]: onlyNums }));
+            return;
+        }
+
+        // Restriction for Name
+        if (name === 'name') {
+            const onlyLetters = value.replace(/[^A-Za-z\s]/g, '');
+            setNewEmployee(prev => ({ ...prev, [name]: onlyLetters }));
+            return;
+        }
+
+        setNewEmployee(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleEditClick = (user) => {
+        setNewEmployee({
+            name: user.EmployeeName,
+            empId: user.EmployeeID,
+            email: user.Email,
+            phone: user.ContactNumber,
+            password: ''
+        });
+        setEditingUserId(user.UserID);
+        setIsEditing(true);
+        setIsCreating(true);
+    };
+
+    const handleDeleteUser = async (userId) => {
+        if (!window.confirm('Delete this user?')) return;
+        try {
+            const res = await fetch(`${API_URL}/api/users/${userId}`, { method: 'DELETE', headers: getAuthHeader() });
+            if (res.ok) {
+                fetchUsersForRole(selectedRole);
+                fetchSummary();
+            }
+        } catch { /* ignore */ }
+    };
+
+    const handleSubmitRegistration = async (e) => {
+        e.preventDefault();
+        setFormError('');
+        // Validations
+        const phoneRegex = /^[6-9][0-9]{9}$/;
+        if (newEmployee.phone && !phoneRegex.test(newEmployee.phone)) {
+            setFormError('Phone number must be 10 digits and start with 6-9.');
+            return;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(newEmployee.email)) {
+            setFormError('Please enter a valid email address.');
+            return;
+        }
+
+        if (!newEmployee.name || !newEmployee.email || (!isEditing && !newEmployee.password)) {
+            setFormError('Name, email, and password are required.');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            const url = isEditing ? `${API_URL}/api/users/${editingUserId}` : `${API_URL}/api/auth/register`;
+            const method = isEditing ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: getAuthHeader(),
+                body: JSON.stringify({ ...newEmployee, role: selectedRole })
+            });
+            const data = await res.json();
+            if (!res.ok) { setFormError(data.message || 'Action failed'); setSubmitting(false); return; }
+
+            fetchUsersForRole(selectedRole);
+            fetchSummary();
+            setShowPopup(true);
+            setTimeout(() => {
+                setShowPopup(false);
+                setIsCreating(false);
+                setIsEditing(false);
+                setEditingUserId(null);
+                setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' });
+            }, 2000);
+        } catch {
+            setFormError('Server error. Is the backend running?');
+        }
+        setSubmitting(false);
+    };
+
+    if (isCreating && selectedRole) {
+        return (
+            <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+                <UserHeader user={user} title="Admin Control Center" />
+                <div style={{ padding: '40px', maxWidth: '800px', margin: '0 auto', flex: 1, overflowY: 'auto' }} className="fade-in">
+                    <button
+                        onClick={() => { setIsCreating(false); setIsEditing(false); setEditingUserId(null); setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' }); }}
+                        style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: '1rem' }}
+                    >
+                        <ArrowLeft size={20} /> Back to {selectedRole} List
+                    </button>
+                    <h2 style={{ marginBottom: '30px' }}>{isEditing ? `Edit ${selectedRole}` : `Register New ${selectedRole}`}</h2>
+
+                    {formError && (
+                        <div className="fade-in" style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '12px 16px', borderRadius: '10px', marginBottom: '20px', fontSize: '0.9rem' }}>
+                            <AlertCircle size={16} /> {formError}
+                        </div>
+                    )}
+
+                    <form className="glass-card fade-in" style={{ display: 'grid', gap: '20px' }} onSubmit={handleSubmitRegistration}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                            <div>
+                                <label style={labelStyle}>Employee Name *</label>
+                                <input name="name" className="input-field" placeholder="Full Name" value={newEmployee.name} onChange={handleEmployeeChange} required />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Employee ID</label>
+                                <input name="empId" className="input-field" placeholder="e.g. EMP-101" value={newEmployee.empId} onChange={handleEmployeeChange} />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Email *</label>
+                                <input name="email" type="email" className="input-field" placeholder="email@company.com" value={newEmployee.email} onChange={handleEmployeeChange} required />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Contact Number</label>
+                                <input name="phone" className="input-field" placeholder="Phone Number" value={newEmployee.phone} onChange={handleEmployeeChange} />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>{isEditing ? 'New Password (leave empty to keep current)' : 'Temporary Password *'}</label>
+                                <input name="password" type="password" className="input-field" placeholder={isEditing ? '••••••••' : 'Set a password'} value={newEmployee.password} onChange={handleEmployeeChange} required={!isEditing} />
+                            </div>
+                            <div>
+                                <label style={labelStyle}>Role</label>
+                                <input className="input-field" value={selectedRole} disabled style={{ opacity: 0.7 }} />
+                            </div>
+                        </div>
+
+                        <button type="submit" className="btn-primary" disabled={submitting} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                            {submitting ? <><Loader size={16} style={{ animation: 'spin 1s linear infinite' }} /> Processing...</> : <><UserCheck size={16} /> {isEditing ? 'Save Changes' : 'Submit Registration'}</>}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        );
+    }
+
+    if (selectedRole) {
+        const roleInfo = roles.find(r => r.name === selectedRole);
+        return (
+            <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+                <UserHeader user={user} title="Admin Control Center" />
+                <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }} className="fade-in">
+                    <button
+                        onClick={() => { setSelectedRole(null); setIsCreating(false); setIsEditing(false); }}
+                        style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: '1rem' }}
+                    >
+                        <ArrowLeft size={20} /> Back to Dashboard
+                    </button>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+                        <h2>{roleInfo?.icon} {selectedRole} List
+                            <span style={{ fontSize: '0.85rem', fontWeight: '400', color: '#94a3b8', marginLeft: '12px' }}>
+                                {users[selectedRole]?.length || 0} member{users[selectedRole]?.length !== 1 ? 's' : ''}
+                            </span>
+                        </h2>
+                        <div style={{ display: 'flex', gap: '12px' }}>
+                            <button onClick={() => fetchUsersForRole(selectedRole)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <RefreshCw size={14} /> Refresh
+                            </button>
+                            <button onClick={() => setIsCreating(true)} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>
+                                + Add {selectedRole}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="glass-card" style={{ padding: 0, overflowX: 'auto' }}>
+                        {loadingUsers ? (
+                            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                                <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
+                            </div>
+                        ) : users[selectedRole]?.length === 0 ? (
+                            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>No {selectedRole}s found. Add one to get started.</div>
+                        ) : (
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr style={{ textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: '0.85rem' }}>
+                                        <th style={{ padding: '15px 20px' }}>Employee Name</th>
+                                        <th style={{ padding: '15px 20px' }}>Employee ID</th>
+                                        <th style={{ padding: '15px 20px' }}>Email</th>
+                                        <th style={{ padding: '15px 20px' }}>Contact Number</th>
+                                        <th style={{ padding: '15px 20px' }}>Joined</th>
+                                        <th style={{ padding: '15px 20px' }}>Operations</th>
+                                        <th style={{ padding: '15px 20px' }}>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {users[selectedRole].map((u, i) => (
+                                        <tr key={u.UserID || i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                            <td style={{ padding: '15px 20px', fontWeight: '600' }}>{u.EmployeeName}</td>
+                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.EmployeeID || 'N/A'}</td>
+                                            <td style={{ padding: '15px 20px' }}>{u.Email}</td>
+                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.ContactNumber || 'N/A'}</td>
+                                            <td style={{ padding: '15px 20px', color: '#94a3b8', fontSize: '0.85rem' }}>
+                                                {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString() : 'N/A'}
+                                            </td>
+                                            <td style={{ padding: '15px 20px' }}>
+                                                <button
+                                                    onClick={() => navigate(`/admin/operations/${u.UserID}`)}
+                                                    style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600' }}
+                                                >
+                                                    <BarChart2 size={13} /> View Stats
+                                                </button>
+                                                {(selectedRole === 'Call Executive' || selectedRole === 'Field Executive') && (
+                                                    <button
+                                                        onClick={() => navigate(`/admin/time-logs/${u.UserID}`)}
+                                                        style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: '600', marginTop: '8px' }}
+                                                    >
+                                                        <Activity size={13} /> Time Logs
+                                                    </button>
+                                                )}
+                                            </td>
+                                            <td style={{ padding: '15px 20px', display: 'flex', gap: '8px' }}>
+                                                {u.UserID !== user?.id && (
+                                                    <button
+                                                        onClick={() => window.dispatchEvent(new CustomEvent('open_chat', { detail: u }))}
+                                                        style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}
+                                                    >
+                                                        <MessageSquare size={13} /> Chat
+                                                    </button>
+                                                )}
+                                                <button onClick={() => handleEditClick(u)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
+                                                    <RefreshCw size={13} /> Edit
+                                                </button>
+                                                <button onClick={() => handleDeleteUser(u.UserID)} style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
+                                                    <Trash2 size={13} /> Remove
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        )}
+                    </div>
+                </div>
+            </div >
+        );
+    }
+
+    return (
+        <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <UserHeader user={user} title="Admin Control Center" />
+            <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }}>
+                <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px' }}>
+                    <Shield size={32} color="#6366f1" /> Admin Dashboard
+                </h1>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
+                    <div className="glass-card">
+                        <h3>Users Management</h3>
+                        <ul style={{ listStyle: 'none', marginTop: '20px' }}>
+                            {roles.map((role, i) => (
+                                <li key={i} style={{ padding: '20px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div>
+                                        <p style={{ fontWeight: '600' }}>{role.icon} {role.name}</p>
+                                        <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{summary[role.name] ?? 0} Users Active</p>
+                                    </div>
+                                    <button
+                                        onClick={() => handleSelectRole(role.name)}
+                                        style={{ background: `${role.color}1a`, color: role.color, border: `1px solid ${role.color}66`, padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', transition: '0.3s', fontWeight: '600' }}
+                                    >
+                                        View List
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const labelStyle = { display: 'block', marginBottom: '8px', color: '#94a3b8', fontSize: '0.9rem' };
+
+export default AdminPanel;

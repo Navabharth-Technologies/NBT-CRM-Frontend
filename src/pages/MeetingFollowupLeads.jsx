@@ -1,0 +1,189 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus } from 'lucide-react';
+import UserHeader from '../components/UserHeader';
+import AssignModal from '../components/AssignModal';
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+
+const MeetingFollowupLeads = ({ user }) => {
+    const navigate = useNavigate();
+    const [leads, setLeads] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
+    const [selectingLead, setSelectingLead] = useState(null);
+
+    const onAssign = (leadId, execId, execName, execRole) => {
+        setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId, AssignedToName: execName, AssignedToRole: execRole } : l));
+    };
+
+    const fetchMeetingFollowups = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const res = await fetch(`${API_URL}/api/leads/status/meeting followup?type=meeting`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (!res.ok) throw new Error('Failed to fetch meeting follow-ups');
+            const data = await res.json();
+            setLeads(data);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchMeetingFollowups();
+    }, []);
+
+    const filtered = leads.filter(l =>
+        l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+        l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+        l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
+    );
+
+    return (
+        <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
+            <UserHeader user={user} title="Post-Meeting Management" />
+
+            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                    <div>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Meeting Follow-ups</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads requiring follow-up after a successful meeting.</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
+                            {leads.length} Active Follow-ups
+                        </span>
+                        <button onClick={fetchMeetingFollowups} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
+                            <RefreshCw size={16} />
+                        </button>
+                    </div>
+                </header>
+
+                <div style={{ position: 'relative', marginBottom: '24px' }}>
+                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                    <input
+                        className="input-field"
+                        style={{ paddingLeft: '44px' }}
+                        placeholder="Search by name, company, or service..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                    />
+                </div>
+
+                <div className="glass-card" style={{ padding: '0', overflowX: 'auto', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
+                    {loading ? (
+                        <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+                            <Loader size={24} style={{ animation: 'spin 1s linear infinite' }} /> Loading post-meeting leads...
+                        </div>
+                    ) : filtered.length === 0 ? (
+                        <div style={{ padding: '80px', textAlign: 'center' }}>
+                            <div style={{ width: '64px', height: '64px', background: '#f1f5f9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: '#94a3b8' }}>
+                                <Search size={28} />
+                            </div>
+                            <h3 style={{ color: '#1e293b', marginBottom: '8px' }}>No follow-ups found</h3>
+                            <p style={{ color: '#94a3b8' }}>Either no leads are in "Followup" status or they don't match your search.</p>
+                        </div>
+                    ) : (
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                            <thead>
+                                <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                    <th style={{ padding: '20px' }}>Client / Company</th>
+                                    <th style={{ padding: '20px' }}>Next Follow-up</th>
+                                    <th style={{ padding: '20px' }}>Preferred Time</th>
+                                    <th style={{ padding: '20px' }}>Service</th>
+                                    <th style={{ padding: '20px' }}>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filtered.map(lead => (
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s', ':hover': { background: '#fbfcfe' } }}>
+                                        <td style={{ padding: '20px' }}>
+                                            <p style={{ fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>{lead.FullName}</p>
+                                            <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{lead.CompanyName || 'No Company'}</p>
+                                        </td>
+                                        <td style={{ padding: '20px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', fontWeight: '600' }}>
+                                                <Calendar size={14} />
+                                                {lead.MeetingFollowupDate ? new Date(lead.MeetingFollowupDate).toLocaleDateString() : 'N/A'}
+                                            </div>
+                                        </td>
+                                        <td style={{ padding: '20px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
+                                                <Clock size={14} />
+                                                {lead.MeetingFollowupTime || 'N/A'}
+                                            </div>
+                                        </td>
+                                        <td style={{ padding: '20px' }}>
+                                            <span style={{ fontSize: '0.85rem', color: '#6366f1', background: 'rgba(99,102,241,0.05)', padding: '6px 12px', borderRadius: '20px', fontWeight: '600' }}>
+                                                {lead.ServiceInterested || 'N/A'}
+                                            </span>
+                                        </td>
+                                        <td style={{ padding: '20px', display: 'flex', gap: '10px' }}>
+                                            {user?.role === 'Team Lead' && (
+                                                <button
+                                                    onClick={() => setSelectingLead(lead)}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '8px',
+                                                        background: lead.AssignedTo ? 'rgba(16, 185, 129, 0.1)' : '#6366f1',
+                                                        color: lead.AssignedTo ? '#10b981' : 'white',
+                                                        border: lead.AssignedTo ? '1px solid rgba(16, 185, 129, 0.2)' : 'none',
+                                                        padding: '8px 18px',
+                                                        borderRadius: '10px',
+                                                        fontSize: '0.85rem',
+                                                        fontWeight: '700',
+                                                        cursor: 'pointer',
+                                                        transition: '0.2s'
+                                                    }}
+                                                >
+                                                    <UserPlus size={16} /> {lead.AssignedTo ? 'Re-assign' : 'Assign'}
+                                                </button>
+                                            )}
+                                            <button
+                                                onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px',
+                                                    background: 'white',
+                                                    color: '#6366f1',
+                                                    border: '1.5px solid #6366f1',
+                                                    padding: '8px 18px',
+                                                    borderRadius: '10px',
+                                                    fontSize: '0.85rem',
+                                                    fontWeight: '700',
+                                                    cursor: 'pointer',
+                                                    transition: '0.2s'
+                                                }}
+                                            >
+                                                <Eye size={16} /> Manage
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </div>
+
+            {selectingLead && (
+                <AssignModal
+                    lead={selectingLead}
+                    onClose={() => setSelectingLead(null)}
+                    onAssign={onAssign}
+                    onlyField={true}
+                />
+            )}
+        </div>
+    );
+};
+
+export default MeetingFollowupLeads;
