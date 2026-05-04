@@ -106,6 +106,9 @@ const LeadForm = ({ user }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
+            return alert('Please turn on online status to perform activities.');
+        }
         setSubmitError('');
 
         if (!validateForm()) return;
@@ -148,7 +151,7 @@ const LeadForm = ({ user }) => {
                 return;
             }
             alert('Lead created successfully!');
-            navigate('/leads');
+            navigate(-1);
         } catch (err) {
             setSubmitError('Cannot connect to server. Is the backend running?');
         }

@@ -3,16 +3,18 @@ import { X, UserCheck, Loader } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
-const AssignModal = ({ lead, onClose, onAssign }) => {
+const AssignModal = ({ lead, onClose, onAssign, onlyField = false }) => {
     const [executives, setExecutives] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [assigning, setAssigning] = useState(false);
+    const [selectedRole, setSelectedRole] = useState(onlyField ? 'Field Executive' : 'Call Executive');
 
     useEffect(() => {
         const fetchExecutives = async () => {
+            setLoading(true);
             try {
-                const res = await fetch(`${API_URL}/api/users?role=Field Executive`, {
+                const res = await fetch(`${API_URL}/api/users?role=${encodeURIComponent(selectedRole)}`, {
                     headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
                 });
                 if (!res.ok) throw new Error('Failed to fetch executives');
@@ -25,7 +27,7 @@ const AssignModal = ({ lead, onClose, onAssign }) => {
             }
         };
         fetchExecutives();
-    }, []);
+    }, [selectedRole]);
 
     const handleAssign = async (execId) => {
         setAssigning(true);
@@ -39,7 +41,8 @@ const AssignModal = ({ lead, onClose, onAssign }) => {
                 body: JSON.stringify({ assignedTo: execId })
             });
             if (!res.ok) throw new Error('Assignment failed');
-            onAssign(lead.LeadID, execId);
+            const exec = executives.find(e => String(e.UserID || e.id) === String(execId));
+            onAssign(lead.LeadID, execId, exec?.EmployeeName || exec?.name || 'Executive', selectedRole);
             onClose();
         } catch (err) {
             alert(err.message);
@@ -51,10 +54,47 @@ const AssignModal = ({ lead, onClose, onAssign }) => {
     return (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }} onClick={onClose}>
             <div style={{ background: 'white', width: '450px', borderRadius: '20px', padding: '30px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                     <h2 style={{ fontSize: '1.2rem' }}>Assign Lead: <span style={{ color: '#6366f1' }}>{lead.FullName}</span></h2>
                     <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#94a3b8' }}><X size={24} /></button>
                 </div>
+
+                {!onlyField && (
+                    <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+                        <button
+                            onClick={() => setSelectedRole('Call Executive')}
+                            style={{
+                                flex: 1,
+                                padding: '10px',
+                                borderRadius: '10px',
+                                border: selectedRole === 'Call Executive' ? '2px solid #6366f1' : '1px solid #e2e8f0',
+                                background: selectedRole === 'Call Executive' ? 'rgba(99, 102, 241, 0.1)' : 'white',
+                                color: selectedRole === 'Call Executive' ? '#6366f1' : '#64748b',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            Call Executive
+                        </button>
+                        <button
+                            onClick={() => setSelectedRole('Field Executive')}
+                            style={{
+                                flex: 1,
+                                padding: '10px',
+                                borderRadius: '10px',
+                                border: selectedRole === 'Field Executive' ? '2px solid #6366f1' : '1px solid #e2e8f0',
+                                background: selectedRole === 'Field Executive' ? 'rgba(99, 102, 241, 0.1)' : 'white',
+                                color: selectedRole === 'Field Executive' ? '#6366f1' : '#64748b',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            Field Executive
+                        </button>
+                    </div>
+                )}
 
                 <div style={{ maxHeight: '400px', overflowY: 'auto', paddingRight: '10px' }}>
                     {loading ? (
@@ -62,7 +102,7 @@ const AssignModal = ({ lead, onClose, onAssign }) => {
                     ) : error ? (
                         <p style={{ color: '#ef4444', textAlign: 'center' }}>{error}</p>
                     ) : executives.length === 0 ? (
-                        <p style={{ textAlign: 'center', color: '#94a3b8' }}>No Field Executives found.</p>
+                        <p style={{ textAlign: 'center', color: '#94a3b8' }}>No {selectedRole}s found.</p>
                     ) : (
                         <div style={{ display: 'grid', gap: '12px' }}>
                             {executives.map(exec => (

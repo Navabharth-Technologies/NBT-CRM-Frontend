@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import AssignModal from '../components/AssignModal';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -11,6 +12,11 @@ const LeadGenFollowupLeads = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
+    const [selectingLead, setSelectingLead] = useState(null);
+
+    const onAssign = (leadId, execId, execName, execRole) => {
+        setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId, AssignedToName: execName, AssignedToRole: execRole } : l));
+    };
 
     const fetchLeadGenFollowups = async () => {
         setLoading(true);
@@ -87,6 +93,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                     <th style={{ padding: '20px' }}>Follow-up Date</th>
                                     <th style={{ padding: '20px' }}>Preferred Time</th>
                                     <th style={{ padding: '20px' }}>Company</th>
+                                    <th style={{ padding: '20px' }}>Assignment</th>
                                     <th style={{ padding: '20px' }}>Action</th>
                                 </tr>
                             </thead>
@@ -108,19 +115,50 @@ const LeadGenFollowupLeads = ({ user }) => {
                                         </td>
                                         <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || 'N/A'}</td>
                                         <td style={{ padding: '20px' }}>
+                                            {lead.AssignedTo ? (
+                                                <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned</span>
+                                            ) : (
+                                                <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Pending</span>
+                                            )}
+                                        </td>
+                                        <td style={{ padding: '20px', display: 'flex', gap: '10px' }}>
+                                            {user?.role === 'Team Lead' && (
+                                                <button
+                                                    onClick={() => setSelectingLead(lead)}
+                                                    disabled={!!lead.AssignedTo}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        background: '#6366f1',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        padding: '8px 16px',
+                                                        borderRadius: '8px',
+                                                        fontWeight: '700',
+                                                        cursor: lead.AssignedTo ? 'not-allowed' : 'pointer',
+                                                        opacity: lead.AssignedTo ? 0.5 : 1
+                                                    }}
+                                                >
+                                                    <UserPlus size={14} /> Assign
+                                                </button>
+                                            )}
                                             <button
                                                 onClick={() => navigate(user?.role === 'Call Executive' ? `/leads/call-manage/${lead.LeadID}` : `/leads/manage/${lead.LeadID}`)}
                                                 style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
                                                     background: 'rgba(16,185,129,0.1)',
                                                     color: '#10b981',
-                                                    border: 'none',
+                                                    border: '1px solid rgba(16,185,129,0.2)',
                                                     padding: '8px 16px',
                                                     borderRadius: '8px',
                                                     fontWeight: '700',
                                                     cursor: 'pointer'
                                                 }}
                                             >
-                                                Manage
+                                                <Eye size={14} /> Manage
                                             </button>
                                         </td>
                                     </tr>
@@ -130,6 +168,14 @@ const LeadGenFollowupLeads = ({ user }) => {
                     )}
                 </div>
             </div>
+            
+            {selectingLead && (
+                <AssignModal
+                    lead={selectingLead}
+                    onClose={() => setSelectingLead(null)}
+                    onAssign={onAssign}
+                />
+            )}
         </div>
     );
 };

@@ -1,6 +1,7 @@
 import { Bell, BellOff, Check, ChevronRight, LogOut, User, Settings, Trash2, Loader } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
+import logo from '../assets/logo.png';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -99,8 +100,11 @@ const UserHeader = ({ user, title, onLogout }) => {
     };
 
     return (
-        <header style={{ height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', borderBottom: '1px solid #f1f5f9', background: 'white', position: 'relative', zIndex: 100 }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1e293b' }}>{title || 'Overview'}</h3>
+        <header style={{ height: '75px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', borderBottom: '1px solid #f1f5f9', background: 'white', position: 'relative', zIndex: 100 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                <img src={logo} alt="Navabharath Logo" style={{ height: '70px', objectFit: 'contain' }} />
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1e293b', margin: 0 }}>{title || 'Overview'}</h3>
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
 
                 {user?.role !== 'Call Executive' && (

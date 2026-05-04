@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Phone, Users, UserCheck, ShieldCheck, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
+import logo from '../assets/logo.png';
 
 const roles = [
     { id: 'call_executive', title: 'Call Executive', desc: 'Manage calls & lead entry', icon: <Phone size={32} />, color: '#6366f1', gradient: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' },
-    { id: 'field_marketing', title: 'Team Lead', desc: 'Drive field interest & events', icon: <Users size={32} />, color: '#ec4899', gradient: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' },
+    { id: 'team_lead', title: 'Team Lead', desc: 'Drive field interest & events', icon: <Users size={32} />, color: '#ec4899', gradient: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' },
     { id: 'field_executive', title: 'Field Executive', desc: 'Direct meetings & conversion', icon: <UserCheck size={32} />, color: '#10b981', gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
     { id: 'admin', title: 'Admin', desc: 'System control & oversight', icon: <ShieldCheck size={32} />, color: '#f59e0b', gradient: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' },
 ];
@@ -24,6 +25,7 @@ const EntryScreen = ({ onSelectRole }) => {
                 animate={{ opacity: 1, scale: 1 }}
                 style={headerSectionStyle}
             >
+                <img src={logo} alt="Navabharath Logo" style={{ height: '150px', marginBottom: '10px', objectFit: 'contain' }} />
                 <h1 style={titleStyle}>
                     Lead <span className="text-gradient">Accelerator</span>
                 </h1>

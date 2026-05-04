@@ -21,6 +21,29 @@ const Dashboard = ({ user, onLogout }) => {
     const [loadingCharts, setLoadingCharts] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
+    const [isOnline, setIsOnline] = useState(user?.IsOnline || false);
+
+    const NavItem = ({ to, children, active = false }) => {
+        const isExecutive = user?.role === 'Call Executive' || user?.role === 'Field Executive';
+        const restricted = isExecutive && !isOnline && to !== '/dashboard';
+
+        if (restricted) {
+            return (
+                <div 
+                    style={{ ...navStyle, opacity: 0.5, cursor: 'not-allowed' }} 
+                    title="Please turn on online status to perform the activities"
+                >
+                    {children}
+                </div>
+            );
+        }
+
+        return (
+            <Link to={to} style={active ? navActiveStyle : navStyle}>
+                {children}
+            </Link>
+        );
+    };
 
     const fetchOverview = useCallback(async () => {
         setLoading(true);
@@ -143,8 +166,6 @@ const Dashboard = ({ user, onLogout }) => {
         }
     };
 
-    const [isOnline, setIsOnline] = useState(user?.IsOnline || false);
-
     useEffect(() => {
         setIsOnline(user?.IsOnline || false);
     }, [user?.IsOnline]);
@@ -195,37 +216,44 @@ const Dashboard = ({ user, onLogout }) => {
             }}>
                 <h2 style={{ color: '#6366f1', marginBottom: '40px', fontSize: '1.8rem', fontWeight: '800' }}>CRM Portal</h2>
                 <nav style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <Link to="/dashboard" style={navActiveStyle}><LayoutDashboard size={20} /> Dashboard</Link>
-                    <Link to="/chat" style={navStyle}><MessageSquare size={20} /> Internal Chat</Link>
-                    {user?.role !== 'Admin' && <Link to="/leads/new" style={navStyle}><UserPlus size={20} /> New Lead</Link>}
-                    <Link to="/leads" style={navStyle}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Leads' : 'Leads List'}</Link>
-                    {user?.role === 'Field Executive' && <Link to="/leads/finalized" style={navStyle}><CheckCircle size={20} /> Finalized Leads</Link>}
+                    <NavItem to="/dashboard" active><LayoutDashboard size={20} /> Dashboard</NavItem>
+                    <NavItem to="/chat"><MessageSquare size={20} /> Internal Chat</NavItem>
+                    {user?.role !== 'Admin' && <NavItem to="/leads/new"><UserPlus size={20} /> New Lead</NavItem>}
+                    <NavItem to="/leads"><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Meetings Leads' : 'Leads List'}</NavItem>
+                    {user?.role === 'Field Executive' && (
+                        <>
+                            <NavItem to="/leads/my-created"><List size={20} /> Lead List</NavItem>
+                            <NavItem to="/leads/assigned"><UserPlus size={20} /> Assigned Call Leads</NavItem>
+                            <NavItem to="/leads/finalized"><CheckCircle size={20} /> Finalized Leads</NavItem>
+                        </>
+                    )}
                     {(user?.role === 'Team Lead' || user?.role === 'Call Executive') && (
                         <>
-                            {user?.role === 'Team Lead' && <Link to="/leads/interested" style={navStyle}><BarChart size={20} /> Interested Leads</Link>}
-                            <Link to="/leads/lead-gen-followup" style={navStyle}><Clock size={20} /> Lead Gen Follow-up</Link>
+                            {user?.role === 'Team Lead' && <NavItem to="/leads/interested"><BarChart size={20} /> Interested Leads</NavItem>}
+                            <NavItem to="/leads/lead-gen-followup"><Clock size={20} /> Lead Gen Follow-up</NavItem>
+                            {user?.role === 'Call Executive' && <NavItem to="/leads/assigned"><UserPlus size={20} /> Assigned Leads</NavItem>}
                             {user?.role === 'Team Lead' && (
                                 <>
-                                    <Link to="/leads/meeting-followup" style={navStyle}><Calendar size={20} /> Meeting Follow-up</Link>
-                                    <Link to="/leads/quotation-needed" style={navStyle}><FileText size={20} /> Quotation Requests</Link>
-                                    <Link to="/leads/payment-pending" style={navStyle}><CreditCard size={20} /> Payments</Link>
-                                    <Link to="/tracking" style={navStyle}><Navigation size={20} /> Live Tracking</Link>
+                                    <NavItem to="/leads/meeting-followup"><Calendar size={20} /> Meeting Follow-up</NavItem>
+                                    <NavItem to="/leads/quotation-needed"><FileText size={20} /> Quotation Requests</NavItem>
+                                    <NavItem to="/leads/payment-pending"><CreditCard size={20} /> Payments</NavItem>
+                                    <NavItem to="/tracking"><Navigation size={20} /> Live Tracking</NavItem>
                                 </>
                             )}
                         </>
                     )}
                     {user?.role === 'Admin' && (
                         <>
-                            <Link to="/tracking" style={navStyle}><Navigation size={20} /> Live Tracking</Link>
-                            <Link to="/admin" style={navStyle}><Settings size={20} /> Admin Tools</Link>
-                            <Link to="/admin/history" style={navStyle}><Activity size={20} /> Lead History</Link>
+                            <NavItem to="/tracking"><Navigation size={20} /> Live Tracking</NavItem>
+                            <NavItem to="/admin"><Settings size={20} /> Admin Tools</NavItem>
+                            <NavItem to="/admin/history"><Activity size={20} /> Lead History</NavItem>
                         </>
                     )}
                     {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
                         <>
-                            <Link to="/admin/clients" style={navStyle}><Users size={20} /> Clients</Link>
-                            <Link to="/admin/field-executives" style={navStyle}><Users size={20} /> Field Executive Lists</Link>
-                            <Link to="/admin/call-executives" style={navStyle}><Users size={20} /> Call Executive Lists</Link>
+                            <NavItem to="/admin/clients"><Users size={20} /> Clients</NavItem>
+                            <NavItem to="/admin/field-executives"><Users size={20} /> Field Executive Lists</NavItem>
+                            <NavItem to="/admin/call-executives"><Users size={20} /> Call Executive Lists</NavItem>
                         </>
                     )}
                 </nav>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -40,9 +40,44 @@ const ManageLead = ({ user }) => {
     const [billingItems, setBillingItems] = useState([]); // [{ service: '', total: '', tenure: '', customTenure: '', paid: '', dueDate: '', resumeDate: '' }]
 
 
-    // Reject Modal State
+    // Reject State (For Quotation Leads)
     const [showRejectModal, setShowRejectModal] = useState(false);
     const [rejectReason, setRejectReason] = useState('');
+
+    // Remove Client State (For Paid Leads)
+    const [showRemoveClientModal, setShowRemoveClientModal] = useState(false);
+    const [removeClientReason, setRemoveClientReason] = useState('');
+
+    // Service Editing State
+    const [isEditingServices, setIsEditingServices] = useState(false);
+    const [editedServices, setEditedServices] = useState('');
+    const [savingServices, setSavingServices] = useState(false);
+
+    // Edit Services Modal State (For Paid Leads)
+    const [showEditServiceModal, setShowEditServiceModal] = useState(false);
+    
+    const defaultServices = [
+        'Graphic Design',
+        'Website/Page Development',
+        'Digital Marketing',
+        'Personalized Application',
+        'Tokens Boy App',
+        'Content Writing',
+        'SEO',
+        'Other'
+    ];
+
+    const initializeEditServices = (servicesString) => {
+        if (!servicesString) return [{ type: '', custom: '' }];
+        const services = servicesString.split(',').map(s => s.trim());
+        return services.map(s => {
+            if (defaultServices.includes(s)) return { type: s, custom: '' };
+            return { type: 'Other', custom: s };
+        });
+    };
+
+    const [quickEditServicesList, setQuickEditServicesList] = useState([{ type: '', custom: '' }]);
+    const [includeQuotation, setIncludeQuotation] = useState(false);
 
     // Quotation Generation State
     const [quotationMode, setQuotationMode] = useState('manual'); // 'manual' or 'auto'
@@ -97,7 +132,16 @@ const ManageLead = ({ user }) => {
         setter(val);
     };
 
+    const isOnlineRestricted = () => {
+        if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
+            alert('Please turn on online status to perform activities.');
+            return true;
+        }
+        return false;
+    };
+
     const handleAcceptPayment = async () => {
+        if (isOnlineRestricted()) return;
         const activeItems = billingItems.filter(i => i.included);
         if (activeItems.length === 0) return alert('Please select at least one service to collect payment for.');
 
@@ -107,11 +151,12 @@ const ManageLead = ({ user }) => {
         const totalSum = activeItems.reduce((acc, i) => acc + parseFloat(i.total || 0), 0);
         const currentPaidSum = activeItems.reduce((acc, i) => acc + parseFloat(i.paid || 0), 0);
 
-        if (currentPaidSum > totalSum) return alert('Paid amount cannot exceed total amount for the current selection.');
+        // For Balance Payment, we must add the total of newly added services (isOld: false) to the original total
+        const newServicesTotal = activeItems.filter(i => !i.isOld && i.service && !recordBreakdown.some(r => r.service === i.service)).reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
 
         const prevPaidTotal = isBalancePayment ? parseFloat(lead.payment?.PaidAmount || 0) : 0;
         const newTotalPaid = prevPaidTotal + currentPaidSum;
-        const originalTotal = isBalancePayment ? parseFloat(lead.payment?.TotalAmount || 0) : totalSum;
+        const originalTotal = isBalancePayment ? (parseFloat(lead.payment?.TotalAmount || 0) + newServicesTotal) : totalSum;
         const newPending = originalTotal - newTotalPaid;
 
         // Update breakdown for cumulative storage
@@ -129,6 +174,12 @@ const ManageLead = ({ user }) => {
                 }
                 return prevItem; // Keep original state for unselected services
             });
+            // ALSO APPEND NEW SERVICES
+            const newActiveItems = activeItems.filter(i => !i.isOld && !recordBreakdown.some(r => r.service === i.service));
+            updatedBreakdown = [...updatedBreakdown, ...newActiveItems.map(item => ({
+                ...item,
+                paid: parseFloat(item.paid || 0)
+            }))];
         } else {
             updatedBreakdown = billingItems.map(item => ({
                 ...item,
@@ -170,7 +221,7 @@ const ManageLead = ({ user }) => {
             alert('Payment recorded successfully!');
             setShowPaymentModal(false);
             setBillingItems([]);
-            fetchLead();
+            navigate(-1);
         } catch (err) {
             alert(err.message);
         } finally {
@@ -179,16 +230,16 @@ const ManageLead = ({ user }) => {
     };
 
     const calculateDates = (baseDate, tenure, custom) => {
-        if (!baseDate || !tenure) return { due: '', resume: '' };
-        if (tenure === 'full') return { due: '', resume: 'N/A' };
+        if (!baseDate || !tenure) return { resume: '' };
+        if (tenure === 'full') return { resume: 'N/A' };
 
         const months = tenure === 'other' ? parseInt(custom) : parseInt(tenure);
-        if (isNaN(months)) return { due: '', resume: '' };
+        if (isNaN(months)) return { resume: '' };
 
         const d = new Date(baseDate);
         d.setMonth(d.getMonth() + months);
         const formatted = d.toISOString().split('T')[0];
-        return { due: formatted, resume: formatted };
+        return { resume: formatted };
     };
 
     const updateBillingItem = (index, field, value) => {
@@ -196,8 +247,7 @@ const ManageLead = ({ user }) => {
         newItems[index][field] = value;
 
         if (field === 'tenure' || field === 'customTenure' || field === 'total' || field === 'paid') {
-            const { due, resume } = calculateDates(paymentDate, newItems[index].tenure, newItems[index].customTenure);
-            newItems[index].dueDate = due;
+            const { resume } = calculateDates(paymentDate, newItems[index].tenure, newItems[index].customTenure);
             newItems[index].resumeDate = resume;
         }
         setBillingItems(newItems);
@@ -234,17 +284,38 @@ const ManageLead = ({ user }) => {
         if (isBalance) {
             const pendingTotal = parseFloat(lead.LatestPendingAmount || 0);
             if (savedBreakdown.length > 0) {
-                // Populate with pending amounts from saved breakdown
-                setBillingItems(savedBreakdown.map(item => ({
-                    service: item.service,
-                    total: parseFloat(item.total || 0) - parseFloat(item.paid || 0), // The "Total" for this collection is the remaining balance
-                    tenure: item.tenure,
-                    customTenure: item.customTenure,
-                    paid: '', // Ready to collect
-                    dueDate: item.dueDate,
-                    resumeDate: item.resumeDate,
-                    included: (parseFloat(item.total || 0) - parseFloat(item.paid || 0)) > 0
-                })));
+                const oldServices = savedBreakdown.map(item => item.service);
+                const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
+                const newServices = services.filter(s => !oldServices.includes(s));
+
+                const mergedItems = [
+                    ...savedBreakdown.map(item => {
+                        const pending = parseFloat(item.total || 0) - parseFloat(item.paid || 0);
+                        return {
+                            service: item.service,
+                            total: pending, // The "Total" for this collection is the remaining balance
+                            tenure: item.tenure,
+                            customTenure: item.customTenure,
+                            paid: '', // Ready to collect
+                            dueDate: item.dueDate,
+                            resumeDate: item.resumeDate,
+                            included: pending > 0,
+                            isOld: pending <= 0 // Hide if fully paid
+                        };
+                    }),
+                    ...newServices.map(s => ({
+                        service: s,
+                        total: '',
+                        tenure: '',
+                        customTenure: '',
+                        paid: '',
+                        dueDate: '',
+                        resumeDate: '',
+                        included: true,
+                        isOld: false
+                    }))
+                ];
+                setBillingItems(mergedItems);
             } else {
                 // Fallback for old records: Assign total pending to the first service
                 const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : ['General Service'];
@@ -256,7 +327,8 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
-                    included: idx === 0 && pendingTotal > 0
+                    included: idx === 0 && pendingTotal > 0,
+                    isOld: false
                 })));
             }
         } else if (isResume) {
@@ -270,7 +342,8 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
-                    included: true
+                    included: true,
+                    isOld: false
                 })));
             } else {
                 const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
@@ -282,21 +355,55 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
-                    included: true
+                    included: true,
+                    isOld: false
                 })));
             }
         } else {
-            const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
-            setBillingItems(services.map(s => ({
-                service: s,
-                total: '',
-                tenure: '',
-                customTenure: '',
-                paid: '',
-                dueDate: '',
-                resumeDate: '',
-                included: true
-            })));
+            if (savedBreakdown.length > 0) {
+                const oldServices = savedBreakdown.map(item => item.service);
+                const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
+                const newServices = services.filter(s => !oldServices.includes(s));
+
+                const mergedItems = [
+                    ...savedBreakdown.map(item => ({
+                        service: item.service,
+                        total: item.total,
+                        tenure: item.tenure,
+                        customTenure: item.customTenure,
+                        paid: item.paid, // preserve old paid amount so they don't have to enter it again
+                        dueDate: item.dueDate,
+                        resumeDate: item.resumeDate,
+                        included: true,
+                        isOld: true // Hide old fully paid services here
+                    })),
+                    ...newServices.map(s => ({
+                        service: s,
+                        total: '',
+                        tenure: '',
+                        customTenure: '',
+                        paid: '',
+                        dueDate: '',
+                        resumeDate: '',
+                        included: true,
+                        isOld: false // Show new services
+                    }))
+                ];
+                setBillingItems(mergedItems);
+            } else {
+                const services = lead.ServiceInterested ? lead.ServiceInterested.split(',').map(s => s.trim()) : [];
+                setBillingItems(services.map(s => ({
+                    service: s,
+                    total: '',
+                    tenure: '',
+                    customTenure: '',
+                    paid: '',
+                    dueDate: '',
+                    resumeDate: '',
+                    included: true,
+                    isOld: false
+                })));
+            }
         }
 
         setShowPaymentModal(true);
@@ -306,8 +413,8 @@ const ManageLead = ({ user }) => {
     useEffect(() => {
         if (paymentDate) {
             setBillingItems(prev => prev.map(item => {
-                const { due, resume } = calculateDates(paymentDate, item.tenure, item.customTenure);
-                return { ...item, dueDate: due, resumeDate: resume };
+                const { resume } = calculateDates(paymentDate, item.tenure, item.customTenure);
+                return { ...item, resumeDate: resume };
             }));
         }
     }, [paymentDate]);
@@ -326,6 +433,7 @@ const ManageLead = ({ user }) => {
     };
 
     const handleGenerateAutoQuotation = async () => {
+        if (isOnlineRestricted()) return;
         if (!lead.Email) return alert('Lead must have an email address to generate and send a quotation.');
 
         // Validate that all selected quotations have their required price fields filled
@@ -372,7 +480,7 @@ const ManageLead = ({ user }) => {
 
             alert('Quotations generated and sent successfully!');
             setShowModal(false);
-            fetchLead();
+            navigate(-1);
         } catch (err) {
             alert(err.message);
         } finally {
@@ -380,14 +488,15 @@ const ManageLead = ({ user }) => {
         }
     };
 
-    const handleAttendMeeting = async () => {
-        const isFmQuotation = user?.role === 'Team Lead' && outcome === 'quotation';
+    const handleAttendMeeting = async (isFmQuotation = false) => {
+        if (isOnlineRestricted()) return;
+        const isFmQuotation_ = user?.role === 'Team Lead' && outcome === 'quotation';
 
-        if (!isFmQuotation && !notes.trim()) return alert('Please enter meeting notes.');
+        if (!isFmQuotation_ && !notes.trim()) return alert('Please enter meeting notes.');
         setSubmitting(true);
         try {
             const formData = new FormData();
-            formData.append('notes', isFmQuotation ? 'Quotation uploaded by Team Lead' : notes);
+            formData.append('notes', isFmQuotation_ ? 'Quotation uploaded by Team Lead' : notes);
             formData.append('outcome', outcome);
             formData.append('isMeetingCompleted', isMeetingCompleted ? '1' : '0');
 
@@ -409,7 +518,7 @@ const ManageLead = ({ user }) => {
             if (!res.ok) throw new Error('Failed to update status');
             alert('Lead finalized successfully!');
             setShowModal(false);
-            fetchLead();
+            navigate(-1);
         } catch (err) {
             alert(err.message);
         } finally {
@@ -418,6 +527,7 @@ const ManageLead = ({ user }) => {
     };
 
     const handleDeleteLead = async () => {
+        if (isOnlineRestricted()) return;
         if (!window.confirm("Are you sure you want to permanently delete this lead? This action cannot be undone and will remove all associated meetings and payments.")) return;
 
         setSubmitting(true);
@@ -428,7 +538,151 @@ const ManageLead = ({ user }) => {
             });
             if (!res.ok) throw new Error('Failed to delete lead');
             alert('Lead deleted successfully');
-            navigate('/dashboard');
+            navigate(-1);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleRejectSubmit = async () => {
+        if (isOnlineRestricted()) return;
+        if (!rejectReason.trim()) return alert('Please enter a rejection reason.');
+        setSubmitting(true);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/${id}/reject`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({ reason: rejectReason })
+            });
+            if (!res.ok) throw new Error('Failed to reject lead');
+            alert('Lead has been marked as rejected.');
+            setShowRejectModal(false);
+            navigate(-1);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleRemoveClientSubmit = async () => {
+        if (isOnlineRestricted()) return;
+        if (!removeClientReason.trim()) return alert('Please enter a reason for removal.');
+        setSubmitting(true);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/${id}/remove`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({ reason: removeClientReason })
+            });
+            if (!res.ok) throw new Error('Failed to remove client');
+            alert('Client has been successfully removed.');
+            setShowRemoveClientModal(false);
+            navigate(-1);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleSaveServices = async () => {
+        if (isOnlineRestricted()) return;
+        if (!editedServices.trim()) return alert('Services cannot be empty.');
+        setSavingServices(true);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/${id}/services`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({ services: editedServices })
+            });
+            if (!res.ok) throw new Error('Failed to update services');
+            alert('Services updated successfully!');
+            setIsEditingServices(false);
+            navigate(-1);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSavingServices(false);
+        }
+    };
+
+    const handleQuickEditServices = async () => {
+        if (isOnlineRestricted()) return;
+        const quickEditServicesStr = quickEditServicesList.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ');
+        if (!quickEditServicesStr.trim()) return alert('Services cannot be empty.');
+        if (includeQuotation) {
+            if (quotationMode === 'manual' && !quotationFile) {
+                return alert('Please upload a quotation PDF.');
+            }
+            if (quotationMode === 'auto') {
+                const hasMissingFields = selectedQuotes.some(q => {
+                    if (q.type === 'personalized' || q.type === 'website') return !q.devPrice || !q.maintenancePrice;
+                    if (q.type === 'digitalMarketing') return !q.monthlyPrice;
+                    if (q.type === 'tokensBoy') return !q.price;
+                    return false;
+                });
+                if (hasMissingFields) return alert('Missing required fields for auto-generation!');
+            }
+        }
+
+        setSubmitting(true);
+        try {
+            // 1. Update Services
+            const resServices = await fetch(`${API_URL}/api/leads/${id}/services`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
+                body: JSON.stringify({ services: quickEditServicesStr })
+            });
+            if (!resServices.ok) throw new Error('Failed to update services');
+
+            // 2. Process Quotation
+            if (includeQuotation) {
+                if (quotationMode === 'manual') {
+                    const formData = new FormData();
+                    formData.append('notes', 'Added new services and uploaded quotation');
+                    formData.append('outcome', 'quotation');
+                    formData.append('isMeetingCompleted', '1');
+                    formData.append('quotationPDF', quotationFile);
+
+                    const res = await fetch(`${API_URL}/api/leads/${id}/attend-meeting`, {
+                        method: 'POST',
+                        headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
+                        body: formData
+                    });
+                    if (!res.ok) throw new Error('Failed to upload quotation');
+                } else if (quotationMode === 'auto') {
+                    const formattedQuotes = selectedQuotes.map(q => ({
+                        ...q,
+                        type: q.type === 'personalized' ? 'Personalized Application' :
+                            q.type === 'digitalMarketing' ? 'Digital Marketing' :
+                                q.type === 'website' ? 'Website Development' :
+                                    q.type === 'tokensBoy' ? 'Tokens Boy' : q.type
+                    }));
+                    const res = await fetch(`${API_URL}/api/quotations/generate-quotation`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
+                        body: JSON.stringify({ leadId: id, customerName: lead.FullName, customerEmail: lead.Email, quotations: formattedQuotes })
+                    });
+                    if (!res.ok) throw new Error('Failed to generate quotation');
+                }
+            }
+
+            alert('Services updated successfully!');
+            setShowEditServiceModal(false);
+            setIncludeQuotation(false);
+            navigate(-1);
         } catch (err) {
             alert(err.message);
         } finally {
@@ -451,7 +705,7 @@ const ManageLead = ({ user }) => {
                         <h1 style={{ margin: 0 }}>Lead Strategy & Actions</h1>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                        <span style={{ padding: '6px 16px', background: '#e0e7ff', color: '#6366f1', borderRadius: '20px', fontWeight: '800', fontSize: '0.8rem' }}>{lead.Status}</span>
+                        <span style={{ padding: '6px 16px', background: lead.Status === 'Rejected' ? '#fee2e2' : '#e0e7ff', color: lead.Status === 'Rejected' ? '#ef4444' : '#6366f1', borderRadius: '20px', fontWeight: '800', fontSize: '0.8rem' }}>{lead.Status}</span>
                     </div>
                 </header>
 
@@ -472,6 +726,12 @@ const ManageLead = ({ user }) => {
                             <p style={labelStyle}>Services Interested</p>
                             <p style={{ fontWeight: '700', color: '#6366f1' }}>{lead.ServiceInterested || 'N/A'}</p>
                         </div>
+                        {(lead.Status === 'Rejected' || lead.Status === 'Removed') && (
+                            <div style={{ gridColumn: 'span 2', marginTop: '10px', padding: '15px', background: '#fee2e2', borderRadius: '12px' }}>
+                                <p style={{...labelStyle, color: '#ef4444'}}>{lead.Status === 'Removed' ? 'Reason for Removal' : 'Rejection Reason'}</p>
+                                <p style={{ color: '#991b1b', fontSize: '0.95rem', lineHeight: '1.5', fontWeight: '600' }}>{lead.RejectedReason || 'No reason provided.'}</p>
+                            </div>
+                        )}
                     </div>
 
                     <div style={{ marginTop: '40px', paddingTop: '30px', borderTop: '1px solid #e2e8f0' }}>
@@ -479,12 +739,17 @@ const ManageLead = ({ user }) => {
                         <div style={{ display: 'flex', gap: '15px' }}>
                             {lead.Status === 'Paid' ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', width: '100%' }}>
-                                    <button className="btn-primary" disabled style={{ background: '#10b981', opacity: 0.8, width: '100%' }}>
-                                        <CheckCircle2 size={18} /> Paid Successfully
-                                    </button>
                                     <button className="btn-primary" style={{ background: '#6366f1', width: '100%' }} onClick={openPaymentModal}>
                                         <RefreshCw size={18} /> Resume Service / Next Cycle
                                     </button>
+                                    <button className="btn-primary" style={{ background: '#f59e0b', width: '100%' }} onClick={() => { setQuickEditServicesList(initializeEditServices(lead.ServiceInterested)); setShowEditServiceModal(true); }}>
+                                        <Edit size={18} /> Edit Services
+                                    </button>
+                                    {user?.role !== 'Admin' && (
+                                        <button className="btn-primary" style={{ background: '#ef4444', width: '100%' }} onClick={() => setShowRemoveClientModal(true)}>
+                                            <XCircle size={18} /> Remove Client
+                                        </button>
+                                    )}
                                     {user?.role === 'Admin' && (
                                         <button
                                             className="btn-primary"
@@ -511,9 +776,16 @@ const ManageLead = ({ user }) => {
                                     )}
 
                                     {(lead.Status === 'Quatation' || lead.Status === 'Quotation Done' || lead.Status === 'Due Payment') && (
-                                        <button className="btn-primary" style={{ background: '#10b981', flex: 1 }} onClick={openPaymentModal}>
-                                            <CreditCard size={18} /> {lead.Status === 'Due Payment' ? 'Receive Balance Payment' : 'Receive Payments'}
-                                        </button>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', flex: 1 }}>
+                                            <button className="btn-primary" style={{ background: '#10b981', width: '100%' }} onClick={openPaymentModal}>
+                                                <CreditCard size={18} /> {lead.Status === 'Due Payment' ? 'Receive Balance Payment' : 'Receive Payments'}
+                                            </button>
+                                            {user?.role === 'Team Lead' && (lead.Status === 'Quatation' || lead.Status === 'Quotation Done') && (
+                                                <button className="btn-primary" style={{ background: '#ef4444', width: '100%' }} onClick={() => setShowRejectModal(true)}>
+                                                    <XCircle size={18} /> Rejected
+                                                </button>
+                                            )}
+                                        </div>
                                     )}
                                     {lead.Status === 'Paid' && (
                                         <button className="btn-primary" style={{ background: '#10b981', flex: 1 }} onClick={openPaymentModal}>
@@ -674,8 +946,29 @@ const ManageLead = ({ user }) => {
                                         <textarea className="input-field" style={{ height: '100px', marginBottom: '20px' }} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Summary..." />
 
                                         <div style={{ marginBottom: '25px', padding: '15px', background: '#f0f4ff', borderRadius: '12px', border: '1px solid #dbeafe' }}>
-                                            <p style={{ ...labelStyle, marginBottom: '5px', fontSize: '0.75rem', color: '#4338ca' }}>Lead's Interested Services</p>
-                                            <p style={{ margin: 0, fontWeight: '800', color: '#1e1b4b', fontSize: '1rem' }}>{lead.ServiceInterested || 'None specified'}</p>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
+                                                <p style={{ ...labelStyle, margin: 0, fontSize: '0.75rem', color: '#4338ca' }}>Lead's Interested Services</p>
+                                                {!isEditingServices ? (
+                                                    <button onClick={() => { setIsEditingServices(true); setEditedServices(lead.ServiceInterested || ''); }} style={{ background: 'none', border: 'none', color: '#6366f1', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer', textDecoration: 'underline' }}>Edit Services</button>
+                                                ) : (
+                                                    <div style={{ display: 'flex', gap: '10px' }}>
+                                                        <button onClick={handleSaveServices} disabled={savingServices} style={{ background: '#10b981', border: 'none', color: 'white', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 10px', borderRadius: '6px' }}>{savingServices ? 'Saving...' : 'Save'}</button>
+                                                        <button onClick={() => setIsEditingServices(false)} style={{ background: '#e2e8f0', border: 'none', color: '#475569', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 10px', borderRadius: '6px' }}>Cancel</button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            {!isEditingServices ? (
+                                                <p style={{ margin: 0, fontWeight: '800', color: '#1e1b4b', fontSize: '1rem' }}>{lead.ServiceInterested || 'None specified'}</p>
+                                            ) : (
+                                                <input 
+                                                    type="text" 
+                                                    className="input-field" 
+                                                    value={editedServices} 
+                                                    onChange={(e) => setEditedServices(e.target.value)} 
+                                                    style={{ padding: '8px', marginTop: '5px', width: '100%' }}
+                                                    placeholder="e.g. Web Development, SEO"
+                                                />
+                                            )}
                                         </div>
 
                                         <label style={labelStyle}>Next Step</label>
@@ -820,7 +1113,9 @@ const ManageLead = ({ user }) => {
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                            {billingItems.map((item, index) => (
+                            {billingItems.map((item, index) => {
+                                if (item.isOld) return null;
+                                return (
                                 <div key={index} className="glass-card" style={{ padding: '24px', background: 'white', border: '1px solid #e2e8f0', borderRadius: '20px', position: 'relative', opacity: item.included ? 1 : 0.6, transition: '0.3s', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
                                     {/* Card Header with Toggle */}
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', paddingBottom: '15px', borderBottom: '1px solid #f1f5f9' }}>
@@ -897,7 +1192,14 @@ const ManageLead = ({ user }) => {
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px', padding: '15px', background: '#f8fafc', borderRadius: '12px' }}>
                                         <div>
                                             <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Due Date</label>
-                                            <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#1e293b' }}>{item.dueDate || 'N/A'}</div>
+                                            <input 
+                                                type="date" 
+                                                className="input-field" 
+                                                style={{ width: '100%', fontSize: '0.9rem', fontWeight: '600' }}
+                                                value={item.dueDate || ''}
+                                                onChange={e => updateBillingItem(index, 'dueDate', e.target.value)}
+                                                disabled={!item.included}
+                                            />
                                         </div>
                                         <div>
                                             <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Resume Date</label>
@@ -919,7 +1221,8 @@ const ManageLead = ({ user }) => {
                                         </div>
                                     )}
                                 </div>
-                            ))}
+                                );
+                            })}
 
                         </div>
 
@@ -947,6 +1250,179 @@ const ManageLead = ({ user }) => {
                 </div>
             )}
 
+            {/* Reject Modal */}
+            {showRejectModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content" style={{ maxWidth: '400px' }}>
+                        <h2 style={{ marginBottom: '15px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}><XCircle size={22} /> Reject Lead</h2>
+                        <label style={labelStyle}>Rejection Reason *</label>
+                        <textarea 
+                            className="input-field" 
+                            style={{ height: '100px', marginBottom: '20px' }} 
+                            value={rejectReason} 
+                            onChange={e => setRejectReason(e.target.value)} 
+                            placeholder="Why is this lead being rejected?" 
+                            required 
+                        />
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button className="btn-primary" style={{ flex: 1, background: '#ef4444' }} onClick={handleRejectSubmit} disabled={submitting}>
+                                {submitting ? 'Processing...' : 'Confirm Reject'}
+                            </button>
+                            <button className="btn-primary" style={{ flex: 1, background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowRejectModal(false)}>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Remove Client Modal */}
+            {showRemoveClientModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content" style={{ maxWidth: '400px' }}>
+                        <h2 style={{ marginBottom: '15px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}><XCircle size={22} /> Remove Client</h2>
+                        <label style={labelStyle}>Reason for Removal *</label>
+                        <textarea 
+                            className="input-field" 
+                            style={{ height: '100px', marginBottom: '20px' }} 
+                            value={removeClientReason} 
+                            onChange={e => setRemoveClientReason(e.target.value)} 
+                            placeholder="Why is this client being removed?" 
+                            required 
+                        />
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button className="btn-primary" style={{ flex: 1, background: '#ef4444' }} onClick={handleRemoveClientSubmit} disabled={submitting}>
+                                {submitting ? 'Processing...' : 'Confirm Removal'}
+                            </button>
+                            <button className="btn-primary" style={{ flex: 1, background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowRemoveClientModal(false)}>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Services Modal (For Paid Leads) */}
+            {showEditServiceModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
+                        <h2 style={{ marginBottom: '15px' }}>Edit Services & Quotation</h2>
+                        
+                        <label style={labelStyle}>Interested Services</label>
+                        {quickEditServicesList.map((service, index) => (
+                            <div key={index} style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+                                <select className="input-field" value={service.type} onChange={(e) => {
+                                    const newList = [...quickEditServicesList];
+                                    newList[index].type = e.target.value;
+                                    setQuickEditServicesList(newList);
+                                }} style={{ flex: 1, padding: '12px' }}>
+                                    <option value="">Select a service...</option>
+                                    {defaultServices.map(s => <option key={s} value={s}>{s}</option>)}
+                                </select>
+                                {service.type === 'Other' && (
+                                    <input className="input-field" type="text" placeholder="Specify..." value={service.custom} onChange={(e) => {
+                                        const newList = [...quickEditServicesList];
+                                        newList[index].custom = e.target.value;
+                                        setQuickEditServicesList(newList);
+                                    }} style={{ flex: 1, padding: '12px' }} />
+                                )}
+                                {quickEditServicesList.length > 1 && (
+                                    <button onClick={() => {
+                                        setQuickEditServicesList(quickEditServicesList.filter((_, i) => i !== index));
+                                    }} style={{ background: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: '8px', padding: '0 15px', cursor: 'pointer' }}><XCircle size={18} /></button>
+                                )}
+                            </div>
+                        ))}
+                        <button onClick={() => setQuickEditServicesList([...quickEditServicesList, { type: '', custom: '' }])} style={{ background: 'none', border: '1px dashed #6366f1', color: '#6366f1', padding: '8px 15px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '20px' }}>+ Add Service</button>
+
+                        <div style={{ marginBottom: '20px', padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: includeQuotation ? '15px' : '0' }}>
+                                <input type="checkbox" id="includeQuote" checked={includeQuotation} onChange={e => setIncludeQuotation(e.target.checked)} style={{ width: '18px', height: '18px', cursor: 'pointer' }} />
+                                <label htmlFor="includeQuote" style={{ fontWeight: '700', cursor: 'pointer', color: '#1e293b' }}>Send new quotation for these services</label>
+                            </div>
+
+                            {includeQuotation && (
+                                <div className="fade-in" style={{ paddingTop: '15px', borderTop: '1px solid #e2e8f0' }}>
+                                    <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+                                        <button onClick={() => setQuotationMode('manual')} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid', borderColor: quotationMode === 'manual' ? '#6366f1' : '#e2e8f0', background: quotationMode === 'manual' ? '#f5f7ff' : 'white', color: quotationMode === 'manual' ? '#6366f1' : '#64748b', fontSize: '0.8rem', fontWeight: '700' }}>Upload Manual</button>
+                                        <button onClick={() => setQuotationMode('auto')} style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid', borderColor: quotationMode === 'auto' ? '#6366f1' : '#e2e8f0', background: quotationMode === 'auto' ? '#f5f7ff' : 'white', color: quotationMode === 'auto' ? '#6366f1' : '#64748b', fontSize: '0.8rem', fontWeight: '700' }}>Auto Generate</button>
+                                    </div>
+
+                                    {quotationMode === 'manual' ? (
+                                        <div className="fade-in">
+                                            <label style={labelStyle}>Upload Quotation (PDF) *</label>
+                                            <input type="file" accept=".pdf" className="input-field" onChange={e => setQuotationFile(e.target.files[0])} />
+                                        </div>
+                                    ) : (
+                                        <div className="fade-in" style={{ padding: '15px', background: 'white', borderRadius: '15px', border: '1px solid #e2e8f0' }}>
+                                            <div style={{ maxHeight: '250px', overflowY: 'auto', paddingRight: '5px', marginBottom: '15px' }}>
+                                                {selectedQuotes.map((q, idx) => (
+                                                    <div key={idx} style={{ marginBottom: '20px', padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #edf2f7' }}>
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                                                            <span style={{ fontWeight: '700', color: '#6366f1', fontSize: '0.85rem' }}>Quotation #{idx + 1}</span>
+                                                            {selectedQuotes.length > 1 && (
+                                                                <button onClick={() => removeQuoteOption(idx)} style={{ color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer', padding: '5px' }}><XCircle size={18} /></button>
+                                                            )}
+                                                        </div>
+
+                                                        <label style={labelStyle}>Quotation Type</label>
+                                                        <select className="input-field" value={q.type} onChange={e => updateQuoteOption(idx, 'type', e.target.value)} style={{ marginBottom: '15px' }}>
+                                                            <option value="personalized">Personalized Application</option>
+                                                            <option value="digitalMarketing">Digital Marketing</option>
+                                                            <option value="website">Website Development</option>
+                                                            <option value="tokensBoy">Tokens Boy App</option>
+                                                        </select>
+
+                                                        {(q.type === 'personalized' || q.type === 'website') && (
+                                                            <>
+                                                                <label style={labelStyle}>Development Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
+                                                                <label style={labelStyle}>Maintenance Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
+                                                            </>
+                                                        )}
+
+                                                        {q.type === 'digitalMarketing' && (
+                                                            <>
+                                                                <label style={labelStyle}>Monthly Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
+                                                            </>
+                                                        )}
+
+                                                        {q.type === 'tokensBoy' && (
+                                                            <>
+                                                                <label style={labelStyle}>Application Price (₹)</label>
+                                                                <input type="number" className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                                <div ref={quoteEndRef} />
+                                            </div>
+
+                                            <button
+                                                onClick={addQuoteOption}
+                                                style={{ width: '100%', padding: '10px', background: '#f8fafc', border: '2px dashed #cbd5e1', borderRadius: '12px', color: '#64748b', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                                            >
+                                                <RefreshCw size={16} /> Add Another Quotation
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button className="btn-primary" onClick={handleQuickEditSubmit} disabled={submitting}>
+                                {submitting ? 'Processing...' : (includeQuotation ? 'Save & Send Quotation' : 'Save Services')}
+                            </button>
+                            <button className="btn-primary" style={{ background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowEditServiceModal(false)}>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <style>{`
                 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; alignItems: center; justifyContent: center; backdrop-filter: blur(4px); }

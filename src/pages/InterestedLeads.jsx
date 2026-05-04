@@ -13,6 +13,7 @@ const InterestedLeads = ({ user }) => {
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
     const [selectingLead, setSelectingLead] = useState(null);
+    const [filterType, setFilterType] = useState('all');
 
     const fetchInterestedLeads = async () => {
         setLoading(true);
@@ -35,15 +36,24 @@ const InterestedLeads = ({ user }) => {
         fetchInterestedLeads();
     }, []);
 
-    const onAssign = (leadId, execId) => {
-        setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId } : l));
+    const onAssign = (leadId, execId, execName, execRole) => {
+        setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId, AssignedToName: execName, AssignedToRole: execRole } : l));
     };
 
-    const filtered = leads.filter(l =>
-        l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
-        l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
-        l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
-    );
+    const filtered = leads.filter(l => {
+        const matchesSearch = l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+                              l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+                              l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
+
+        let matchesFilter = true;
+        if (filterType === 'call_executive') {
+            matchesFilter = l.CreatorRole === 'Call Executive';
+        } else if (filterType === 'self') {
+            matchesFilter = String(l.CreatedBy) === String(user?.id || user?.UserID);
+        }
+
+        return matchesSearch && matchesFilter;
+    });
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
@@ -65,15 +75,39 @@ const InterestedLeads = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ position: 'relative', marginBottom: '24px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="input-field"
-                        style={{ paddingLeft: '44px' }}
-                        placeholder="Filter interested leads..."
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                    />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            className="input-field"
+                            style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Filter interested leads..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                        />
+                    </div>
+                    {user?.role === 'Team Lead' && (
+                        <div style={{ display: 'flex', gap: '5px', background: 'white', padding: '5px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                            <button
+                                onClick={() => setFilterType('all')}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem', background: filterType === 'all' ? '#e0e7ff' : 'transparent', color: filterType === 'all' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                            >
+                                All
+                            </button>
+                            <button
+                                onClick={() => setFilterType('call_executive')}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem', background: filterType === 'call_executive' ? '#e0e7ff' : 'transparent', color: filterType === 'call_executive' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                            >
+                                Call Executive Leads
+                            </button>
+                            <button
+                                onClick={() => setFilterType('self')}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem', background: filterType === 'self' ? '#e0e7ff' : 'transparent', color: filterType === 'self' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                            >
+                                Self Created Leads
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
@@ -107,8 +141,10 @@ const InterestedLeads = ({ user }) => {
                                         <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
                                         <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.CreatorName || 'N/A'}</td>
                                         <td style={{ padding: '16px 20px' }}>
-                                            {lead.AssignedTo ? (
-                                                <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned</span>
+                                            {lead.AssignedToRole === 'Field Executive' ? (
+                                                <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned ({lead.AssignedToName})</span>
+                                            ) : lead.AssignedToRole === 'Call Executive' ? (
+                                                <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Needs Field Exec</span>
                                             ) : (
                                                 <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Pending</span>
                                             )}
@@ -116,7 +152,7 @@ const InterestedLeads = ({ user }) => {
                                         <td style={{ padding: '16px 20px', display: 'flex', gap: '12px' }}>
                                             <button
                                                 onClick={() => setSelectingLead(lead)}
-                                                disabled={!!lead.AssignedTo}
+                                                disabled={lead.AssignedToRole === 'Field Executive'}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -128,15 +164,15 @@ const InterestedLeads = ({ user }) => {
                                                     borderRadius: '8px',
                                                     fontSize: '0.8rem',
                                                     fontWeight: '600',
-                                                    cursor: lead.AssignedTo ? 'not-allowed' : 'pointer',
-                                                    opacity: lead.AssignedTo ? 0.5 : 1
+                                                    cursor: lead.AssignedToRole === 'Field Executive' ? 'not-allowed' : 'pointer',
+                                                    opacity: lead.AssignedToRole === 'Field Executive' ? 0.5 : 1
                                                 }}
                                             >
                                                 <UserPlus size={14} /> Assign
                                             </button>
                                             <button
                                                 onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
-                                                disabled={!!lead.AssignedTo}
+                                                disabled={lead.AssignedToRole === 'Field Executive'}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -148,8 +184,8 @@ const InterestedLeads = ({ user }) => {
                                                     borderRadius: '8px',
                                                     fontSize: '0.8rem',
                                                     fontWeight: '600',
-                                                    cursor: lead.AssignedTo ? 'not-allowed' : 'pointer',
-                                                    opacity: lead.AssignedTo ? 0.5 : 1
+                                                    cursor: lead.AssignedToRole === 'Field Executive' ? 'not-allowed' : 'pointer',
+                                                    opacity: lead.AssignedToRole === 'Field Executive' ? 0.5 : 1
                                                 }}
                                             >
                                                 <Eye size={14} /> Manage
@@ -168,6 +204,7 @@ const InterestedLeads = ({ user }) => {
                     lead={selectingLead}
                     onClose={() => setSelectingLead(null)}
                     onAssign={onAssign}
+                    onlyField={true}
                 />
             )}
         </div>

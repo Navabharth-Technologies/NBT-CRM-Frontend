@@ -19,7 +19,7 @@ const statusColors = {
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
 };
 
-const LeadList = ({ user }) => {
+const LeadList = ({ user, isMyCreated }) => {
     const navigate = useNavigate();
     const [leads, setLeads] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -27,6 +27,8 @@ const LeadList = ({ user }) => {
     const [search, setSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState('All');
     const [viewFilter, setViewFilter] = useState('All');
+    const [dateFilter, setDateFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('All');
     const [selectedLeadId, setSelectedLeadId] = useState(null);
     const [detailLoading, setDetailLoading] = useState(false);
     const [leadDetails, setLeadDetails] = useState(null);
@@ -80,17 +82,45 @@ const LeadList = ({ user }) => {
             matchesView = l.CreatorRole === 'Call Executive' || l.CreatorRole === 'Field Executive';
         }
 
-        return matchesSearch && matchesRole && matchesView;
+        // Field Executives: Only show meeting-related leads in this view, unless viewing their created leads
+        if (!isMyCreated && user?.role === 'Field Executive') {
+            // Exclude leads created by this user from the Assigned Meetings view
+            if (String(l.CreatedBy) === String(user?.id || user?.UserID)) {
+                return false;
+            }
+
+            const callStatuses = ['followup', 'call-followup', 'busy', 'not answere', 'invalid'];
+            if (callStatuses.includes(l.Status)) {
+                return false;
+            }
+        }
+
+        if (isMyCreated && String(l.CreatedBy) !== String(user?.id || user?.UserID)) {
+            return false;
+        }
+
+        let matchesDate = true;
+        if (dateFilter && l.CreatedAt) {
+            const leadDateObj = new Date(l.CreatedAt);
+            const offset = leadDateObj.getTimezoneOffset();
+            const localDateObj = new Date(leadDateObj.getTime() - (offset * 60 * 1000));
+            const localDateStr = localDateObj.toISOString().split('T')[0];
+            matchesDate = localDateStr === dateFilter;
+        }
+
+        const matchesStatus = statusFilter === 'All' || l.Status === statusFilter;
+
+        return matchesSearch && matchesRole && matchesView && matchesDate && matchesStatus;
     });
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
-            <UserHeader user={user} title="Lead Management" />
+            <UserHeader user={user} title={isMyCreated ? 'My Created Leads' : 'Lead Management'} />
 
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-                    <h1>{user?.role === 'Field Executive' ? 'Assigned Leads' : 'Lead Database'}
-                        <span style={{ fontSize: '0.85rem', fontWeight: '400', color: '#94a3b8', marginLeft: '12px' }}>{leads.length} total</span>
+                    <h1>{user?.role === 'Field Executive' && !isMyCreated ? 'Assigned Meetings Leads' : (isMyCreated ? 'My Created Leads' : 'Lead Database')}
+                        <span style={{ fontSize: '0.9rem', color: '#64748b', marginLeft: '12px', fontWeight: '500' }}>{filtered.length} total</span>
                     </h1>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <button onClick={fetchLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
@@ -131,20 +161,45 @@ const LeadList = ({ user }) => {
                     </div>
                 )}
 
-                {/* Search Bar */}
-                <div style={{ position: 'relative', marginBottom: '16px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="input-field"
-                        style={{ paddingLeft: '44px' }}
-                        placeholder="Search leads by name, company, or service..."
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                    />
+                {/* Search Bar, Date Filter, and Status Filter */}
+                <div style={{ display: 'flex', gap: '15px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                    <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            className="input-field"
+                            style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Search leads by name, company, or service..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                        />
+                    </div>
+                    {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
+                        <div style={{ minWidth: '180px' }}>
+                            <select
+                                className="input-field"
+                                style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
+                                value={statusFilter}
+                                onChange={e => setStatusFilter(e.target.value)}
+                            >
+                                {['All', ...new Set(leads.map(l => l.Status).filter(Boolean))].map(s => (
+                                    <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    <div style={{ minWidth: '150px' }}>
+                        <input
+                            type="date"
+                            className="input-field"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                            value={dateFilter}
+                            onChange={e => setDateFilter(e.target.value)}
+                        />
+                    </div>
                 </div>
 
-                {/* Sub-Filters below search bar - Hidden for Admin & Call Executive */}
-                {user?.role !== 'Admin' && user?.role !== 'Call Executive' && (
+                {/* Sub-Filters below search bar - Only visible for Team Lead */}
+                {user?.role === 'Team Lead' && (
                     <div style={{ display: 'flex', gap: '10px', marginBottom: '24px', flexWrap: 'wrap' }} className="fade-in">
                         {['All', 'Attained Meeting', 'Created Leads', "Executive's Leads"].map(filter => (
                             <button

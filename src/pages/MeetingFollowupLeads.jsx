@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, Calendar, Clock } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import AssignModal from '../components/AssignModal';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -11,6 +12,11 @@ const MeetingFollowupLeads = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
+    const [selectingLead, setSelectingLead] = useState(null);
+
+    const onAssign = (leadId, execId, execName, execRole) => {
+        setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId, AssignedToName: execName, AssignedToRole: execRole } : l));
+    };
 
     const fetchMeetingFollowups = async () => {
         setLoading(true);
@@ -118,7 +124,28 @@ const MeetingFollowupLeads = ({ user }) => {
                                                 {lead.ServiceInterested || 'N/A'}
                                             </span>
                                         </td>
-                                        <td style={{ padding: '20px' }}>
+                                        <td style={{ padding: '20px', display: 'flex', gap: '10px' }}>
+                                            {user?.role === 'Team Lead' && (
+                                                <button
+                                                    onClick={() => setSelectingLead(lead)}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '8px',
+                                                        background: lead.AssignedTo ? 'rgba(16, 185, 129, 0.1)' : '#6366f1',
+                                                        color: lead.AssignedTo ? '#10b981' : 'white',
+                                                        border: lead.AssignedTo ? '1px solid rgba(16, 185, 129, 0.2)' : 'none',
+                                                        padding: '8px 18px',
+                                                        borderRadius: '10px',
+                                                        fontSize: '0.85rem',
+                                                        fontWeight: '700',
+                                                        cursor: 'pointer',
+                                                        transition: '0.2s'
+                                                    }}
+                                                >
+                                                    <UserPlus size={16} /> {lead.AssignedTo ? 'Re-assign' : 'Assign'}
+                                                </button>
+                                            )}
                                             <button
                                                 onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
                                                 style={{
@@ -146,6 +173,15 @@ const MeetingFollowupLeads = ({ user }) => {
                     )}
                 </div>
             </div>
+
+            {selectingLead && (
+                <AssignModal
+                    lead={selectingLead}
+                    onClose={() => setSelectingLead(null)}
+                    onAssign={onAssign}
+                    onlyField={true}
+                />
+            )}
         </div>
     );
 };

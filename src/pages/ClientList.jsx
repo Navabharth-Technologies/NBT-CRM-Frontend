@@ -71,48 +71,67 @@ const ClientList = ({ user }) => {
                     </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '25px' }}>
-                    {filteredClients.map(client => (
-                        <div key={client.LeadID} className="glass-card client-card" style={{ padding: '30px', position: 'relative', overflow: 'hidden' }}>
-                            <div style={{
-                                position: 'absolute', top: 0, right: 0, padding: '10px 20px',
-                                background: client.Status === 'Paid' ? '#dcfce7' : '#fef9c3',
-                                color: client.Status === 'Paid' ? '#166534' : '#854d0e',
-                                borderRadius: '0 0 0 16px', fontSize: '0.7rem', fontWeight: '800'
-                            }}>
-                                {client.Status === 'Paid' ? 'PAID CLIENT' : 'CLIENT (DUE)'}
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
-                                <div style={{ width: '50px', height: '50px', background: '#6366f1', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '1.2rem', fontWeight: '700' }}>
-                                    {client.FullName.charAt(0)}
-                                </div>
-                                <div>
-                                    <h3 style={{ margin: 0, fontSize: '1.2rem' }}>{client.FullName}</h3>
-                                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                        <Building size={14} /> {client.CompanyName || 'No Company'}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'grid', gap: '12px', marginBottom: '25px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569', fontSize: '0.9rem' }}>
-                                    <Mail size={16} color="#94a3b8" /> {client.Email || 'No Email'}
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569', fontSize: '0.9rem' }}>
-                                    <Phone size={16} color="#94a3b8" /> {client.Phone}
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569', fontSize: '0.9rem' }}>
-                                    <Calendar size={16} color="#94a3b8" /> Joined on {new Date(client.UpdatedAt).toLocaleDateString()}
-                                </div>
-                            </div>
-
-                            <div style={{ display: 'flex', gap: '10px' }}>
-                                <button onClick={() => navigate(`/leads/${client.LeadID}`)} className="action-btn secondary" style={{ flex: 1 }}>Full Profile</button>
-                                <button onClick={() => navigate(`/leads/manage/${client.LeadID}`)} className="action-btn primary" style={{ flex: 1 }}>Manage</button>
-                            </div>
-                        </div>
-                    ))}
+                <div className="table-container" style={{ overflowX: 'auto', background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <thead>
+                            <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Client</th>
+                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Contact</th>
+                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Joined</th>
+                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Status</th>
+                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredClients.map(client => (
+                                <tr key={client.LeadID} className="table-row" style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s' }}>
+                                    <td style={{ padding: '20px 24px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                            <div style={{ width: '40px', height: '40px', background: '#e0e7ff', color: '#4f46e5', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700' }}>
+                                                {client.FullName.charAt(0)}
+                                            </div>
+                                            <div>
+                                                <p style={{ margin: 0, fontWeight: '700', color: '#1e293b' }}>{client.FullName}</p>
+                                                <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                    <Building size={12} /> {client.CompanyName || 'No Company'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td style={{ padding: '20px 24px' }}>
+                                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                                            <Mail size={14} color="#94a3b8" /> {client.Email || 'No Email'}
+                                        </p>
+                                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <Phone size={14} color="#94a3b8" /> {client.Phone}
+                                        </p>
+                                    </td>
+                                    <td style={{ padding: '20px 24px', color: '#475569', fontSize: '0.9rem' }}>
+                                        {new Date(client.UpdatedAt).toLocaleDateString()}
+                                    </td>
+                                    <td style={{ padding: '20px 24px' }}>
+                                        <span style={{
+                                            padding: '6px 12px',
+                                            borderRadius: '20px',
+                                            fontSize: '0.75rem',
+                                            fontWeight: '700',
+                                            background: client.Status === 'Paid' ? '#dcfce7' : '#fef9c3',
+                                            color: client.Status === 'Paid' ? '#166534' : '#854d0e',
+                                            display: 'inline-block'
+                                        }}>
+                                            {client.Status === 'Paid' ? 'PAID CLIENT' : 'CLIENT (DUE)'}
+                                        </span>
+                                    </td>
+                                    <td style={{ padding: '20px 24px', textAlign: 'right' }}>
+                                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                                            <button onClick={() => navigate(`/leads/${client.LeadID}`)} className="action-btn secondary" style={{ padding: '8px 16px' }}>Profile</button>
+                                            <button onClick={() => navigate(`/leads/manage/${client.LeadID}`)} className="action-btn primary" style={{ padding: '8px 16px' }}>Manage</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
 
                 {filteredClients.length === 0 && (
@@ -125,7 +144,9 @@ const ClientList = ({ user }) => {
 
             <style>{`
                 .glass-card { background: white; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; transition: 0.3s; }
-                .client-card:hover { transform: translateY(-5px); box-shadow: 0 12px 30px rgba(0,0,0,0.08); border-color: #6366f1; }
+                .table-row:hover { background: #f8fafc; }
+                .table-container { animation: fadeUp 0.4s ease-out forwards; }
+                @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
                 .input-field { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 0.95rem; transition: 0.3s; }
                 .input-field:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,0.1); }
                 .action-btn { padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 0.85rem; border: none; }

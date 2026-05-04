@@ -63,6 +63,9 @@ const CallFollowupManage = ({ user }) => {
 
     const handleUpdate = async (e) => {
         e.preventDefault();
+        if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
+            return alert('Please turn on online status to perform activities.');
+        }
         setSubmitting(true);
         try {
             const serviceSummary = status === 'Interested'
@@ -91,7 +94,7 @@ const CallFollowupManage = ({ user }) => {
             if (!res.ok) throw new Error('Failed to update lead');
 
             alert('Lead updated successfully');
-            navigate('/leads/lead-gen-followup');
+            navigate(-1);
         } catch (err) {
             alert(err.message);
         } finally {

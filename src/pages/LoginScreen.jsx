@@ -69,7 +69,7 @@ const LoginScreen = ({ role, onLogin }) => {
 
                 <div style={headerStyle}>
                     <h2 style={titleStyle}>Welcome <span className="text-gradient">Back</span></h2>
-                    <p style={subtitleStyle}>Accessing as <strong style={{ color: '#818cf8', textTransform: 'capitalize' }}>{role === 'field_marketing' ? 'Team Lead' : (role?.replace('_', ' ') || 'USER')}</strong></p>
+                    <p style={subtitleStyle}>Accessing as <strong style={{ color: '#818cf8', textTransform: 'capitalize' }}>{role === 'team_lead' ? 'Team Lead' : (role?.replace('_', ' ') || 'USER')}</strong></p>
                 </div>
 
                 {error && (

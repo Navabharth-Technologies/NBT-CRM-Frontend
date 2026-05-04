@@ -29,6 +29,7 @@ import EmployeeList from './pages/EmployeeList';
 import Chat from './pages/Chat';
 import ChatBox from './components/ChatBox';
 import FinalizedLeads from './pages/FinalizedLeads';
+import AssignedLeads from './pages/AssignedLeads';
 
 // Load persisted session
 const savedUser = (() => {
@@ -135,6 +136,7 @@ function App() {
                 <Route path="/dashboard" element={<ProtectedRoute element={<Dashboard user={user} onLogout={handleLogout} />} />} />
                 <Route path="/leads/new" element={<ProtectedRoute element={<LeadForm user={user} />} />} />
                 <Route path="/leads" element={<ProtectedRoute element={<LeadList user={user} />} />} />
+                <Route path="/leads/my-created" element={<ProtectedRoute element={<LeadList user={user} isMyCreated={true} />} />} />
                 <Route path="/leads/:id" element={<ProtectedRoute element={<LeadDetail user={user} />} />} />
                 <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
                 <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
@@ -142,6 +144,7 @@ function App() {
                 <Route path="/leads/lead-gen-followup" element={<ProtectedRoute element={<LeadGenFollowupLeads user={user} />} />} />
                 <Route path="/leads/meeting-followup" element={<ProtectedRoute element={<MeetingFollowupLeads user={user} />} />} />
                 <Route path="/leads/quotation-needed" element={<ProtectedRoute element={<QuotationNeededLeads user={user} />} />} />
+                <Route path="/leads/assigned" element={<ProtectedRoute element={<AssignedLeads user={user} />} />} />
                 <Route path="/admin/operations/:id" element={<ProtectedRoute element={<EmployeeOperations user={user} />} />} />
                 <Route path="/leads/payment-pending" element={<ProtectedRoute element={<PaymentPendingLeads user={user} />} />} />
                 <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
