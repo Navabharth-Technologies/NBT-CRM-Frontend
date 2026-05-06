@@ -65,7 +65,9 @@ const LeadGenFollowupLeads = ({ user }) => {
         let matchesDate = true;
         if (dateFilter && l.FollowupDate) {
             const leadDateObj = new Date(l.FollowupDate);
-            const localDateStr = leadDateObj.toLocaleDateString('en-CA'); // YYYY-MM-DD
+            const offset = leadDateObj.getTimezoneOffset();
+            const localDateObj = new Date(leadDateObj.getTime() - (offset * 60 * 1000));
+            const localDateStr = localDateObj.toISOString().split('T')[0];
             matchesDate = localDateStr === dateFilter;
         }
 
