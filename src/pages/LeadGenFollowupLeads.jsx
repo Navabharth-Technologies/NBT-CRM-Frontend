@@ -63,12 +63,16 @@ const LeadGenFollowupLeads = ({ user }) => {
             l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
 
         let matchesDate = true;
-        if (dateFilter && l.FollowupDate) {
-            const leadDateObj = new Date(l.FollowupDate);
-            const offset = leadDateObj.getTimezoneOffset();
-            const localDateObj = new Date(leadDateObj.getTime() - (offset * 60 * 1000));
-            const localDateStr = localDateObj.toISOString().split('T')[0];
-            matchesDate = localDateStr === dateFilter;
+        if (dateFilter) {
+            if (l.FollowupDate) {
+                const leadDateObj = new Date(l.FollowupDate);
+                const offset = leadDateObj.getTimezoneOffset();
+                const localDateObj = new Date(leadDateObj.getTime() - (offset * 60 * 1000));
+                const localDateStr = localDateObj.toISOString().split('T')[0];
+                matchesDate = localDateStr === dateFilter;
+            } else {
+                matchesDate = false;
+            }
         }
 
         return matchesSearch && matchesDate;
