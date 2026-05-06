@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, Phone } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import AssignModal from '../components/AssignModal';
 
@@ -62,6 +62,8 @@ const LeadGenFollowupLeads = ({ user }) => {
         l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
     );
 
+    const totalCalls = leads.reduce((sum, l) => sum + (l.CallCount || 0), 0);
+
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Pre-Meeting Nurturing" />
@@ -75,6 +77,9 @@ const LeadGenFollowupLeads = ({ user }) => {
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#10b981' }}>
                             {leads.length} Leads to Nurture
+                        </span>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
+                            <Phone size={16} /> {totalCalls} Total Calls
                         </span>
                         <button onClick={fetchLeadGenFollowups} style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />
