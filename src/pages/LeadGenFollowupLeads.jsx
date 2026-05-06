@@ -29,6 +29,7 @@ const LeadGenFollowupLeads = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
+    const [dateFilter, setDateFilter] = useState('');
     const [selectingLead, setSelectingLead] = useState(null);
 
     const onAssign = (leadId, execId, execName, execRole) => {
@@ -56,13 +57,22 @@ const LeadGenFollowupLeads = ({ user }) => {
         fetchLeadGenFollowups();
     }, []);
 
-    const filtered = leads.filter(l =>
-        l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
-        l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
-        l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
-    );
+    const filtered = leads.filter(l => {
+        const matchesSearch = l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+            l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+            l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
 
-    const totalCalls = leads.reduce((sum, l) => sum + (l.CallCount || 0), 0);
+        let matchesDate = true;
+        if (dateFilter && l.FollowupDate) {
+            const leadDateObj = new Date(l.FollowupDate);
+            const localDateStr = leadDateObj.toLocaleDateString('en-CA'); // YYYY-MM-DD
+            matchesDate = localDateStr === dateFilter;
+        }
+
+        return matchesSearch && matchesDate;
+    });
+
+    const totalCalls = filtered.reduce((sum, l) => sum + (l.CallCount || 0), 0);
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
@@ -87,15 +97,26 @@ const LeadGenFollowupLeads = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ position: 'relative', marginBottom: '24px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="input-field"
-                        style={{ paddingLeft: '44px' }}
-                        placeholder="Search leads..."
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                    />
+                <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+                    <div style={{ position: 'relative', flex: 1 }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            className="input-field"
+                            style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Search leads..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                        />
+                    </div>
+                    <div style={{ minWidth: '200px' }}>
+                        <input
+                            type="date"
+                            className="input-field"
+                            style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
+                            value={dateFilter}
+                            onChange={e => setDateFilter(e.target.value)}
+                        />
+                    </div>
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
