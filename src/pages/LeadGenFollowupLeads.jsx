@@ -4,6 +4,23 @@ import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus } from 'lucid
 import UserHeader from '../components/UserHeader';
 import AssignModal from '../components/AssignModal';
 
+const statusColors = {
+    'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Not Interested': { bg: 'rgba(239,68,68,0.12)', color: '#f87171' },
+    'followup': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'call-followup': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
+    'meeting followup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+    'busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
+    'invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
+    'not answere': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'speaking-to-someone-else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'out-of-service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'incoming-call-not-available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Quatation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
+    'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+};
+
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
 const LeadGenFollowupLeads = ({ user }) => {
@@ -93,6 +110,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                     <th style={{ padding: '20px' }}>Follow-up Date</th>
                                     <th style={{ padding: '20px' }}>Preferred Time</th>
                                     <th style={{ padding: '20px' }}>Company</th>
+                                    <th style={{ padding: '20px' }}>Status</th>
                                     <th style={{ padding: '20px' }}>Assignment</th>
                                     <th style={{ padding: '20px' }}>Action</th>
                                 </tr>
@@ -114,6 +132,25 @@ const LeadGenFollowupLeads = ({ user }) => {
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '20px' }}>
+                                            {(() => {
+                                                const sc = statusColors[lead.Status] || { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' };
+                                                return (
+                                                    <span style={{ 
+                                                        padding: '4px 12px', 
+                                                        background: sc.bg, 
+                                                        color: sc.color, 
+                                                        borderRadius: '20px', 
+                                                        fontSize: '0.8rem', 
+                                                        fontWeight: '600',
+                                                        textTransform: 'capitalize',
+                                                        whiteSpace: 'nowrap'
+                                                    }}>
+                                                        {lead.Status}
+                                                    </span>
+                                                );
+                                            })()}
+                                        </td>
                                         <td style={{ padding: '20px' }}>
                                             {lead.AssignedTo ? (
                                                 <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned</span>
