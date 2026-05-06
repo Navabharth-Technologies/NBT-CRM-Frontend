@@ -64,10 +64,10 @@ const LeadGenFollowupLeads = ({ user }) => {
 
         let matchesDate = true;
         if (dateFilter) {
-            if (l.FollowupDate) {
-                const leadDateObj = new Date(l.FollowupDate);
-                const offset = leadDateObj.getTimezoneOffset();
-                const localDateObj = new Date(leadDateObj.getTime() - (offset * 60 * 1000));
+            if (l.UpdatedAt) {
+                const updateDateObj = new Date(l.UpdatedAt);
+                const offset = updateDateObj.getTimezoneOffset();
+                const localDateObj = new Date(updateDateObj.getTime() - (offset * 60 * 1000));
                 const localDateStr = localDateObj.toISOString().split('T')[0];
                 matchesDate = localDateStr === dateFilter;
             } else {
