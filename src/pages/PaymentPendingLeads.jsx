@@ -185,9 +185,16 @@ const PaymentPendingLeads = ({ user }) => {
                                                 {hasBreakdown && (
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                                         {breakdown.map((item, idx) => (
-                                                            <div key={idx} style={{ fontSize: '0.75rem', color: '#6366f1', display: 'flex', alignItems: 'center' }}>
-                                                                <FileText size={10} style={{ marginRight: '4px' }} />
-                                                                {item.service}
+                                                            <div key={idx} style={{ fontSize: '0.75rem', color: '#6366f1', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center' }}>
+                                                                    <FileText size={10} style={{ marginRight: '4px' }} />
+                                                                    {item.service}
+                                                                </div>
+                                                                {['Admin', 'Team Lead'].includes(user?.role) && item.invoiceNumber && (
+                                                                    <span style={{ background: '#e0e7ff', color: '#4338ca', padding: '2px 6px', borderRadius: '4px', fontWeight: '700', fontSize: '0.65rem' }}>
+                                                                        INV: {item.invoiceNumber}
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                         ))}
                                                     </div>

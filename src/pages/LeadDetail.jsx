@@ -52,6 +52,17 @@ const LeadDetail = ({ user }) => {
         );
     }
 
+    const getInvoiceNumbers = (breakdownStr) => {
+        if (!breakdownStr) return [];
+        try {
+            const breakdown = JSON.parse(breakdownStr);
+            if (!Array.isArray(breakdown)) return [];
+            return [...new Set(breakdown.map(item => item.invoiceNumber).filter(Boolean))];
+        } catch (e) {
+            return [];
+        }
+    };
+
     const steps = [
         { label: 'Created', done: !!lead.CreatedAt },
         { label: 'Interested', done: lead.Status !== 'Not Interested' && lead.Status !== 'Busy' && lead.Status !== 'Invalid' },
@@ -126,6 +137,27 @@ const LeadDetail = ({ user }) => {
                                     </div>
                                 </div>
                             </div>
+
+                            {getInvoiceNumbers(lead.payment?.BillingBreakdown).length > 0 && (
+                                <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '30px', marginTop: '30px' }}>
+                                    <h3 style={{ marginBottom: '15px', color: '#1e293b', fontSize: '1.1rem' }}>Invoiced Details</h3>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                                        {getInvoiceNumbers(lead.payment?.BillingBreakdown).map((inv, idx) => (
+                                            <div key={idx} style={{ 
+                                                background: '#f1f5f9', 
+                                                padding: '10px 20px', 
+                                                borderRadius: '12px', 
+                                                border: '1px solid #e2e8f0',
+                                                display: 'flex',
+                                                flexDirection: 'column'
+                                            }}>
+                                                <span style={{ fontSize: '0.65rem', color: '#64748b', textTransform: 'uppercase', fontWeight: '800', marginBottom: '4px' }}>Invoice Number</span>
+                                                <span style={{ color: '#4338ca', fontWeight: '800', fontSize: '1rem' }}>{inv}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {user.role !== 'Call Executive' && (

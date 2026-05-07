@@ -34,6 +34,17 @@ const LeadHistory = ({ user }) => {
         fetchHistory();
     }, []);
 
+    const getInvoiceNumbers = (breakdownStr) => {
+        if (!breakdownStr) return [];
+        try {
+            const breakdown = JSON.parse(breakdownStr);
+            if (!Array.isArray(breakdown)) return [];
+            return [...new Set(breakdown.map(item => item.invoiceNumber).filter(Boolean))];
+        } catch (e) {
+            return [];
+        }
+    };
+
     const filteredLeads = leads.filter(l => {
         const matchesSearch = l.FullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
             l.Phone.includes(searchTerm);
@@ -59,10 +70,11 @@ const LeadHistory = ({ user }) => {
         doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
         doc.text(`Filter Status: ${filterStatus} | Total Records: ${filteredLeads.length}`, 14, 37);
 
-        const tableColumn = ["S.No", "Lead Name", "Company", "ID", "Status", "Contact", "Executive", "Date"];
+        const tableColumn = ["S.No", "Lead Name", "Company", "ID", "Status", "Contact", "Invoice", "Executive", "Date"];
         const tableRows = [];
 
         filteredLeads.forEach((l, index) => {
+            const invoiceNumbers = getInvoiceNumbers(l.BillingBreakdown).join(', ');
             const leadData = [
                 index + 1,
                 l.FullName,
@@ -70,6 +82,7 @@ const LeadHistory = ({ user }) => {
                 l.LeadID,
                 l.Status === 'Quotation' ? 'Converted' : l.Status,
                 l.Phone,
+                invoiceNumbers || 'N/A',
                 l.AssignedToName || 'Unassigned',
                 new Date(l.UpdatedAt).toLocaleDateString()
             ];
@@ -183,6 +196,7 @@ const LeadHistory = ({ user }) => {
                                 <th style={thStyle}>Company</th>
                                 <th style={thStyle}>Final Status</th>
                                 <th style={thStyle}>Contact</th>
+                                <th style={thStyle}>Invoice</th>
                                 <th style={thStyle}>Executive</th>
                                 <th style={thStyle}>Date</th>
                                 <th style={thStyle}>Action</th>
@@ -220,6 +234,19 @@ const LeadHistory = ({ user }) => {
                                         </span>
                                     </td>
                                     <td style={tdStyle}>{l.Phone}</td>
+                                    <td style={tdStyle}>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                            {getInvoiceNumbers(l.BillingBreakdown).length > 0 ? (
+                                                getInvoiceNumbers(l.BillingBreakdown).map((inv, idx) => (
+                                                    <span key={idx} style={{ background: '#e0e7ff', color: '#4338ca', padding: '2px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '800' }}>
+                                                        {inv}
+                                                    </span>
+                                                ))
+                                            ) : (
+                                                <span style={{ color: '#cbd5e1', fontSize: '0.8rem' }}>No Invoice</span>
+                                            )}
+                                        </div>
+                                    </td>
                                     <td style={tdStyle}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                             <div style={{ width: '24px', height: '24px', background: '#f1f5f9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><User size={12} /></div>

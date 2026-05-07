@@ -193,7 +193,7 @@ const ManageLead = ({ user }) => {
         const mainDueDate = validDates.length > 0 ? validDates.sort()[0] : (allDues.length > 0 ? allDues[0].due : null);
 
         const breakdownNotes = activeItems.map(i =>
-            `${i.service}: ₹${i.total} (${i.tenure === 'full' ? 'Full' : (i.tenure === 'other' ? i.customTenure : i.tenure) + ' months'}), Paid Now: ₹${i.paid}, Resume on: ${i.resumeDate || 'N/A'}`
+            `${i.service}: ₹${i.total} (${i.tenure === 'full' ? 'Full' : (i.tenure === 'other' ? i.customTenure : i.tenure) + ' months'}), Paid Now: ₹${i.paid}, Inv: ${i.invoiceNumber || 'N/A'}, Resume on: ${i.resumeDate || 'N/A'}`
         ).join(' | ');
 
         setSubmitting(true);
@@ -299,6 +299,7 @@ const ManageLead = ({ user }) => {
                             paid: '', // Ready to collect
                             dueDate: item.dueDate,
                             resumeDate: item.resumeDate,
+                            invoiceNumber: item.invoiceNumber || '',
                             included: pending > 0,
                             isOld: pending <= 0 // Hide if fully paid
                         };
@@ -311,6 +312,7 @@ const ManageLead = ({ user }) => {
                         paid: '',
                         dueDate: '',
                         resumeDate: '',
+                        invoiceNumber: '',
                         included: true,
                         isOld: false
                     }))
@@ -327,6 +329,7 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
+                    invoiceNumber: '',
                     included: idx === 0 && pendingTotal > 0,
                     isOld: false
                 })));
@@ -342,6 +345,7 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
+                    invoiceNumber: '',
                     included: true,
                     isOld: false
                 })));
@@ -355,6 +359,7 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
+                    invoiceNumber: '',
                     included: true,
                     isOld: false
                 })));
@@ -374,6 +379,7 @@ const ManageLead = ({ user }) => {
                         paid: item.paid, // preserve old paid amount so they don't have to enter it again
                         dueDate: item.dueDate,
                         resumeDate: item.resumeDate,
+                        invoiceNumber: item.invoiceNumber || '',
                         included: true,
                         isOld: true // Hide old fully paid services here
                     })),
@@ -385,6 +391,7 @@ const ManageLead = ({ user }) => {
                         paid: '',
                         dueDate: '',
                         resumeDate: '',
+                        invoiceNumber: '',
                         included: true,
                         isOld: false // Show new services
                     }))
@@ -400,6 +407,7 @@ const ManageLead = ({ user }) => {
                     paid: '',
                     dueDate: '',
                     resumeDate: '',
+                    invoiceNumber: '',
                     included: true,
                     isOld: false
                 })));
@@ -1214,6 +1222,18 @@ const ManageLead = ({ user }) => {
                                                 ₹{Math.max(0, (parseFloat(item.total || 0) - parseFloat(item.paid || 0))).toLocaleString()}
                                             </div>
                                         </div>
+                                    </div>
+
+                                    {/* Invoice Number Field */}
+                                    <div style={{ marginTop: '20px' }}>
+                                        <label style={labelStyle}>Invoice Number</label>
+                                        <input
+                                            className="input-field"
+                                            placeholder="Enter Invoice Number"
+                                            value={item.invoiceNumber || ''}
+                                            onChange={e => updateBillingItem(index, 'invoiceNumber', e.target.value)}
+                                            disabled={!item.included}
+                                        />
                                     </div>
 
                                     {/* Dates Section */}
