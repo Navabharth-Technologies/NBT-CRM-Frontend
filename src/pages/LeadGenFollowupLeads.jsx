@@ -7,17 +7,17 @@ import AssignModal from '../components/AssignModal';
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
     'Not Interested': { bg: 'rgba(239,68,68,0.12)', color: '#f87171' },
-    'followup': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
-    'call-followup': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
-    'meeting followup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
-    'busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
-    'invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
-    'not answere': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Call Follow-up': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
+    'meetingFollowup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+    'Busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
+    'Invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
+    'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'speaking-to-someone-else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
-    'out-of-service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'incoming-call-not-available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'Quatation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
+    'Speaking to Someone Else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Out of Service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Incoming Call Not Available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Quotation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
 };
 
@@ -31,21 +31,64 @@ const LeadGenFollowupLeads = ({ user }) => {
     const [search, setSearch] = useState('');
     const [dateFilter, setDateFilter] = useState('');
     const [selectingLead, setSelectingLead] = useState(null);
+    
+    // History Modal states
+    const [showHistory, setShowHistory] = useState(false);
+    const [historyLogs, setHistoryLogs] = useState([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
+    const [historyDate, setHistoryDate] = useState('');
+    const [totalCallsServer, setTotalCallsServer] = useState(0);
 
     const onAssign = (leadId, execId, execName, execRole) => {
         setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId, AssignedToName: execName, AssignedToRole: execRole } : l));
+    };
+
+    const fetchTotalCalls = async () => {
+        console.log('[DEBUG] Fetching total calls for user:', user?.id || user?.UserID);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/stats/total-calls`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                console.log('[DEBUG] Total calls received:', data.totalCalls);
+                setTotalCallsServer(data.totalCalls);
+            } else {
+                console.error('[DEBUG] Failed to fetch total calls:', await res.text());
+            }
+        } catch (err) { console.error(err); }
+    };
+
+    const fetchHistoryLogs = async (date = '') => {
+        console.log('[DEBUG] Fetching history logs for date:', date || 'all');
+        setHistoryLoading(true);
+        try {
+            const url = date ? `${API_URL}/api/leads/call-history?date=${date}` : `${API_URL}/api/leads/call-history`;
+            const res = await fetch(url, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (res.ok) {
+                const logs = await res.json();
+                console.log('[DEBUG] History logs received:', logs.length);
+                setHistoryLogs(logs);
+            } else {
+                console.error('[DEBUG] Failed to fetch history:', await res.text());
+            }
+        } catch (err) { console.error(err); }
+        finally { setHistoryLoading(false); }
     };
 
     const fetchLeadGenFollowups = async () => {
         setLoading(true);
         setError('');
         try {
-            const res = await fetch(`${API_URL}/api/leads/status/call-followup?type=lead-gen`, {
+            const res = await fetch(`${API_URL}/api/leads/status/Call Follow-up?type=lead-gen`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
             });
             if (!res.ok) throw new Error('Failed to fetch lead gen follow-ups');
             const data = await res.json();
             setLeads(data);
+            fetchTotalCalls();
         } catch (err) {
             setError(err.message);
         } finally {
@@ -78,8 +121,6 @@ const LeadGenFollowupLeads = ({ user }) => {
         return matchesSearch && matchesDate;
     });
 
-    const totalCalls = filtered.reduce((sum, l) => sum + (l.CallCount || 0), 0);
-
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Pre-Meeting Nurturing" />
@@ -94,9 +135,14 @@ const LeadGenFollowupLeads = ({ user }) => {
                         <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#10b981' }}>
                             {leads.length} Leads to Nurture
                         </span>
-                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
-                            <Phone size={16} /> {totalCalls} Total Calls
-                        </span>
+                        <button 
+                            onClick={() => navigate('/leads/call-history')}
+                            style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1', cursor: 'pointer', transition: 'all 0.2s' }}
+                            onMouseOver={e => e.currentTarget.style.background = '#f1f5f9'}
+                            onMouseOut={e => e.currentTarget.style.background = 'white'}
+                        >
+                            <Phone size={16} /> {totalCallsServer} Total Calls
+                        </button>
                         <button onClick={fetchLeadGenFollowups} style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />
                         </button>
@@ -213,7 +259,8 @@ const LeadGenFollowupLeads = ({ user }) => {
                                                 </button>
                                             )}
                                             <button
-                                                onClick={() => navigate(user?.role === 'Call Executive' ? `/leads/call-manage/${lead.LeadID}` : `/leads/manage/${lead.LeadID}`)}
+                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                disabled={user?.role === 'Team Lead' && !!lead.AssignedTo}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -224,7 +271,8 @@ const LeadGenFollowupLeads = ({ user }) => {
                                                     padding: '8px 16px',
                                                     borderRadius: '8px',
                                                     fontWeight: '700',
-                                                    cursor: 'pointer'
+                                                    cursor: (user?.role === 'Team Lead' && !!lead.AssignedTo) ? 'not-allowed' : 'pointer',
+                                                    opacity: (user?.role === 'Team Lead' && !!lead.AssignedTo) ? 0.5 : 1
                                                 }}
                                             >
                                                 <Eye size={14} /> Manage
@@ -237,7 +285,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                     )}
                 </div>
             </div>
-            
+
             {selectingLead && (
                 <AssignModal
                     lead={selectingLead}
@@ -248,5 +296,4 @@ const LeadGenFollowupLeads = ({ user }) => {
         </div>
     );
 };
-
 export default LeadGenFollowupLeads;

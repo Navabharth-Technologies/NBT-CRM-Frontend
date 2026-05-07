@@ -25,7 +25,7 @@ const ManageLead = ({ user }) => {
     const [isBalancePayment, setIsBalancePayment] = useState(false);
 
     // Modal State
-    const [outcome, setOutcome] = useState('followup');
+    const [outcome, setOutcome] = useState('Follow-up');
     const [notes, setNotes] = useState('');
     const [followupDate, setFollowupDate] = useState('');
     const [followupTime, setFollowupTime] = useState('');
@@ -95,7 +95,7 @@ const ManageLead = ({ user }) => {
                     pendingAmount: newPending,
                     paymentDate: paymentDate,
                     duePaymentDate: newPending > 0 ? paymentDue : null,
-                    notes: isBalancePayment ? `Balance payment of Gé¦${paidNow} recorded.` : "Initial contract payment."
+                    notes: isBalancePayment ? `Balance payment of Gï¿½${paidNow} recorded.` : "Initial contract payment."
                 })
             });
 
@@ -135,8 +135,8 @@ const ManageLead = ({ user }) => {
             formData.append('outcome', outcome);
             formData.append('isMeetingCompleted', isMeetingCompleted ? '1' : '0');
 
-            if (outcome === 'followup') {
-                if (!followupDate) throw new Error('Please select followup date.');
+            if (outcome === 'Follow-up') {
+                if (!followupDate) throw new Error('Please select Follow-up date.');
                 formData.append('followupDate', followupDate);
                 formData.append('followupTime', formatTo12Hr(followupTime));
             }
@@ -172,7 +172,7 @@ const ManageLead = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1100px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '600', marginBottom: '10px' }}>GåÉ Back to Leads</button>
+                        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '600', marginBottom: '10px' }}>Gï¿½ï¿½ Back to Leads</button>
                         <h1 style={{ margin: 0 }}>Lead Strategy & Actions</h1>
                     </div>
                     <div style={{ textAlign: 'right' }}>
@@ -195,7 +195,7 @@ const ManageLead = ({ user }) => {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <div>
                                         <p style={{ color: '#ef4444', fontSize: '0.75rem', fontWeight: '800', textTransform: 'uppercase' }}>Attention: Payment Pending</p>
-                                        <h2 style={{ fontSize: '2.5rem', color: '#ef4444', margin: '5px 0' }}>Gé¦{parseFloat(lead.LatestPendingAmount).toLocaleString()}</h2>
+                                        <h2 style={{ fontSize: '2.5rem', color: '#ef4444', margin: '5px 0' }}>Gï¿½{parseFloat(lead.LatestPendingAmount).toLocaleString()}</h2>
                                     </div>
                                     <button className="btn-primary" style={{ width: 'auto', padding: '12px 24px', background: '#ef4444' }} onClick={openPaymentModal}>Pay Now</button>
                                 </div>
@@ -235,7 +235,7 @@ const ManageLead = ({ user }) => {
 
                                 <label style={labelStyle}>Next Step</label>
                                 <div style={{ display: 'flex', gap: '10px', marginBottom: '30px' }}>
-                                    {['followup', 'quotation', 'rejected'].map(opt => (
+                                    {['Follow-up', 'quotation', 'rejected'].map(opt => (
                                         <button key={opt} onClick={() => setOutcome(opt)} style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '2px solid', borderColor: outcome === opt ? '#6366f1' : '#f1f5f9', background: outcome === opt ? '#f5f7ff' : 'white', color: outcome === opt ? '#6366f1' : '#64748b', fontWeight: '800', cursor: 'pointer' }}>{opt.toUpperCase()}</button>
                                     ))}
                                 </div>
@@ -259,11 +259,11 @@ const ManageLead = ({ user }) => {
                         <div style={{ display: 'grid', gap: '20px' }}>
                             <div>
                                 <label style={labelStyle}>Total Contract Amount</label>
-                                <input className="input-field" value={paymentTotal} onChange={e => handleAmountChange(e, setPaymentTotal)} disabled={isBalancePayment} placeholder="Gé¦ 0" />
+                                <input className="input-field" value={paymentTotal} onChange={e => handleAmountChange(e, setPaymentTotal)} disabled={isBalancePayment} placeholder="Gï¿½ 0" />
                             </div>
                             <div>
                                 <label style={labelStyle}>Amount Being Paid Now</label>
-                                <input className="input-field" value={paymentPaid} onChange={e => handleAmountChange(e, setPaymentPaid)} placeholder="Gé¦ 0" />
+                                <input className="input-field" value={paymentPaid} onChange={e => handleAmountChange(e, setPaymentPaid)} placeholder="Gï¿½ 0" />
                             </div>
                             <div>
                                 <label style={labelStyle}>Payment Date</label>

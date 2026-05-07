@@ -44,7 +44,7 @@ const PaymentPendingLeads = ({ user }) => {
         if (activeTab === 'Paid') {
             matchesTab = l.Status === 'Paid';
         } else if (activeTab === 'Quoted') {
-            matchesTab = l.Status === 'Quatation';
+            matchesTab = l.Status === 'Quotation';
         } else if (activeTab === 'Due Payments') {
             matchesTab = l.Status !== 'Paid';
         } else if (activeTab === 'All') {

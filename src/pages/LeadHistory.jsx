@@ -68,7 +68,7 @@ const LeadHistory = ({ user }) => {
                 l.FullName,
                 l.CompanyName || 'N/A',
                 l.LeadID,
-                l.Status === 'Quatation' ? 'Converted' : l.Status,
+                l.Status === 'Quotation' ? 'Converted' : l.Status,
                 l.Phone,
                 l.AssignedToName || 'Unassigned',
                 new Date(l.UpdatedAt).toLocaleDateString()
@@ -166,7 +166,7 @@ const LeadHistory = ({ user }) => {
                             <option value="All">All Statuses</option>
                             <option value="Paid">Paid / Joined</option>
                             <option value="Due Payment">Due Payment</option>
-                            <option value="Quatation">Converted (Quote Uploaded)</option>
+                            <option value="Quotation">Converted (Quote Uploaded)</option>
                             <option value="Rejected">Rejected</option>
                             <option value="Canceled">Canceled</option>
                             <option value="Not Interested">Not Interested</option>
@@ -208,13 +208,15 @@ const LeadHistory = ({ user }) => {
                                             gap: '5px',
                                             background: l.Status === 'Paid' ? '#dcfce7' :
                                                 l.Status === 'Due Payment' ? '#fef9c3' :
-                                                    l.Status === 'Quatation' ? '#e0e7ff' : '#fee2e2',
+                                                    l.Status === 'Meeting Done' ? '#dcfce7' :
+                                                        l.Status === 'Quotation' ? '#e0e7ff' : '#fee2e2',
                                             color: l.Status === 'Paid' ? '#166534' :
                                                 l.Status === 'Due Payment' ? '#854d0e' :
-                                                    l.Status === 'Quatation' ? '#3730a3' : '#991b1b'
+                                                    l.Status === 'Meeting Done' ? '#166534' :
+                                                        l.Status === 'Quotation' ? '#3730a3' : '#991b1b'
                                         }}>
-                                            {l.Status === 'Paid' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                                            {l.Status === 'Quatation' ? 'Converted' : l.Status}
+                                            {l.Status === 'Paid' || l.Status === 'Meeting Done' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                                            {l.Status === 'Quotation' ? 'Converted' : l.Status}
                                         </span>
                                     </td>
                                     <td style={tdStyle}>{l.Phone}</td>

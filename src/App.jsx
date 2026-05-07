@@ -30,6 +30,7 @@ import Chat from './pages/Chat';
 import ChatBox from './components/ChatBox';
 import FinalizedLeads from './pages/FinalizedLeads';
 import AssignedLeads from './pages/AssignedLeads';
+import CallHistory from './pages/CallHistory';
 
 // Load persisted session
 const savedUser = (() => {
@@ -157,6 +158,7 @@ function App() {
                 <Route path="/admin/time-logs/:id" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <TimeLogs user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/chat" element={<ProtectedRoute element={<Chat user={user} />} />} />
                 <Route path="/leads/finalized" element={<ProtectedRoute element={<FinalizedLeads user={user} />} />} />
+                <Route path="/leads/call-history" element={<ProtectedRoute element={<CallHistory user={user} />} />} />
                 <Route path="/notifications" element={<ProtectedRoute element={<Notifications user={user} />} />} />
             </Routes>
             {user && chatPartner && (

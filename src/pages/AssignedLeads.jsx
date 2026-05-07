@@ -26,7 +26,7 @@ const AssignedLeads = ({ user }) => {
             const assigned = data.filter(l => {
                 if (String(l.AssignedTo) !== String(user.id || user.UserID)) return false;
                 // Exclude 'Interested' and post-meeting statuses from the Call Leads view
-                const meetingStatuses = ['Interested', 'Meeting Attended', 'meeting followup', 'Quatation', 'Quotation Needed', 'Quotation Done', 'Due Payment', 'Paid'];
+                const meetingStatuses = ['Interested', 'Meeting Attended', 'meetingFollowup', 'Quotation', 'Quotation Needed', 'Quotation Done', 'Due Payment', 'Paid'];
                 return !meetingStatuses.includes(l.Status);
             });
             setLeads(assigned);

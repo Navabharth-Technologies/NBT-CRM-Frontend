@@ -44,7 +44,7 @@ const EmployeeOperations = ({ user }) => {
     const filteredHistory = history.filter(h => {
         if (activeFilter === 'All') return true;
         if (activeFilter === 'Created') return h.ActivityType === 'Lead Creation';
-        if (activeFilter === 'Success') return ['Quatation', 'quotation', 'Paid', 'Converted', 'Due Payment'].includes(h.Status);
+        if (activeFilter === 'Success') return ['Quotation', 'quotation', 'Paid', 'Converted', 'Due Payment'].includes(h.Status);
         if (activeFilter === 'Canceled') return h.Status === 'Canceled' || h.Status === 'rejected';
         if (activeFilter === 'Meetings') return h.ActivityType === 'Meeting Action';
         return true;

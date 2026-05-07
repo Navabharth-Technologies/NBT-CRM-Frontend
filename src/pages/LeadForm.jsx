@@ -60,7 +60,7 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
-        const shouldHideExtra = ['busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other', 'invalid'].includes(formData.status);
+        const shouldHideExtra = ['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other', 'Invalid'].includes(formData.status);
 
         if (!formData.fullName || !formData.phone || !formData.address || !formData.company || !formData.callDate) {
             setSubmitError('Please fill all mandatory fields (marked with *).');
@@ -128,7 +128,7 @@ const LeadForm = ({ user }) => {
                 .filter(Boolean)
                 .join(', ');
 
-            const isFollowupStatus = ['call-followup', 'busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other'].includes(formData.status);
+            const isFollowupStatus = ['Call Follow-up', 'Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other'].includes(formData.status);
 
             const payload = {
                 fullName: formData.fullName,
@@ -138,9 +138,9 @@ const LeadForm = ({ user }) => {
                 serviceInterested: serviceSummary,
                 address: formData.address,
                 callDate: formData.callDate || null,
-                callNote: isFollowupStatus && formData.status !== 'call-followup' ? (formData.status === 'other' ? formData.customStatus : formData.status) : formData.callNote,
-                followupDate: formData.status === 'call-followup' ? formData.followupDate : null,
-                followupTime: formData.status === 'call-followup' ? formatTo12Hr(formData.followupTime) : null,
+                callNote: isFollowupStatus && formData.status !== 'Call Follow-up' ? (formData.status === 'other' ? formData.customStatus : formData.status) : formData.callNote,
+                followupDate: formData.status === 'Call Follow-up' ? formData.followupDate : null,
+                followupTime: formData.status === 'Call Follow-up' ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
                 status: formData.status === 'other' ? formData.customStatus : formData.status,
@@ -216,15 +216,15 @@ const LeadForm = ({ user }) => {
                         <label style={labelStyle}>Lead Status *</label>
                         <select name="status" className="input-field" value={formData.status} onChange={handleChange} required>
                             <option value="Interested">Interested</option>
-                            <option value="call-followup">Followup</option>
+                            <option value="Call Follow-up">Call Follow-up</option>
                             <option value="Not Interested">Not Interested</option>
-                            <option value="busy">Busy</option>
-                            <option value="not answere">Not Answering</option>
-                            <option value="speaking-to-someone-else">Speaking to someone else</option>
-                            <option value="out-of-service">Out of service</option>
-                            <option value="incoming-call-not-available">Incoming call not available</option>
+                            <option value="Busy">Busy</option>
+                            <option value="Not Answered">Not Answered</option>
+                            <option value="Speaking to Someone Else">Speaking to Someone Else</option>
+                            <option value="Out of Service">Out of Service</option>
+                            <option value="Incoming Call Not Available">Incoming Call Not Available</option>
                             <option value="other">Other</option>
-                            <option value="invalid">Invalid</option>
+                            <option value="Invalid">Invalid</option>
                         </select>
                     </div>
 
@@ -295,7 +295,7 @@ const LeadForm = ({ user }) => {
                         </div>
                     )}
 
-                    {!['busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other', 'invalid'].includes(formData.status) && (
+                    {!['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other', 'Invalid'].includes(formData.status) && (
                         <div style={{ gridColumn: 'span 2' }}>
                             <label style={labelStyle}>Call Note *</label>
                             <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange} required></textarea>
@@ -315,7 +315,7 @@ const LeadForm = ({ user }) => {
                         </>
                     )}
 
-                    {formData.status === 'call-followup' && (
+                    {formData.status === 'Call Follow-up' && (
                         <>
                             <div className="fade-in">
                                 <label style={labelStyle}>Followup Date</label>

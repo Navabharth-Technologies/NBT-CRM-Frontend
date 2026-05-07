@@ -24,7 +24,7 @@ const CallFollowupManage = ({ user }) => {
 
     // Form State
     const [callNote, setCallNote] = useState('');
-    const [status, setStatus] = useState('call-followup');
+    const [status, setStatus] = useState('Call Follow-up');
     const [followupDate, setFollowupDate] = useState('');
     const [followupTime, setFollowupTime] = useState('');
     const [meetingDate, setMeetingDate] = useState('');
@@ -43,7 +43,7 @@ const CallFollowupManage = ({ user }) => {
                 const data = await res.json();
                 setLead(data);
                 setCallNote(data.CallNote || '');
-                setStatus(data.Status || 'call-followup');
+                setStatus(data.Status || 'Call Follow-up');
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -73,14 +73,14 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
-            const isFollowupStatus = ['call-followup', 'busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other'].includes(status);
+            const isFollowupStatus = ['Call Follow-up', 'Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other'].includes(status);
 
             const payload = {
                 status: status === 'other' ? customStatus : status,
-                callNote: isFollowupStatus && status !== 'call-followup' ? (status === 'other' ? customStatus : status) : callNote,
+                callNote: isFollowupStatus && status !== 'Call Follow-up' ? (status === 'other' ? customStatus : status) : callNote,
                 serviceInterested: serviceSummary,
-                followupDate: status === 'call-followup' ? followupDate : null,
-                followupTime: status === 'call-followup' ? formatTo12Hr(followupTime) : null,
+                followupDate: status === 'Call Follow-up' ? followupDate : null,
+                followupTime: status === 'Call Follow-up' ? formatTo12Hr(followupTime) : null,
                 meetingDate: status === 'Interested' ? meetingDate : null,
                 meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
             };
@@ -146,7 +146,7 @@ const CallFollowupManage = ({ user }) => {
                     <form className="glass-card" style={{ padding: '30px' }} onSubmit={handleUpdate}>
                         <h3 style={{ marginBottom: '20px', fontSize: '1.1rem' }}>Updating Details</h3>
 
-                        {!['busy', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available', 'other'].includes(status) && (
+                        {!['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other'].includes(status) && (
                             <div style={{ marginBottom: '20px' }}>
                                 <label style={labelStyle}>New Call Note</label>
                                 <textarea
@@ -154,7 +154,7 @@ const CallFollowupManage = ({ user }) => {
                                     rows="4"
                                     value={callNote}
                                     onChange={e => setCallNote(e.target.value)}
-                                    placeholder="Summary of the followup call..."
+                                    placeholder="Summary of the Follow-up call..."
                                     required
                                 />
                             </div>
@@ -164,13 +164,13 @@ const CallFollowupManage = ({ user }) => {
                             <label style={labelStyle}>Lead Status</label>
                             <select className="input-field" value={status} onChange={e => setStatus(e.target.value)}>
                                 <option value="Interested">Interested (Schedule Meeting)</option>
-                                <option value="call-followup">Still Followup</option>
+                                <option value="Call Follow-up">Call Follow-up</option>
                                 <option value="Not Interested">Not Interested</option>
-                                <option value="busy">Busy</option>
-                                <option value="not answere">Not Answered</option>
-                                <option value="speaking-to-someone-else">Speaking to someone else</option>
-                                <option value="out-of-service">Out of service</option>
-                                <option value="incoming-call-not-available">Incoming call not available</option>
+                                <option value="Busy">Busy</option>
+                                <option value="Not Answered">Not Answered</option>
+                                <option value="Speaking to Someone Else">Speaking to Someone Else</option>
+                                <option value="Out of Service">Out of Service</option>
+                                <option value="Incoming Call Not Available">Incoming Call Not Available</option>
                                 <option value="other">Other</option>
                             </select>
                         </div>
@@ -239,7 +239,7 @@ const CallFollowupManage = ({ user }) => {
                             </>
                         )}
 
-                        {status === 'call-followup' && (
+                        {status === 'Call Follow-up' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                 <div>
                                     <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date</label>

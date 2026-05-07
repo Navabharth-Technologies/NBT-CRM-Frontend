@@ -1,0 +1,178 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Loader, RefreshCw, Search, Phone, Calendar, ArrowLeft } from 'lucide-react';
+import UserHeader from '../components/UserHeader';
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+
+const statusColors = {
+    'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Not Interested': { bg: 'rgba(239,68,68,0.12)', color: '#f87171' },
+    'Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Call Follow-up': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
+    'Busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
+    'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Out of Service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Quotation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
+};
+
+const CallHistory = ({ user }) => {
+    const navigate = useNavigate();
+    const [logs, setLogs] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState('');
+    const [dateFilter, setDateFilter] = useState('');
+
+    const fetchLogs = async () => {
+        setLoading(true);
+        console.log('[DEBUG] Fetching call logs...');
+        try {
+            const url = dateFilter ? `${API_URL}/api/leads/call-history?date=${dateFilter}` : `${API_URL}/api/leads/call-history`;
+            console.log('[DEBUG] Calling URL:', url);
+            const res = await fetch(url, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                console.log('[DEBUG] Call logs received:', data.length);
+                if (data.length > 0) console.log('[DEBUG] First record time:', data[0].CreatedAt);
+                setLogs(data);
+            } else {
+                console.error('[DEBUG] Failed to fetch logs:', await res.text());
+            }
+        } catch (err) {
+            console.error('Fetch error:', err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchLogs();
+    }, [dateFilter]);
+
+    const filtered = logs.filter(log => 
+        log.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+        log.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
+        log.CallNote?.toLowerCase().includes(search.toLowerCase())
+    );
+
+    return (
+        <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw' }}>
+            <UserHeader user={user} title="Executive Activity Log" />
+
+            <div style={{ padding: '40px' }}>
+                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                        <button 
+                            onClick={() => navigate(-1)} 
+                            style={{ background: 'white', border: '1px solid #e2e8f0', padding: '8px', borderRadius: '8px', cursor: 'pointer', color: '#64748b' }}
+                        >
+                            <ArrowLeft size={20} />
+                        </button>
+                        <div>
+                            <h1 style={{ color: '#1e293b', fontSize: '1.8rem', fontWeight: '800' }}>Call History Log</h1>
+                            <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Detailed record of every lead interaction.</p>
+                        </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', color: '#6366f1' }}>
+                            <Phone size={16} /> {logs.length} Total Records
+                        </span>
+                        <button onClick={fetchLogs} style={{ background: 'white', border: '1px solid #e2e8f0', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer', color: '#64748b' }}>
+                            <RefreshCw size={16} />
+                        </button>
+                    </div>
+                </header>
+
+                <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+                    <div style={{ position: 'relative', flex: 1 }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            className="input-field"
+                            style={{ paddingLeft: '44px', width: '100%' }}
+                            placeholder="Search by name, company or notes..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                        />
+                    </div>
+                    <div style={{ minWidth: '220px' }}>
+                        <input
+                            type="date"
+                            className="input-field"
+                            style={{ width: '100%', cursor: 'pointer' }}
+                            value={dateFilter}
+                            onChange={e => setDateFilter(e.target.value)}
+                        />
+                    </div>
+                </div>
+
+                <div className="glass-card" style={{ padding: '0', overflow: 'hidden' }}>
+                    {loading ? (
+                        <div style={{ padding: '100px', textAlign: 'center', color: '#94a3b8' }}>
+                            <Loader size={32} className="spin" style={{ marginBottom: '16px' }} />
+                            <p>Loading your history...</p>
+                        </div>
+                    ) : filtered.length === 0 ? (
+                        <div style={{ padding: '100px', textAlign: 'center', color: '#94a3b8' }}>
+                            <p>No call logs found for this period.</p>
+                        </div>
+                    ) : (
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                            <thead>
+                                <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.75rem', textTransform: 'uppercase', borderBottom: '1px solid #f1f5f9', textAlign: 'left' }}>
+                                    <th style={{ padding: '20px', width: '200px' }}>Date & Time</th>
+                                    <th style={{ padding: '20px', width: '250px' }}>Lead Details</th>
+                                    <th style={{ padding: '20px', width: '180px' }}>Contact</th>
+                                    <th style={{ padding: '20px', width: '150px' }}>Status</th>
+                                    <th style={{ padding: '20px' }}>Call Note / Summary</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filtered.map(log => {
+                                    const sc = statusColors[log.Status] || { bg: 'rgba(99,102,241,0.1)', color: '#6366f1' };
+                                    return (
+                                        <tr key={log.HistoryID} style={{ borderBottom: '1px solid #f8fafc' }}>
+                                            <td style={{ padding: '20px', width: '200px' }}>
+                                                {(() => {
+                                                    // Fix for IST double-offset: treat server time as local
+                                                    const date = new Date(log.CreatedAt.replace('Z', ''));
+                                                    return (
+                                                        <>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '600' }}>
+                                                                <Calendar size={14} color="#6366f1" />
+                                                                {date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                            </div>
+                                                            <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '4px', marginLeft: '22px' }}>
+                                                                {date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()}
+                                                            </div>
+                                                        </>
+                                                    );
+                                                })()}
+                                            </td>
+                                            <td style={{ padding: '20px', width: '250px' }}>
+                                                <div style={{ fontWeight: '700', color: '#1e293b' }}>{log.FullName}</div>
+                                                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{log.CompanyName}</div>
+                                            </td>
+                                            <td style={{ padding: '20px', color: '#64748b', fontSize: '0.9rem', width: '180px' }}>{log.Phone}</td>
+                                            <td style={{ padding: '20px', width: '150px' }}>
+                                                <span style={{ padding: '6px 14px', background: sc.bg, color: sc.color, borderRadius: '20px', fontSize: '0.75rem', fontWeight: '700' }}>
+                                                    {log.Status}
+                                                </span>
+                                            </td>
+                                            <td style={{ padding: '20px', fontSize: '0.9rem', color: '#475569' }}>
+                                                {log.CallNote}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default CallHistory;

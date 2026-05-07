@@ -54,9 +54,9 @@ const LeadDetail = ({ user }) => {
 
     const steps = [
         { label: 'Created', done: !!lead.CreatedAt },
-        { label: 'Interested', done: lead.Status !== 'Not Interested' && lead.Status !== 'busy' && lead.Status !== 'invalid' },
-        { label: 'Meeting Scheduled', done: lead.Status === 'Meeting Scheduled' || lead.meetings?.length > 0 },
-        { label: 'Quotation Sent', done: lead.Status === 'Quotation Sent' || lead.Status === 'Quatation' || lead.Status === 'Due Payment' || lead.Status === 'Paid' || !!lead.QuotationPDF },
+        { label: 'Interested', done: lead.Status !== 'Not Interested' && lead.Status !== 'Busy' && lead.Status !== 'Invalid' },
+        { label: 'Meeting Scheduled', done: lead.Status === 'Meeting Scheduled' || lead.Status === 'Meeting Done' || lead.Status === 'Meeting Attended' || lead.meetings?.length > 0 },
+        { label: 'Quotation Sent', done: lead.Status === 'Quotation Sent' || lead.Status === 'Quotation' || lead.Status === 'Due Payment' || lead.Status === 'Paid' || !!lead.QuotationPDF },
         { label: 'Converted', done: lead.Status === 'Converted' || lead.Status === 'Paid' || lead.Status === 'Due Payment' }
     ];
 
@@ -81,7 +81,14 @@ const LeadDetail = ({ user }) => {
                                         <div style={infoRow}><Phone size={16} /> {lead.Phone || 'N/A'}</div>
                                     </div>
                                 </div>
-                                <span style={{ padding: '8px 20px', background: 'rgba(99, 102, 241, 0.1)', color: '#6366f1', borderRadius: '30px', fontWeight: '800', fontSize: '0.9rem' }}>
+                                <span style={{ 
+                                    padding: '8px 20px', 
+                                    background: lead.Status === 'Meeting Done' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(99, 102, 241, 0.1)', 
+                                    color: lead.Status === 'Meeting Done' ? '#10b981' : '#6366f1', 
+                                    borderRadius: '30px', 
+                                    fontWeight: '800', 
+                                    fontSize: '0.9rem' 
+                                }}>
                                     {lead.Status}
                                 </span>
                             </div>
@@ -159,7 +166,7 @@ const LeadDetail = ({ user }) => {
                                 </div>
                                 <div style={{ display: 'grid', gap: '10px' }}>
                                     <IconItem icon={<CheckCircle2 size={16} />} text="Meeting Attained" done={lead.meetings?.length > 0} />
-                                    <IconItem icon={<FileText size={16} />} text="Quotation Requested" done={lead.meetings?.some(m => m.MeetingOutcome === 'quotation') || !!lead.QuotationPDF || lead.Status === 'Quotation Needed' || lead.Status === 'Quatation'} />
+                                    <IconItem icon={<FileText size={16} />} text="Quotation Requested" done={lead.meetings?.some(m => m.MeetingOutcome === 'quotation') || !!lead.QuotationPDF || lead.Status === 'Quotation Needed' || lead.Status === 'Quotation'} />
                                     <IconItem icon={<CheckCircle2 size={16} />} text="Deal Closed" done={lead.Status === 'Converted' || lead.Status === 'Paid' || lead.Status === 'Due Payment'} />
                                 </div>
                             </div>

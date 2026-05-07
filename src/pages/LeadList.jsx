@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Edit, Search, Loader, RefreshCw, FileText } from 'lucide-react';
+import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -8,18 +8,21 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boast
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
     'Not Interested': { bg: 'rgba(239,68,68,0.12)', color: '#f87171' },
-    'followup': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
-    'call-followup': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
-    'meeting followup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
-    'busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
-    'invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
-    'not answere': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Call Follow-up': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
+    'meetingFollowup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+    'Busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
+    'Invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
+    'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'speaking-to-someone-else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
-    'out-of-service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'incoming-call-not-available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'Quatation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
+    'Speaking to Someone Else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Out of Service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Incoming Call Not Available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Quotation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Meeting Done': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
+    'Meeting Attended': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Meeting Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
 };
 
 const LeadList = ({ user, isMyCreated }) => {
@@ -35,6 +38,7 @@ const LeadList = ({ user, isMyCreated }) => {
     const [selectedLeadId, setSelectedLeadId] = useState(null);
     const [detailLoading, setDetailLoading] = useState(false);
     const [leadDetails, setLeadDetails] = useState(null);
+    const [importing, setImporting] = useState(false);
 
     const fetchLeads = async () => {
         setLoading(true);
@@ -67,6 +71,34 @@ const LeadList = ({ user, isMyCreated }) => {
         }
     };
 
+    const handleImport = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setImporting(true);
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const res = await fetch(`${API_URL}/api/leads/import`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
+                body: formData
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Import failed');
+
+            alert(data.message);
+            fetchLeads();
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setImporting(false);
+            e.target.value = '';
+        }
+    };
+
     useEffect(() => { fetchLeads(); }, []);
 
     const filtered = leads.filter(l => {
@@ -78,7 +110,7 @@ const LeadList = ({ user, isMyCreated }) => {
 
         let matchesView = true;
         if (viewFilter === 'Attained Meeting') {
-            matchesView = l.Status === 'Meeting Attended' || l.Status === 'Quatation' || l.MeetingFollowupDate;
+            matchesView = l.Status === 'Meeting Attended' || l.Status === 'Quotation' || l.MeetingFollowupDate;
         } else if (viewFilter === 'Created Leads') {
             matchesView = l.CreatorRole === 'Team Lead';
         } else if (viewFilter === "Executive's Leads") {
@@ -92,7 +124,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 return false;
             }
 
-            const callStatuses = ['followup', 'call-followup', 'busy', 'not answere', 'invalid', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available'];
+            const callStatuses = ['Follow-up', 'Call Follow-up', 'Busy', 'Not Answered', 'Invalid', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available'];
             if (callStatuses.includes(l.Status)) {
                 return false;
             }
@@ -131,6 +163,36 @@ const LeadList = ({ user, isMyCreated }) => {
                         </button>
                         {user?.role !== 'Admin' && (
                             <button className="btn-primary" onClick={() => navigate('/leads/new')}>+ New Lead</button>
+                        )}
+                        {user?.role === 'Call Executive' && (
+                            <>
+                                <input
+                                    type="file"
+                                    accept=".csv"
+                                    id="csvImport"
+                                    style={{ display: 'none' }}
+                                    onChange={handleImport}
+                                />
+                                <button
+                                    onClick={() => document.getElementById('csvImport').click()}
+                                    disabled={importing}
+                                    style={{
+                                        background: 'rgba(16,185,129,0.1)',
+                                        color: '#10b981',
+                                        border: '1px solid rgba(16,185,129,0.3)',
+                                        padding: '10px 16px',
+                                        borderRadius: '8px',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        fontWeight: '600'
+                                    }}
+                                >
+                                    {importing ? <Loader size={16} className="spin" /> : <Upload size={16} />}
+                                    {importing ? 'Importing...' : 'Import CSV'}
+                                </button>
+                            </>
                         )}
                     </div>
                 </header>
@@ -307,7 +369,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                         title="Manage Lead"
                                                     />
                                                 )}
-                                                {user?.role === 'Call Executive' && ['busy', 'call-followup', 'not answere', 'speaking-to-someone-else', 'out-of-service', 'incoming-call-not-available'].includes(lead.Status) && (
+                                                {user?.role === 'Call Executive' && lead.Status !== 'Interested' && (
                                                     <Edit
                                                         size={17}
                                                         style={{ cursor: 'pointer', color: '#f59e0b' }}

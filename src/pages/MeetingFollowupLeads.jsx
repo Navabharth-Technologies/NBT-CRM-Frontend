@@ -7,17 +7,17 @@ import AssignModal from '../components/AssignModal';
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
     'Not Interested': { bg: 'rgba(239,68,68,0.12)', color: '#f87171' },
-    'followup': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
-    'call-followup': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
-    'meeting followup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
-    'busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
-    'invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
-    'not answere': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Call Follow-up': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
+    'meetingFollowup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+    'Busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
+    'Invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
+    'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'speaking-to-someone-else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
-    'out-of-service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'incoming-call-not-available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'Quatation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
+    'Speaking to Someone Else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Out of Service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Incoming Call Not Available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Quotation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
 };
 
@@ -39,10 +39,10 @@ const MeetingFollowupLeads = ({ user }) => {
         setLoading(true);
         setError('');
         try {
-            const res = await fetch(`${API_URL}/api/leads/status/meeting followup?type=meeting`, {
+            const res = await fetch(`${API_URL}/api/leads/status/meetingFollowup?type=meeting`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
             });
-            if (!res.ok) throw new Error('Failed to fetch meeting follow-ups');
+            if (!res.ok) throw new Error('Failed to fetch meetingFollowups');
             const data = await res.json();
             setLeads(data);
         } catch (err) {
@@ -69,12 +69,12 @@ const MeetingFollowupLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Meeting Follow-ups</h1>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>meetingFollowups</h1>
                         <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads requiring follow-up after a successful meeting.</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
-                            {leads.length} Active Follow-ups
+                            {leads.length} Active followups
                         </span>
                         <button onClick={fetchMeetingFollowups} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />

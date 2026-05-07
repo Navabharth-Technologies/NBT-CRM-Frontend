@@ -25,7 +25,7 @@ const ManageLead = ({ user }) => {
     const [isBalancePayment, setIsBalancePayment] = useState(false);
 
     // Modal State
-    const [outcome, setOutcome] = useState('followup');
+    const [outcome, setOutcome] = useState('Follow-up');
     const [notes, setNotes] = useState('');
     const [followupDate, setFollowupDate] = useState('');
     const [followupTime, setFollowupTime] = useState('');
@@ -425,11 +425,37 @@ const ManageLead = ({ user }) => {
             setOutcome('quotation');
             setIsMeetingCompleted(true);
         } else {
-            setOutcome('followup');
+            setOutcome('Follow-up');
             setIsMeetingCompleted(false);
         }
         setNotes('');
         setShowModal(true);
+    };
+
+    const handleToggleMeetingDone = async () => {
+        const newValue = !isMeetingCompleted;
+        setIsMeetingCompleted(newValue);
+
+        if (newValue) {
+            // Trigger email immediately
+            try {
+                const res = await fetch(`${API_URL}/api/leads/${id}/trigger-thank-you`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                    }
+                });
+                if (!res.ok) {
+                    const data = await res.json();
+                    console.error('Failed to trigger email:', data.message);
+                } else {
+                    console.log('Meeting thank you email triggered on toggle');
+                }
+            } catch (err) {
+                console.error('Email trigger error:', err);
+            }
+        }
     };
 
     const handleGenerateAutoQuotation = async () => {
@@ -469,7 +495,9 @@ const ManageLead = ({ user }) => {
                     leadId: id,
                     customerName: lead.FullName,
                     customerEmail: lead.Email,
-                    quotations: formattedQuotes // Array of quotations
+                    quotations: formattedQuotes, // Array of quotations
+                    isMeetingCompleted: isMeetingCompleted ? '1' : '0',
+                    notes: notes
                 })
             });
 
@@ -500,8 +528,8 @@ const ManageLead = ({ user }) => {
             formData.append('outcome', outcome);
             formData.append('isMeetingCompleted', isMeetingCompleted ? '1' : '0');
 
-            if (outcome === 'followup') {
-                if (!followupDate) throw new Error('Please select followup date.');
+            if (outcome === 'Follow-up') {
+                if (!followupDate) throw new Error('Please select Follow-up date.');
                 formData.append('followupDate', followupDate);
                 formData.append('followupTime', formatTo12Hr(followupTime));
             }
@@ -763,7 +791,7 @@ const ManageLead = ({ user }) => {
                                 </div>
                             ) : (
                                 <>
-                                    {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meeting followup') && (
+                                    {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup') && (
                                         user?.role === 'Field Executive' && lead.Status === 'Quotation Needed' ? (
                                             <div style={{ flex: 1, padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                                                 <CheckCircle2 size={18} color="#10b981" /> Request forwarded to team lead
@@ -775,12 +803,12 @@ const ManageLead = ({ user }) => {
                                         )
                                     )}
 
-                                    {(lead.Status === 'Quatation' || lead.Status === 'Quotation Done' || lead.Status === 'Due Payment') && (
+                                    {(lead.Status === 'Quotation' || lead.Status === 'Quotation Done' || lead.Status === 'Due Payment') && (
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', flex: 1 }}>
                                             <button className="btn-primary" style={{ background: '#10b981', width: '100%' }} onClick={openPaymentModal}>
                                                 <CreditCard size={18} /> {lead.Status === 'Due Payment' ? 'Receive Balance Payment' : 'Receive Payments'}
                                             </button>
-                                            {user?.role === 'Team Lead' && (lead.Status === 'Quatation' || lead.Status === 'Quotation Done') && (
+                                            {user?.role === 'Team Lead' && (lead.Status === 'Quotation' || lead.Status === 'Quotation Done') && (
                                                 <button className="btn-primary" style={{ background: '#ef4444', width: '100%' }} onClick={() => setShowRejectModal(true)}>
                                                     <XCircle size={18} /> Rejected
                                                 </button>
@@ -935,7 +963,7 @@ const ManageLead = ({ user }) => {
                             <>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '25px', padding: '15px', background: '#f8fafc', borderRadius: '12px' }}>
                                     <span style={{ fontWeight: '700' }}>Meeting Done?</span>
-                                    <button onClick={() => setIsMeetingCompleted(!isMeetingCompleted)} className={`toggle-btn ${isMeetingCompleted ? 'active' : ''}`}>
+                                    <button onClick={handleToggleMeetingDone} className={`toggle-btn ${isMeetingCompleted ? 'active' : ''}`}>
                                         <div className="toggle-handle" />
                                     </button>
                                 </div>
@@ -973,12 +1001,12 @@ const ManageLead = ({ user }) => {
 
                                         <label style={labelStyle}>Next Step</label>
                                         <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-                                            {['followup', 'quotation', 'rejected'].map(opt => (
+                                            {['Follow-up', 'quotation', 'rejected'].map(opt => (
                                                 <button key={opt} onClick={() => setOutcome(opt)} style={{ flex: 1, padding: '12px', borderRadius: '12px', border: '2px solid', borderColor: outcome === opt ? '#6366f1' : '#f1f5f9', background: outcome === opt ? '#f5f7ff' : 'white', color: outcome === opt ? '#6366f1' : '#64748b', fontWeight: '800', cursor: 'pointer' }}>{opt.toUpperCase()}</button>
                                             ))}
                                         </div>
 
-                                        {outcome === 'followup' && (
+                                        {outcome === 'Follow-up' && (
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                                 <div>
                                                     <label style={labelStyle}>Followup Date</label>
