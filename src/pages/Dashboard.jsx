@@ -67,7 +67,7 @@ const Dashboard = ({ user, onLogout }) => {
     }, [fetchOverview]);
 
     const fetchTimeSeries = useCallback(async () => {
-        if (user?.role !== 'Admin') return;
+        if (user?.role !== 'Admin' && user?.role !== 'Team Lead') return;
         setLoadingCharts(true);
         try {
             const res = await fetch(`${API_URL}/api/stats/time-series?startDate=${startDate}&endDate=${endDate}`, {
@@ -317,7 +317,7 @@ const Dashboard = ({ user, onLogout }) => {
                         ))}
                     </div>
 
-                    {user?.role === 'Admin' && (
+                    {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
                         <div style={{ marginTop: '0px' }} className="fade-in">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

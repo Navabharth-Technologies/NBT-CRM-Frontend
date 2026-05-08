@@ -362,12 +362,21 @@ const LeadList = ({ user, isMyCreated }) => {
                                                     title="Quick View"
                                                 />
                                                 {user?.role === 'Field Executive' && (
-                                                    <FileText
-                                                        size={17}
-                                                        style={{ cursor: 'pointer', color: '#10b981' }}
-                                                        onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
-                                                        title="Manage Lead"
-                                                    />
+                                                    lead.Status === 'Interested' ? (
+                                                        <FileText
+                                                            size={17}
+                                                            style={{ cursor: 'pointer', color: '#10b981' }}
+                                                            onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                            title="Manage Lead"
+                                                        />
+                                                    ) : (
+                                                        <Edit
+                                                            size={17}
+                                                            style={{ cursor: 'pointer', color: '#f59e0b' }}
+                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                            title="Repeat Call Action"
+                                                        />
+                                                    )
                                                 )}
                                                 {user?.role === 'Call Executive' && lead.Status !== 'Interested' && (
                                                     <Edit
