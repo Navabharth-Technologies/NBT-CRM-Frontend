@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader, RefreshCw, UserPlus, Eye, Search } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 import AssignModal from '../components/AssignModal';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -83,7 +84,7 @@ const InterestedLeads = ({ user }) => {
                             style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
                             placeholder="Filter interested leads..."
                             value={search}
-                            onChange={e => setSearch(e.target.value)}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
                         />
                     </div>
                     {user?.role === 'Team Lead' && (

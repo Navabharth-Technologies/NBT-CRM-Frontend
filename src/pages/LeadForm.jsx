@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, Loader, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -77,10 +78,11 @@ const LeadForm = ({ user }) => {
 
     const handleChange = (e) => {
         const { name, value } = e.target;
+        const cleanedValue = stripEmojis(value);
 
         // Real-time restriction for phone
         if (name === 'phone') {
-            const onlyNums = value.replace(/[^0-9]/g, '');
+            const onlyNums = cleanedValue.replace(/[^0-9]/g, '');
             if (onlyNums.length <= 10) {
                 setFormData(prev => ({ ...prev, [name]: onlyNums }));
             }
@@ -89,17 +91,17 @@ const LeadForm = ({ user }) => {
 
         // Real-time restriction for name
         if (name === 'fullName') {
-            const onlyLetters = value.replace(/[^A-Za-z\s]/g, '');
+            const onlyLetters = cleanedValue.replace(/[^A-Za-z\s]/g, '');
             setFormData(prev => ({ ...prev, [name]: onlyLetters }));
             return;
         }
 
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData(prev => ({ ...prev, [name]: cleanedValue }));
     };
 
     const handleServiceChange = (index, field, value) => {
         const newServices = [...formData.services];
-        newServices[index][field] = value;
+        newServices[index][field] = stripEmojis(value);
         setFormData(prev => ({ ...prev, services: newServices }));
     };
 

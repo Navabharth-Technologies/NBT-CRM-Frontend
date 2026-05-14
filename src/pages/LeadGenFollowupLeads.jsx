@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, Phone } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 import AssignModal from '../components/AssignModal';
 
 const statusColors = {
@@ -157,7 +158,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                             style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
                             placeholder="Search leads..."
                             value={search}
-                            onChange={e => setSearch(e.target.value)}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
                         />
                     </div>
                     <div style={{ minWidth: '200px' }}>

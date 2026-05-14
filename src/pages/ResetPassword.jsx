@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, ShieldCheck, AlertCircle, Loader, Eye, EyeOff } from 'lucide-react';
+import { ShieldCheck, Lock, Eye, EyeOff, AlertCircle, Loader } from 'lucide-react';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -83,7 +84,7 @@ const ResetPassword = ({ user, onComplete }) => {
                                 placeholder="Enter new password"
                                 style={{ paddingLeft: '45px', paddingRight: '45px' }}
                                 value={password}
-                                onChange={e => setPassword(e.target.value)}
+                                onChange={e => setPassword(stripEmojis(e.target.value))}
                                 required
                             />
                             <button
@@ -106,7 +107,7 @@ const ResetPassword = ({ user, onComplete }) => {
                                 placeholder="Confirm new password"
                                 style={{ paddingLeft: '45px', paddingRight: '45px' }}
                                 value={confirmPassword}
-                                onChange={e => setConfirmPassword(e.target.value)}
+                                onChange={e => setConfirmPassword(stripEmojis(e.target.value))}
                                 required
                             />
                             <button

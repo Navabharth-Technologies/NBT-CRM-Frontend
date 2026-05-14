@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -244,7 +245,11 @@ const ManageLead = ({ user }) => {
 
     const updateBillingItem = (index, field, value) => {
         const newItems = [...billingItems];
-        newItems[index][field] = value;
+        let cleanedValue = value;
+        if (field === 'service' || field === 'invoiceNumber') {
+            cleanedValue = stripEmojis(value);
+        }
+        newItems[index][field] = cleanedValue;
 
         if (field === 'tenure' || field === 'customTenure' || field === 'total' || field === 'paid') {
             const { resume } = calculateDates(paymentDate, newItems[index].tenure, newItems[index].customTenure);
@@ -646,7 +651,7 @@ const ManageLead = ({ user }) => {
             if (!res.ok) throw new Error('Failed to update services');
             alert('Services updated successfully!');
             setIsEditingServices(false);
-            navigate(-1);
+            setLead(prev => ({ ...prev, ServiceInterested: editedServices }));
         } catch (err) {
             alert(err.message);
         } finally {
@@ -718,7 +723,7 @@ const ManageLead = ({ user }) => {
             alert('Services updated successfully!');
             setShowEditServiceModal(false);
             setIncludeQuotation(false);
-            navigate(-1);
+            setLead(prev => ({ ...prev, ServiceInterested: quickEditServicesStr }));
         } catch (err) {
             alert(err.message);
         } finally {
@@ -799,7 +804,7 @@ const ManageLead = ({ user }) => {
                                 </div>
                             ) : (
                                 <>
-                                    {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup') && (
+                                    {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') && (
                                         user?.role === 'Field Executive' && lead.Status === 'Quotation Needed' ? (
                                             <div style={{ flex: 1, padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                                                 <CheckCircle2 size={18} color="#10b981" /> Request forwarded to team lead
@@ -979,7 +984,7 @@ const ManageLead = ({ user }) => {
                                 {isMeetingCompleted || lead.Status === 'Quotation Needed' ? (
                                     <>
                                         <label style={labelStyle}>Meeting Notes *</label>
-                                        <textarea className="input-field" style={{ height: '100px', marginBottom: '20px' }} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Summary..." />
+                                        <textarea className="input-field" style={{ height: '100px', marginBottom: '20px' }} value={notes} onChange={e => setNotes(stripEmojis(e.target.value))} placeholder="Summary..." />
 
                                         <div style={{ marginBottom: '25px', padding: '15px', background: '#f0f4ff', borderRadius: '12px', border: '1px solid #dbeafe' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
@@ -1000,7 +1005,7 @@ const ManageLead = ({ user }) => {
                                                     type="text" 
                                                     className="input-field" 
                                                     value={editedServices} 
-                                                    onChange={(e) => setEditedServices(e.target.value)} 
+                                                    onChange={(e) => setEditedServices(stripEmojis(e.target.value))} 
                                                     style={{ padding: '8px', marginTop: '5px', width: '100%' }}
                                                     placeholder="e.g. Web Development, SEO"
                                                 />
@@ -1308,7 +1313,7 @@ const ManageLead = ({ user }) => {
                             className="input-field" 
                             style={{ height: '100px', marginBottom: '20px' }} 
                             value={rejectReason} 
-                            onChange={e => setRejectReason(e.target.value)} 
+                            onChange={e => setRejectReason(stripEmojis(e.target.value))} 
                             placeholder="Why is this lead being rejected?" 
                             required 
                         />
@@ -1334,7 +1339,7 @@ const ManageLead = ({ user }) => {
                             className="input-field" 
                             style={{ height: '100px', marginBottom: '20px' }} 
                             value={removeClientReason} 
-                            onChange={e => setRemoveClientReason(e.target.value)} 
+                            onChange={e => setRemoveClientReason(stripEmojis(e.target.value))} 
                             placeholder="Why is this client being removed?" 
                             required 
                         />
@@ -1370,7 +1375,7 @@ const ManageLead = ({ user }) => {
                                 {service.type === 'Other' && (
                                     <input className="input-field" type="text" placeholder="Specify..." value={service.custom} onChange={(e) => {
                                         const newList = [...quickEditServicesList];
-                                        newList[index].custom = e.target.value;
+                                        newList[index].custom = stripEmojis(e.target.value);
                                         setQuickEditServicesList(newList);
                                     }} style={{ flex: 1, padding: '12px' }} />
                                 )}
@@ -1461,7 +1466,7 @@ const ManageLead = ({ user }) => {
                         </div>
 
                         <div style={{ display: 'flex', gap: '10px' }}>
-                            <button className="btn-primary" onClick={handleQuickEditSubmit} disabled={submitting}>
+                            <button className="btn-primary" onClick={handleQuickEditServices} disabled={submitting}>
                                 {submitting ? 'Processing...' : (includeQuotation ? 'Save & Send Quotation' : 'Save Services')}
                             </button>
                             <button className="btn-primary" style={{ background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowEditServiceModal(false)}>

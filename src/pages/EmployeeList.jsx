@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader, Search, User, ArrowLeft, Mail, Phone, Briefcase, Calendar, Shield, MessageSquare } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -69,7 +70,7 @@ const EmployeeList = ({ user, type }) => {
                             style={{ paddingLeft: '45px' }}
                             placeholder="Search by name, employee ID, or email..."
                             value={searchTerm}
-                            onChange={e => setSearchTerm(e.target.value)}
+                            onChange={e => setSearchTerm(stripEmojis(e.target.value))}
                         />
                     </div>
                 </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -22,7 +23,8 @@ const statusColors = {
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
     'Meeting Done': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Meeting Attended': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
-    'Meeting Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Meeting Follow-up': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+    'Meeting Followup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
 };
 
 const LeadList = ({ user, isMyCreated }) => {
@@ -235,7 +237,7 @@ const LeadList = ({ user, isMyCreated }) => {
                             style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
                             placeholder="Search leads by name, company, or service..."
                             value={search}
-                            onChange={e => setSearch(e.target.value)}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
                         />
                     </div>
                     <div style={{ minWidth: '180px' }}>
@@ -362,7 +364,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                     title="Quick View"
                                                 />
                                                 {user?.role === 'Field Executive' && (
-                                                    lead.Status === 'Interested' ? (
+                                                    ['Interested', 'Meeting Follow-up', 'Meeting Followup', 'meetingFollowup'].includes(lead.Status) ? (
                                                         <FileText
                                                             size={17}
                                                             style={{ cursor: 'pointer', color: '#10b981' }}
@@ -370,15 +372,17 @@ const LeadList = ({ user, isMyCreated }) => {
                                                             title="Manage Lead"
                                                         />
                                                     ) : (
-                                                        <Edit
-                                                            size={17}
-                                                            style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
-                                                            title="Repeat Call Action"
-                                                        />
+                                                        !['Paid', 'Not Interested'].includes(lead.Status) && (
+                                                            <Edit
+                                                                size={17}
+                                                                style={{ cursor: 'pointer', color: '#f59e0b' }}
+                                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                                title="Repeat Call Action"
+                                                            />
+                                                        )
                                                     )
                                                 )}
-                                                {user?.role === 'Call Executive' && lead.Status !== 'Interested' && (
+                                                {user?.role === 'Call Executive' && !['Interested', 'Paid', 'Not Interested'].includes(lead.Status) && (
                                                     <Edit
                                                         size={17}
                                                         style={{ cursor: 'pointer', color: '#f59e0b' }}

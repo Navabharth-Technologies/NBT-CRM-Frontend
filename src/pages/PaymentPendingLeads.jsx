@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader, RefreshCw, Eye, Search, FileText, CreditCard } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -73,7 +74,7 @@ const PaymentPendingLeads = ({ user }) => {
                         style={{ paddingLeft: '44px' }}
                         placeholder="Search by client or company..."
                         value={search}
-                        onChange={e => setSearch(e.target.value)}
+                        onChange={e => setSearch(stripEmojis(e.target.value))}
                     />
                 </div>
 

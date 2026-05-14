@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, RefreshCw, Trash2, BarChart2, Activity, MessageSquare } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -56,22 +57,23 @@ const AdminPanel = ({ user }) => {
 
     const handleEmployeeChange = (e) => {
         const { name, value } = e.target;
+        const cleanedValue = stripEmojis(value);
 
         // Restriction for Phone
         if (name === 'phone') {
-            const onlyNums = value.replace(/[^0-9]/g, '').slice(0, 10);
+            const onlyNums = cleanedValue.replace(/[^0-9]/g, '').slice(0, 10);
             setNewEmployee(prev => ({ ...prev, [name]: onlyNums }));
             return;
         }
 
         // Restriction for Name
         if (name === 'name') {
-            const onlyLetters = value.replace(/[^A-Za-z\s]/g, '');
+            const onlyLetters = cleanedValue.replace(/[^A-Za-z\s]/g, '');
             setNewEmployee(prev => ({ ...prev, [name]: onlyLetters }));
             return;
         }
 
-        setNewEmployee(prev => ({ ...prev, [name]: value }));
+        setNewEmployee(prev => ({ ...prev, [name]: cleanedValue }));
     };
 
     const handleEditClick = (user) => {

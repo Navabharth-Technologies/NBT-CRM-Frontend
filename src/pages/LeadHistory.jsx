@@ -112,7 +112,7 @@ const LeadHistory = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '40px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px' }}>
-                        <button onClick={() => navigate('/admin')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '700' }}><ArrowLeft size={18} /> Admin Portal</button>
+                        <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '700' }}><ArrowLeft size={18} /> Admin Dashboard</button>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                         <div>
@@ -199,7 +199,6 @@ const LeadHistory = ({ user }) => {
                                 <th style={thStyle}>Invoice</th>
                                 <th style={thStyle}>Executive</th>
                                 <th style={thStyle}>Date</th>
-                                <th style={thStyle}>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -257,9 +256,6 @@ const LeadHistory = ({ user }) => {
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.85rem', color: '#64748b' }}>
                                             <Calendar size={14} /> {new Date(l.UpdatedAt).toLocaleDateString()}
                                         </div>
-                                    </td>
-                                    <td style={tdStyle}>
-                                        <button onClick={() => navigate(`/leads/${l.LeadID}`)} className="view-btn">View Details</button>
                                     </td>
                                 </tr>
                             ))}

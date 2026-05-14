@@ -10,6 +10,7 @@ const statusColors = {
     'Follow-up': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
     'Call Follow-up': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
     'meetingFollowup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+    'Meeting Follow-up': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
     'Busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
     'Invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
     'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
@@ -69,7 +70,7 @@ const MeetingFollowupLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>meetingFollowups</h1>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Meeting Follow-ups</h1>
                         <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads requiring follow-up after a successful meeting.</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
@@ -89,7 +90,7 @@ const MeetingFollowupLeads = ({ user }) => {
                         style={{ paddingLeft: '44px' }}
                         placeholder="Search by name, company, or service..."
                         value={search}
-                        onChange={e => setSearch(e.target.value)}
+                        onChange={e => setSearch(stripEmojis(e.target.value))}
                     />
                 </div>
 

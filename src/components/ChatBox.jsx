@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageSquare, X, Send, User, Loader, Minus, Trash2 } from 'lucide-react';
 import io from 'socket.io-client';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -116,9 +117,10 @@ const ChatBox = ({ user, partner, onClose }) => {
     };
 
     const handleTextChange = (e) => {
-        setInputText(e.target.value);
+        const cleaned = stripEmojis(e.target.value);
+        setInputText(cleaned);
         const targetId = activePartner.UserID || activePartner.id;
-        if (socketRef.current) socketRef.current.emit('typing', { receiverId: targetId, isTyping: e.target.value.length > 0 });
+        if (socketRef.current) socketRef.current.emit('typing', { receiverId: targetId, isTyping: cleaned.length > 0 });
     };
 
     const clearHistory = async () => {

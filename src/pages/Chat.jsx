@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader, Search, MessageSquare, User, ArrowLeft, Shield, Clock } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -60,7 +61,7 @@ const Chat = ({ user }) => {
                             style={{ paddingLeft: '45px' }}
                             placeholder="Search colleagues to start a chat..."
                             value={search}
-                            onChange={e => setSearch(e.target.value)}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
                         />
                     </div>
                 </div>

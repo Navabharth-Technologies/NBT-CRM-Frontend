@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, ArrowLeft, AlertCircle, Loader, Eye, EyeOff, Sparkles, LogIn } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, Loader, LogIn } from 'lucide-react';
+import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -92,7 +93,7 @@ const LoginScreen = ({ role, onLogin }) => {
                                 className="premium-input"
                                 placeholder="name@company.com"
                                 value={email}
-                                onChange={e => setEmail(e.target.value)}
+                                onChange={e => setEmail(stripEmojis(e.target.value))}
                                 required
                             />
                         </div>
@@ -107,7 +108,7 @@ const LoginScreen = ({ role, onLogin }) => {
                                 className="premium-input"
                                 placeholder="••••••••"
                                 value={password}
-                                onChange={e => setPassword(e.target.value)}
+                                onChange={e => setPassword(stripEmojis(e.target.value))}
                                 required
                             />
                             <button
