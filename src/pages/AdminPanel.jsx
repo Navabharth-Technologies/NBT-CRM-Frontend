@@ -156,7 +156,8 @@ const AdminPanel = ({ user }) => {
                 <div style={{ padding: '40px', maxWidth: '800px', margin: '0 auto', flex: 1, overflowY: 'auto' }} className="fade-in">
                     <button
                         onClick={() => { setIsCreating(false); setIsEditing(false); setEditingUserId(null); setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' }); }}
-                        style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: '1rem' }}
+                        className="btn-secondary"
+                        style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
                         <ArrowLeft size={20} /> Back to {selectedRole} List
                     </button>
@@ -213,7 +214,8 @@ const AdminPanel = ({ user }) => {
                 <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }} className="fade-in">
                     <button
                         onClick={() => { setSelectedRole(null); setIsCreating(false); setIsEditing(false); }}
-                        style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: '1rem' }}
+                        className="btn-secondary"
+                        style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
                         <ArrowLeft size={20} /> Back to Dashboard
                     </button>
@@ -228,23 +230,27 @@ const AdminPanel = ({ user }) => {
                             <button onClick={() => fetchUsersForRole(selectedRole)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <RefreshCw size={14} /> Refresh
                             </button>
-                            <button onClick={() => setIsCreating(true)} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>
+                            <button onClick={() => setIsCreating(true)} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '800' }}>
                                 + Add {selectedRole}
                             </button>
                         </div>
                     </div>
 
-                    <div className="glass-card" style={{ padding: 0, overflowX: 'auto' }}>
+                    <div style={{ minHeight: '300px' }}>
                         {loadingUsers ? (
-                            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                                <Loader size={18} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
+                            <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8' }}>
+                                <Loader size={32} style={{ animation: 'spin 1s linear infinite' }} />
+                                <p style={{ marginTop: '12px', fontWeight: '800' }}>Loading system users...</p>
                             </div>
                         ) : users[selectedRole]?.length === 0 ? (
-                            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>No {selectedRole}s found. Add one to get started.</div>
+                            <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8' }}>
+                                <User size={48} style={{ opacity: 0.2, marginBottom: '16px' }} />
+                                <p style={{ fontWeight: '800' }}>No {selectedRole}s found in the system.</p>
+                            </div>
                         ) : (
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
-                                    <tr style={{ textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: '0.85rem' }}>
+                                    <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase', textAlign: 'left' }}>
                                         <th style={{ padding: '15px 20px' }}>Employee Name</th>
                                         <th style={{ padding: '15px 20px' }}>Employee ID</th>
                                         <th style={{ padding: '15px 20px' }}>Email</th>
@@ -256,14 +262,14 @@ const AdminPanel = ({ user }) => {
                                 </thead>
                                 <tbody>
                                     {users[selectedRole].map((u, i) => (
-                                        <tr key={u.UserID || i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                            <td style={{ padding: '15px 20px', fontWeight: '600' }}>{u.EmployeeName}</td>
-                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.EmployeeID || 'N/A'}</td>
-                                            <td style={{ padding: '15px 20px' }}>{u.Email}</td>
-                                            <td style={{ padding: '15px 20px', color: '#94a3b8' }}>{u.ContactNumber || 'N/A'}</td>
-                                            <td style={{ padding: '15px 20px', color: '#94a3b8', fontSize: '0.85rem' }}>
+                                        <tr key={u.UserID || i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                            <td style={{ padding: '15px 20px', fontWeight: '800', color: '#0f172a' }}>{u.EmployeeName}</td>
+                                            <td style={{ padding: '15px 20px', color: '#1e293b', fontWeight: '800' }}>{u.EmployeeID || 'N/A'}</td>
+                                            <td style={{ padding: '15px 20px', color: '#4f46e5', fontWeight: '800' }}>{u.Email}</td>
+                                            <td style={{ padding: '15px 20px', color: '#1e293b', fontWeight: '800' }}>{u.ContactNumber || 'N/A'}</td>
+                                            <td style={{ padding: '15px 20px', color: '#334155', fontSize: '0.85rem', fontWeight: '800' }}>
                                                 {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString() : 'N/A'}
-                                            </td>
+                                            </td>                    
                                             <td style={{ padding: '15px 20px' }}>
                                                 <button
                                                     onClick={() => navigate(`/admin/operations/${u.UserID}`)}
@@ -292,8 +298,12 @@ const AdminPanel = ({ user }) => {
                                                 <button onClick={() => handleEditClick(u)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
                                                     <RefreshCw size={13} /> Edit
                                                 </button>
-                                                <button onClick={() => handleDeleteUser(u.UserID)} style={{ background: 'rgba(239,68,68,0.1)', color: '#f87171', border: '1px solid rgba(239,68,68,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
-                                                    <Trash2 size={13} /> Remove
+                                                <button 
+                                                    className="btn-danger"
+                                                    onClick={() => handleDeleteUser(u.UserID)} 
+                                                    style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '5px' }}
+                                                >
+                                                    <Trash2 size={14} style={{ strokeWidth: 2.5 }} /> Remove
                                                 </button>
                                             </td>
                                         </tr>
@@ -311,7 +321,7 @@ const AdminPanel = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Admin Control Center" />
             <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }}>
-                <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px' }}>
+                <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>
                     <Shield size={32} color="#6366f1" /> Admin Dashboard
                 </h1>
 

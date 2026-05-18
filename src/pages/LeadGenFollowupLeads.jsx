@@ -184,44 +184,44 @@ const LeadGenFollowupLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                                    <th style={{ padding: '20px' }}>Lead Name</th>
-                                    <th style={{ padding: '20px' }}>Follow-up Date</th>
-                                    <th style={{ padding: '20px' }}>Preferred Time</th>
-                                    <th style={{ padding: '20px' }}>Company</th>
-                                    <th style={{ padding: '20px' }}>Status</th>
-                                    <th style={{ padding: '20px' }}>Assignment</th>
-                                    <th style={{ padding: '20px' }}>Action</th>
+                                <tr style={{ background: '#f1f5f9', color: '#1e293b', fontSize: '0.85rem', textTransform: 'uppercase', fontWeight: '800', borderBottom: '2px solid #e2e8f0' }}>
+                                    <th style={{ padding: '16px 20px' }}>Lead Name</th>
+                                    <th style={{ padding: '16px 20px' }}>Follow-up Date</th>
+                                    <th style={{ padding: '16px 20px' }}>Preferred Time</th>
+                                    <th style={{ padding: '16px 20px' }}>Company</th>
+                                    <th style={{ padding: '16px 20px' }}>Status</th>
+                                    <th style={{ padding: '16px 20px' }}>Assignment</th>
+                                    <th style={{ padding: '16px 20px' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.map(lead => (
                                     <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                        <td style={{ padding: '20px', fontWeight: '700' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '20px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981' }}>
-                                                <Calendar size={14} />
+                                        <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '700' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <Calendar size={14} color="#10b981" />
                                                 {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : 'N/A'}
                                             </div>
                                         </td>
-                                        <td style={{ padding: '20px' }}>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '700' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <Clock size={14} />
+                                                <Clock size={14} color="#6366f1" />
                                                 {lead.FollowupTime || 'N/A'}
                                             </div>
                                         </td>
-                                        <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || 'N/A'}</td>
-                                        <td style={{ padding: '20px' }}>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px' }}>
                                             {(() => {
                                                 const sc = statusColors[lead.Status] || { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' };
                                                 return (
                                                     <span style={{ 
-                                                        padding: '4px 12px', 
+                                                        padding: '6px 12px', 
                                                         background: sc.bg, 
                                                         color: sc.color, 
                                                         borderRadius: '20px', 
-                                                        fontSize: '0.8rem', 
-                                                        fontWeight: '600',
+                                                        fontSize: '0.75rem', 
+                                                        fontWeight: '800',
                                                         textTransform: 'capitalize',
                                                         whiteSpace: 'nowrap'
                                                     }}>

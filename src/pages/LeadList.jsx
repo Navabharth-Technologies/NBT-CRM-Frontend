@@ -308,7 +308,7 @@ const LeadList = ({ user, isMyCreated }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#64748b', fontSize: '0.85rem' }}>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '16px 20px' }}>S.No</th>
                                     <th style={{ padding: '16px 20px' }}>Name</th>
                                     <th style={{ padding: '16px 20px' }}>Company</th>
@@ -323,8 +323,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                         </>
                                     )}
                                     <th style={{ padding: '16px 20px' }}>Status</th>
-                                    <th style={{ padding: '16px 20px' }}>Date</th>
-                                    <th style={{ padding: '16px 20px' }}>Actions</th>
+                                    <th style={{ padding: '16px 20px' }}>Created At</th>
+                                    <th style={{ padding: '16px 20px' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -336,10 +336,10 @@ const LeadList = ({ user, isMyCreated }) => {
                                             onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                         >
                                             <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{i + 1}</td>
-                                            <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                            <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || 'N/A'}</td>
-                                            <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                            <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.CreatorName || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
+                                            <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.CreatorName || 'N/A'}</td>
                                             {user?.role === 'Admin' && (
                                                 <>
                                                     <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{lead.AssignedByName || 'N/A'}</td>
@@ -349,11 +349,11 @@ const LeadList = ({ user, isMyCreated }) => {
                                                 </>
                                             )}
                                             <td style={{ padding: '16px 20px' }}>
-                                                <span style={{ padding: '4px 12px', background: sc.bg, color: sc.color, borderRadius: '20px', fontSize: '0.8rem', fontWeight: '600' }}>
+                                                <span style={{ padding: '4px 12px', background: sc.bg, color: sc.color, borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>
                                                     {lead.Status}
                                                 </span>
                                             </td>
-                                            <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>
+                                            <td style={{ padding: '16px 20px', color: '#334155', fontWeight: '700', fontSize: '0.9rem' }}>
                                                 {lead.CreatedAt ? new Date(lead.CreatedAt).toLocaleDateString() : 'N/A'}
                                             </td>
                                             <td style={{ padding: '16px 20px', display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -449,7 +449,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                     <div style={{ display: 'grid', gap: '20px' }}>
                                         <div>
                                             <label style={detailLabel}>Company</label>
-                                            <div style={detailValue}>{leadDetails.CompanyName || 'N/A'}</div>
+                                            <div style={{ ...detailValue, color: '#1e293b', fontWeight: '800', fontSize: '1.1rem' }}>{leadDetails.CompanyName || 'N/A'}</div>
                                         </div>
                                         <div>
                                             <label style={detailLabel}>Email</label>

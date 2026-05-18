@@ -6,7 +6,7 @@ import { Loader, MapPin, Navigation, ChevronLeft, User, ShieldCheck, Clock } fro
 import UserHeader from '../components/UserHeader';
 import 'leaflet/dist/leaflet.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+const API_URL = import.meta.env.VITE_API_URL || '';
 
 const executiveIcon = new L.Icon({
     iconUrl: 'https://cdn-icons-png.flaticon.com/512/61/61168.png',
@@ -90,13 +90,15 @@ const LiveTracking = ({ user }) => {
                         phone: exec.Phone || 'N/A',
                         employeeId: exec.EmployeeID,
                         isOnline: exec.IsOnline,
-                        pos: exec.Latitude ? [exec.Latitude, exec.Longitude] : null,
+                        pos: (exec.Latitude !== null && exec.Latitude !== undefined && exec.Latitude !== 0) ? [parseFloat(exec.Latitude), parseFloat(exec.Longitude)] : null,
+                        lastUpdate: exec.LastLocationUpdate ? new Date(exec.LastLocationUpdate).toLocaleTimeString() : null,
                         path: []
                     };
                 }
                 setExecutives(initialData);
                 setLoading(false);
             } catch (err) {
+                console.error(err);
                 setLoading(false);
             }
         };
@@ -112,7 +114,8 @@ const LiveTracking = ({ user }) => {
             const { userId, lat, lng } = data;
             setExecutives(prev => {
                 const current = prev[userId] || { name: 'Unknown', path: [] };
-                const newPath = [...current.path, [lat, lng]].slice(-100);
+                if (!lat || !lng) return prev;
+                const newPath = [...(current.path || []), [lat, lng]].slice(-100);
                 return {
                     ...prev,
                     [userId]: {
@@ -128,12 +131,16 @@ const LiveTracking = ({ user }) => {
 
         socketRef.current.on('executiveStatusChange', (data) => {
             const { userId, status } = data;
-            if (status === 'Offline') {
-                setExecutives(prev => ({
+            setExecutives(prev => {
+                if (!prev[userId]) return prev;
+                return {
                     ...prev,
-                    [userId]: { ...prev[userId], pos: null, path: [], isOnline: false }
-                }));
-            }
+                    [userId]: { 
+                        ...prev[userId], 
+                        isOnline: status === 'Online'
+                    }
+                };
+            });
         });
 
         return () => {
@@ -171,7 +178,8 @@ const LiveTracking = ({ user }) => {
                                         padding: '24px',
                                         cursor: 'pointer',
                                         transition: '0.3s',
-                                        border: exec.isOnline ? '2px solid #10b981' : '1px solid #e2e8f0'
+                                        border: exec.isOnline ? '2px solid #10b981' : '1px solid #e2e8f0',
+                                        position: 'relative'
                                     }}
                                 >
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
@@ -197,8 +205,8 @@ const LiveTracking = ({ user }) => {
                                             < ShieldCheck size={14} /> Assigned Region: Main City
                                         </div>
                                         {exec.lastUpdate && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#10b981', fontWeight: 'bold' }}>
-                                                <Clock size={14} /> Last Update: {exec.lastUpdate}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: exec.isOnline ? '#10b981' : '#64748b', fontWeight: 'bold' }}>
+                                                <Clock size={14} /> {exec.isOnline ? 'Last Update' : 'Last Seen'}: {exec.lastUpdate}
                                             </div>
                                         )}
                                     </div>
@@ -211,30 +219,72 @@ const LiveTracking = ({ user }) => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '20px' }}>
                             <button
                                 onClick={() => setSelectedId(null)}
-                                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 15px', background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', cursor: 'pointer', color: '#64748b', fontWeight: '600' }}
+                                className="btn-secondary"
+                                style={{ display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                             >
                                 <ChevronLeft size={20} /> Back to List
                             </button>
-                            <h2 style={{ margin: 0 }}>Tracking: {selectedData?.name}</h2>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <h2 style={{ margin: 0 }}>Tracking: {selectedData?.name}</h2>
+                                <span style={{
+                                    padding: '4px 10px',
+                                    borderRadius: '12px',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 'bold',
+                                    background: selectedData?.isOnline ? '#dcfce7' : '#fee2e2',
+                                    color: selectedData?.isOnline ? '#166534' : '#991b1b'
+                                }}>
+                                    {selectedData?.isOnline ? 'LIVE' : 'OFFLINE'}
+                                </span>
+                            </div>
                         </div>
 
                         <div style={{ flex: 1, borderRadius: '24px', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0', position: 'relative' }}>
-                            {!selectedData?.isOnline ? (
+                            {!selectedData?.pos ? (
                                 <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
-                                    <MapPin size={48} color="#cbd5e1" style={{ marginBottom: '15px' }} />
-                                    <p style={{ color: '#94a3b8' }}>Waiting for {selectedData?.name} to come online...</p>
-                                </div>
-                            ) : !selectedData?.pos ? (
-                                <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
-                                    <Loader size={32} className="spin" color="#6366f1" style={{ marginBottom: '15px' }} />
-                                    <p style={{ color: '#94a3b8' }}>Getting live coordinates for {selectedData?.name}...</p>
+                                    {selectedData?.isOnline ? (
+                                        <>
+                                            <Loader size={32} className="spin" color="#6366f1" style={{ marginBottom: '15px' }} />
+                                            <p style={{ color: '#94a3b8' }}>Getting live coordinates for {selectedData?.name}...</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <MapPin size={48} color="#cbd5e1" style={{ marginBottom: '15px' }} />
+                                            <p style={{ color: '#94a3b8' }}>No location data available for {selectedData?.name}</p>
+                                        </>
+                                    )}
                                 </div>
                             ) : (
-                                <MapContainer center={selectedData.pos} zoom={15} style={{ height: '100%', width: '100%' }}>
-                                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OSM' />
-                                    <AnimatedMarker position={selectedData.pos} name={selectedData.name} path={selectedData.path} />
-                                    <MapFocus position={selectedData.pos} />
-                                </MapContainer>
+                                <div style={{ height: '100%', width: '100%', position: 'relative' }}>
+                                    <MapContainer center={selectedData.pos} zoom={15} style={{ height: '100%', width: '100%' }}>
+                                        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OSM' />
+                                        <AnimatedMarker position={selectedData.pos} name={selectedData.name} path={selectedData.path} />
+                                        <MapFocus position={selectedData.pos} />
+                                    </MapContainer>
+                                    
+                                    {selectedData.lastUpdate && (
+                                        <div style={{ 
+                                            position: 'absolute', 
+                                            top: '20px', 
+                                            right: '20px', 
+                                            zIndex: 1000, 
+                                            background: 'rgba(255,255,255,0.9)', 
+                                            backdropFilter: 'blur(10px)',
+                                            padding: '10px 15px', 
+                                            borderRadius: '12px', 
+                                            boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
+                                            border: '1px solid rgba(0,0,0,0.05)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            fontSize: '0.85rem',
+                                            color: '#1e293b'
+                                        }}>
+                                            <Clock size={16} color="#6366f1" />
+                                            <span>{selectedData.isOnline ? 'Updated at' : 'Last seen'}: <b>{selectedData.lastUpdate}</b></span>
+                                        </div>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>

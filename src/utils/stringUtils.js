@@ -1,5 +1,5 @@
 export const stripEmojis = (text) => {
     if (typeof text !== 'string') return text;
-    // Regex to match most common emoji ranges
-    return text.replace(/(\u00a9|\u00ae|[\u2000-\u3300]|\ud83c[\ud000-\udfff]|\ud83d[\ud000-\udfff]|\ud83e[\ud000-\udfff])/g, "");
+    // Comprehensive regex for modern emojis and symbols
+    return text.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '');
 };

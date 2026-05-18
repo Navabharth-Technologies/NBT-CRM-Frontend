@@ -115,7 +115,7 @@ const CallFollowupManage = ({ user }) => {
         <div style={{ padding: '40px', textAlign: 'center' }}>
             <AlertCircle size={48} color="#ef4444" />
             <p>{error || 'Lead not found'}</p>
-            <button className="btn-primary" onClick={() => navigate('/leads/lead-gen-followup')}>Back to list</button>
+            <button className="btn-secondary" onClick={() => navigate('/leads/lead-gen-followup')}>Back to list</button>
         </div>
     );
 

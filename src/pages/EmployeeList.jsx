@@ -49,9 +49,9 @@ const EmployeeList = ({ user, type }) => {
             <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                     <div>
-                        <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '700', marginBottom: '10px' }}><ArrowLeft size={18} /> Back to Dashboard</button>
-                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0 }}>{displayTitle}</h1>
-                        <p style={{ color: '#64748b', marginTop: '5px' }}>Managing and monitoring all registered {roleName}s.</p>
+                        <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '15px', width: 'fit-content' }}><ArrowLeft size={18} /> Back to Dashboard</button>
+                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>{displayTitle}</h1>
+                        <p style={{ color: '#64748b', marginTop: '5px', paddingLeft: '26px' }}>Managing and monitoring all registered {roleName}s.</p>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                         <div style={{ padding: '12px 24px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'inline-block' }}>
@@ -102,25 +102,25 @@ const EmployeeList = ({ user, type }) => {
                                 }}>
                                     {emp.EmployeeName.charAt(0)}
                                 </div>
-                                <div>
-                                    <h3 style={{ margin: 0, fontSize: '1.2rem' }}>{emp.EmployeeName}</h3>
-                                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                        <Shield size={14} /> {emp.Role}
-                                    </p>
-                                </div>
-                            </div>
+                                 <div>
+                                     <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: '#0f172a' }}>{emp.EmployeeName}</h3>
+                                     <p style={{ margin: 0, fontSize: '0.85rem', color: '#6366f1', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '800' }}>
+                                         <Shield size={14} /> {emp.Role}
+                                     </p>
+                                 </div>
+                             </div>
 
-                            <div style={{ display: 'grid', gap: '12px', marginBottom: '10px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569', fontSize: '0.9rem' }}>
-                                    <Mail size={16} color="#94a3b8" /> {emp.Email || 'No Email Registered'}
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569', fontSize: '0.9rem' }}>
-                                    <Phone size={16} color="#94a3b8" /> {emp.ContactNumber || 'No Contact Number'}
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569', fontSize: '0.9rem' }}>
-                                    <Calendar size={16} color="#94a3b8" /> Joined: {new Date(emp.CreatedAt).toLocaleDateString()}
-                                </div>
-                            </div>
+                             <div style={{ display: 'grid', gap: '12px', marginBottom: '10px' }}>
+                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>
+                                     <Mail size={16} color="#94a3b8" /> {emp.Email || 'No Email Registered'}
+                                 </div>
+                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>
+                                     <Phone size={16} color="#94a3b8" /> {emp.ContactNumber || 'No Contact Number'}
+                                 </div>
+                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>
+                                     <Calendar size={16} color="#94a3b8" /> Joined: {new Date(emp.CreatedAt).toLocaleDateString()}
+                                 </div>
+                             </div>
 
                             <div style={{ display: 'flex', gap: '10px', marginTop: '15px' }}>
                                 <button

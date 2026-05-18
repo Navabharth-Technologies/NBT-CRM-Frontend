@@ -111,13 +111,13 @@ const LeadHistory = ({ user }) => {
 
             <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '40px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px' }}>
-                        <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '700' }}><ArrowLeft size={18} /> Admin Dashboard</button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
+                        <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '800' }}><ArrowLeft size={18} /> Admin Dashboard</button>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                         <div>
-                            <h1 style={{ fontSize: '2.2rem', color: '#1e293b', margin: 0 }}>Lead History</h1>
-                            <p style={{ color: '#64748b', margin: '5px 0 0 0' }}>Records of all converted, rejected, and canceled leads.</p>
+                            <h1 style={{ fontSize: '2.2rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Lead History</h1>
+                            <p style={{ color: '#64748b', margin: '5px 0 0 0', paddingLeft: '26px' }}>Records of all converted, rejected, and canceled leads.</p>
                         </div>
                         <button
                             onClick={handleDownloadPDF}
@@ -132,7 +132,7 @@ const LeadHistory = ({ user }) => {
                                 padding: '12px 20px',
                                 borderRadius: '12px',
                                 cursor: 'pointer',
-                                fontWeight: '700',
+                                fontWeight: '800',
                                 boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)',
                                 opacity: filteredLeads.length === 0 ? 0.6 : 1,
                                 transition: '0.3s'
@@ -190,7 +190,7 @@ const LeadHistory = ({ user }) => {
                 <div className="glass-card" style={{ padding: 0, overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
-                            <tr style={{ background: '#f8fafc', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                            <tr style={{ background: '#f1f5f9', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
                                 <th style={thStyle}>S.No</th>
                                 <th style={thStyle}>Lead Name</th>
                                 <th style={thStyle}>Company</th>
@@ -204,12 +204,12 @@ const LeadHistory = ({ user }) => {
                         <tbody>
                             {filteredLeads.map((l, index) => (
                                 <tr key={l.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }} className="row-hover">
-                                    <td style={{ ...tdStyle, fontWeight: '700', color: '#94a3b8' }}>{index + 1}</td>
+                                    <td style={{ ...tdStyle, fontWeight: '800', color: '#64748b' }}>{index + 1}</td>
                                     <td style={tdStyle}>
-                                        <p style={{ fontWeight: '700', margin: 0 }}>{l.FullName}</p>
-                                        <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0 }}>ID: {l.LeadID}</p>
+                                        <p style={{ fontWeight: '800', margin: 0, color: '#0f172a', fontSize: '1rem' }}>{l.FullName}</p>
+                                        <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: 0, fontWeight: '800' }}>ID: {l.LeadID}</p>
                                     </td>
-                                    <td style={{ ...tdStyle, color: '#475569', fontSize: '0.9rem' }}>{l.CompanyName || 'N/A'}</td>
+                                    <td style={{ ...tdStyle, color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>{l.CompanyName || 'N/A'}</td>
                                     <td style={tdStyle}>
                                         <span style={{
                                             padding: '4px 12px',
@@ -226,34 +226,35 @@ const LeadHistory = ({ user }) => {
                                             color: l.Status === 'Paid' ? '#166534' :
                                                 l.Status === 'Due Payment' ? '#854d0e' :
                                                     l.Status === 'Meeting Done' ? '#166534' :
-                                                        l.Status === 'Quotation' ? '#3730a3' : '#991b1b'
+                                                        l.Status === 'Quotation' ? '#3730a3' : '#991b1b',
+                                            border: '1px solid rgba(0,0,0,0.05)'
                                         }}>
                                             {l.Status === 'Paid' || l.Status === 'Meeting Done' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                                             {l.Status === 'Quotation' ? 'Converted' : l.Status}
                                         </span>
                                     </td>
-                                    <td style={tdStyle}>{l.Phone}</td>
+                                    <td style={{ ...tdStyle, color: '#1e293b', fontWeight: '800' }}>{l.Phone}</td>
                                     <td style={tdStyle}>
                                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                             {getInvoiceNumbers(l.BillingBreakdown).length > 0 ? (
                                                 getInvoiceNumbers(l.BillingBreakdown).map((inv, idx) => (
-                                                    <span key={idx} style={{ background: '#e0e7ff', color: '#4338ca', padding: '2px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '800' }}>
+                                                    <span key={idx} style={{ background: '#e0e7ff', color: '#4338ca', padding: '2px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: '800', border: '1px solid rgba(67, 56, 202, 0.2)' }}>
                                                         {inv}
                                                     </span>
                                                 ))
                                             ) : (
-                                                <span style={{ color: '#cbd5e1', fontSize: '0.8rem' }}>No Invoice</span>
+                                                <span style={{ color: '#cbd5e1', fontSize: '0.8rem', fontWeight: '600' }}>No Invoice</span>
                                             )}
                                         </div>
                                     </td>
                                     <td style={tdStyle}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                             <div style={{ width: '24px', height: '24px', background: '#f1f5f9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><User size={12} /></div>
-                                            <span style={{ fontSize: '0.85rem' }}>{l.AssignedToName || 'Unassigned'}</span>
+                                            <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#1e293b' }}>{l.AssignedToName || 'Unassigned'}</span>
                                         </div>
                                     </td>
                                     <td style={tdStyle}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.85rem', color: '#64748b' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.85rem', color: '#1e293b', fontWeight: '800' }}>
                                             <Calendar size={14} /> {new Date(l.UpdatedAt).toLocaleDateString()}
                                         </div>
                                     </td>
@@ -283,7 +284,7 @@ const LeadHistory = ({ user }) => {
     );
 };
 
-const thStyle = { padding: '16px 20px', color: '#64748b', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.5px' };
+const thStyle = { padding: '16px 20px', color: '#1e293b', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '800' };
 const tdStyle = { padding: '20px' };
 
 export default LeadHistory;

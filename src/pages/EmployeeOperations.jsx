@@ -56,7 +56,7 @@ const EmployeeOperations = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
             <UserHeader user={user} title="Performance Analysis" />
             <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px' }}>
-                <button onClick={() => navigate('/admin')} style={{ color: '#6366f1', background: 'none', border: 'none', cursor: 'pointer', marginBottom: '20px' }}>← Back</button>
+                <button onClick={() => navigate('/admin')} className="btn-secondary" style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}><ArrowLeft size={18} /> Back</button>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px' }}>
                     <div>
                         <h1 style={{ margin: 0 }}>{employee.EmployeeName}</h1>
@@ -121,7 +121,7 @@ const EmployeeOperations = ({ user }) => {
                 </div>
 
                 <div className="glass-card" style={{ marginTop: '40px', padding: '0' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead style={{ background: '#f8fafc' }}>
                             <tr>
                                 <th style={{ padding: '16px' }}>Action</th>

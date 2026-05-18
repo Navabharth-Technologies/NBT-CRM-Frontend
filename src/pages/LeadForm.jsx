@@ -73,6 +73,14 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
+        if (formData.company.trim().length < 3) {
+            alert('Company Name must be at least 3 characters long.');
+            return false;
+        }
+        if (formData.address.trim().length < 10) {
+            alert('Address must be at least 10 characters long.');
+            return false;
+        }
         return true;
     };
 
@@ -177,7 +185,7 @@ const LeadForm = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', flex: 1, overflowY: 'auto' }}>
                 <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between' }}>
                     <h1>Lead Creation Form</h1>
-                    <button onClick={() => navigate('/dashboard')} style={{ padding: '6px 16px', background: 'white', border: '1px solid #e2e8f0', color: '#64748b', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}>Cancel</button>
+                    <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Cancel & Exit</button>
                 </header>
 
                 {submitError && (
@@ -217,6 +225,7 @@ const LeadForm = ({ user }) => {
                     <div style={{ gridColumn: 'span 2' }}>
                         <label style={labelStyle}>Lead Status *</label>
                         <select name="status" className="input-field" value={formData.status} onChange={handleChange} required>
+                            <option value="" disabled hidden>Select Status</option>
                             <option value="Interested">Interested</option>
                             <option value="Call Follow-up">Call Follow-up</option>
                             <option value="Not Interested">Not Interested</option>
@@ -258,7 +267,7 @@ const LeadForm = ({ user }) => {
                                             onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
                                             required
                                         >
-                                            <option value="">Select Service</option>
+                                            <option value="" disabled hidden>Select Service</option>
                                             <option value="Web site/page development">Web site/page development</option>
                                             <option value="Web Application development">Web Application development</option>
                                             <option value="Digital Marketing">Digital Marketing</option>
@@ -284,9 +293,22 @@ const LeadForm = ({ user }) => {
                                         <button
                                             type="button"
                                             onClick={() => removeService(index)}
-                                            style={{ padding: '12px', background: '#fef2f2', color: '#ef4444', border: 'none', borderRadius: '12px', cursor: 'pointer' }}
+                                            style={{ 
+                                                padding: '12px', 
+                                                background: '#fee2e2', 
+                                                color: '#ef4444', 
+                                                border: '1px solid #fecaca', 
+                                                borderRadius: '12px', 
+                                                cursor: 'pointer',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                transition: '0.2s'
+                                            }}
+                                            onMouseEnter={e => e.currentTarget.style.background = '#fecaca'}
+                                            onMouseLeave={e => e.currentTarget.style.background = '#fee2e2'}
                                         >
-                                            <Trash2 size={18} />
+                                            <Trash2 size={18} style={{ strokeWidth: 2.5 }} />
                                         </button>
                                     )}
                                 </div>
@@ -337,9 +359,18 @@ const LeadForm = ({ user }) => {
                         </div>
                     )}
 
-                    <button type="submit" className="btn-primary" style={{ gridColumn: 'span 2', marginTop: '20px' }} disabled={submitting}>
-                        {submitting ? 'Saving...' : 'Save Lead'}
-                    </button>
+                    <div style={{ display: 'flex', gap: '15px', gridColumn: 'span 2', marginTop: '30px' }}>
+                        <button type="submit" className="btn-primary" disabled={submitting}>
+                            {submitting ? 'Saving...' : 'Save Lead'}
+                        </button>
+                        <button 
+                            type="button" 
+                            className="btn-secondary" 
+                            onClick={() => navigate(-1)}
+                        >
+                            Cancel
+                        </button>
+                    </div>
                 </form>
             </div>
 

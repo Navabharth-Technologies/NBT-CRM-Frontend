@@ -33,6 +33,10 @@ const Profile = ({ user }) => {
     }, []);
 
     const handleLogout = () => {
+        if ((user?.role === 'Field Executive' || user?.role === 'Call Executive') && profileData?.IsOnline) {
+            alert('Please switch to offline before logout.');
+            return;
+        }
         localStorage.removeItem('crm_token');
         localStorage.removeItem('crm_user');
         // If there was a setUser state in App.js passed down, we'd call it, 

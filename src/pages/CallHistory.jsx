@@ -72,12 +72,12 @@ const CallHistory = ({ user }) => {
                             <ArrowLeft size={20} />
                         </button>
                         <div>
-                            <h1 style={{ color: '#1e293b', fontSize: '1.8rem', fontWeight: '800' }}>Call History Log</h1>
-                            <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Detailed record of every lead interaction.</p>
+                            <h1 style={{ color: '#1e293b', fontSize: '1.8rem', fontWeight: '800', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Call History Log</h1>
+                            <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Detailed record of every lead interaction.</p>
                         </div>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', color: '#6366f1' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', color: '#6366f1' }}>
                             <Phone size={16} /> {logs.length} Total Records
                         </span>
                         <button onClick={fetchLogs} style={{ background: 'white', border: '1px solid #e2e8f0', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer', color: '#64748b' }}>
@@ -121,7 +121,7 @@ const CallHistory = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
-                                <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.75rem', textTransform: 'uppercase', borderBottom: '1px solid #f1f5f9', textAlign: 'left' }}>
+                                <tr style={{ background: '#f1f5f9', color: '#1e293b', fontSize: '0.85rem', textTransform: 'uppercase', fontWeight: '800', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
                                     <th style={{ padding: '20px', width: '200px' }}>Date & Time</th>
                                     <th style={{ padding: '20px', width: '250px' }}>Lead Details</th>
                                     <th style={{ padding: '20px', width: '180px' }}>Contact</th>

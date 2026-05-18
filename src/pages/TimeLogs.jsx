@@ -82,7 +82,8 @@ const TimeLogs = ({ user }) => {
             <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px' }} className="fade-in">
                 <button
                     onClick={() => navigate(-1)}
-                    style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '600' }}
+                    className="btn-secondary"
+                    style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                 >
                     <ArrowLeft size={20} /> Back
                 </button>
@@ -110,13 +111,13 @@ const TimeLogs = ({ user }) => {
                 </div>
 
                 <div className="glass-card" style={{ padding: 0 }}>
-                    <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '10px', background: '#f8fafc', borderLeft: '6px solid #6366f1' }}>
                         <Clock size={20} color="#6366f1" />
-                        <h3 style={{ margin: 0 }}>Session Activity History</h3>
+                        <h3 style={{ margin: 0, fontWeight: '800', color: '#1e293b' }}>Session Activity History</h3>
                     </div>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
-                            <tr style={{ textAlign: 'left', background: '#f8fafc', fontSize: '0.85rem', color: '#64748b' }}>
+                            <tr style={{ textAlign: 'left', background: '#f1f5f9', fontSize: '0.85rem', color: '#1e293b', fontWeight: '800', textTransform: 'uppercase', borderBottom: '1px solid #e2e8f0' }}>
                                 <th style={{ padding: '15px 24px' }}>Date</th>
                                 <th style={{ padding: '15px 24px' }}>Login Time</th>
                                 <th style={{ padding: '15px 24px' }}>Logout Time</th>

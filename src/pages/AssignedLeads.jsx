@@ -55,17 +55,17 @@ const AssignedLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>
                             {user?.role === 'Field Executive' ? 'Assigned Call Leads' : 'Assigned Leads'}
                         </h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>
                             {user?.role === 'Field Executive' 
                                 ? 'Pre-meeting leads assigned to you for initial calls and follow-ups.' 
                                 : 'Leads assigned to you by Team Leads for follow-up.'}
                         </p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', color: '#6366f1' }}>
                             <UserCheck size={18} /> {leads.length} Assigned Leads
                         </span>
                         <button onClick={fetchAssignedLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
@@ -97,7 +97,7 @@ const AssignedLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.8rem', textTransform: 'uppercase' }}>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '20px' }}>Lead Name</th>
                                     <th style={{ padding: '20px' }}>Follow-up Date</th>
                                     <th style={{ padding: '20px' }}>Preferred Time</th>
@@ -109,25 +109,25 @@ const AssignedLeads = ({ user }) => {
                             <tbody>
                                 {filtered.map(lead => (
                                     <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                        <td style={{ padding: '20px', fontWeight: '700' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '20px', fontWeight: '800', color: '#0f172a', fontSize: '1rem' }}>{lead.FullName}</td>
                                         <td style={{ padding: '20px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontWeight: '800' }}>
                                                 <Calendar size={14} />
                                                 {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '800' }}>
                                                 <Clock size={14} />
                                                 {lead.FollowupTime || 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>
+                                            <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '800', padding: '6px 14px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
                                                 {lead.Status}
                                             </span>
                                         </td>
-                                        <td style={{ padding: '20px', color: '#64748b' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
                                         <td style={{ padding: '20px' }}>
                                             <button
                                                 onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}

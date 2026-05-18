@@ -64,7 +64,7 @@ const LoginScreen = ({ role, onLogin }) => {
                 animate={{ opacity: 1, y: 0 }}
                 className="premium-login-card"
             >
-                <button onClick={() => navigate('/')} style={backButtonStyle}>
+                <button onClick={() => navigate('/')} className="btn-secondary" style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}>
                     <ArrowLeft size={16} /> Back to Portal
                 </button>
 

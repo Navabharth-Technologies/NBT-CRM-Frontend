@@ -58,7 +58,7 @@ const Chat = ({ user }) => {
                         <input
                             type="text"
                             className="input-field"
-                            style={{ paddingLeft: '45px' }}
+                            style={{ paddingLeft: '45px', border: 'none' }}
                             placeholder="Search colleagues to start a chat..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}

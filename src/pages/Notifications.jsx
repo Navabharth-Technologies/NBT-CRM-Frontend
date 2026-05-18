@@ -19,7 +19,9 @@ const Notifications = ({ user }) => {
             });
             if (!res.ok) throw new Error('Failed to fetch notifications');
             const data = await res.json();
-            setNotifications(data);
+            // Added explicit descending sort to ensure newest notifications are on top
+            const sorted = Array.isArray(data) ? data.sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt)) : [];
+            setNotifications(sorted);
         } catch (err) {
             setError(err.message);
         } finally {
@@ -29,6 +31,11 @@ const Notifications = ({ user }) => {
 
     useEffect(() => {
         fetchNotifications();
+        
+        const handleRefresh = () => fetchNotifications();
+        window.addEventListener('refresh_notifications', handleRefresh);
+        
+        return () => window.removeEventListener('refresh_notifications', handleRefresh);
     }, []);
 
     const markAllRead = async () => {
@@ -39,6 +46,7 @@ const Notifications = ({ user }) => {
             });
             if (res.ok) {
                 setNotifications(prev => prev.map(n => ({ ...n, IsRead: true })));
+                window.dispatchEvent(new CustomEvent('refresh_notifications'));
             }
         } catch (err) {
             console.error(err);
@@ -46,6 +54,8 @@ const Notifications = ({ user }) => {
     };
 
     const deleteNotification = async (id) => {
+        if (!window.confirm('Are you sure you want to delete this notification?')) return;
+        
         try {
             const res = await fetch(`${API_URL}/api/notifications/${id}`, {
                 method: 'DELETE',
@@ -53,16 +63,35 @@ const Notifications = ({ user }) => {
             });
             if (res.ok) {
                 setNotifications(prev => prev.filter(n => n.NotificationID !== id));
+                window.dispatchEvent(new CustomEvent('refresh_notifications'));
+            } else {
+                const msg = await res.text();
+                alert(`Error deleting notification: ${msg}`);
             }
         } catch (err) {
-            console.error(err);
+            console.error('Delete error:', err);
+            alert('Cannot connect to server to delete notification.');
         }
     };
 
     const formatDate = (dateStr) => {
         if (!dateStr) return '';
-        const d = new Date(dateStr);
-        return d.toLocaleDateString() + ' at ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        // If the date string comes from the DB in IST but is labeled as UTC (Z), 
+        // the browser will incorrectly add another 5.5 hours. 
+        // We strip the 'Z' to treat it as local time.
+        const localDateStr = typeof dateStr === 'string' ? dateStr.replace('Z', '') : dateStr;
+        const d = new Date(localDateStr);
+        
+        return d.toLocaleDateString('en-IN', { 
+            day: '2-digit', 
+            month: 'short', 
+            year: 'numeric'
+        }) + ' at ' + 
+        d.toLocaleTimeString('en-IN', { 
+            hour: '2-digit', 
+            minute: '2-digit', 
+            hour12: true
+        }).toLowerCase();
     };
 
     const handleNotificationClick = (n) => {
@@ -87,18 +116,28 @@ const Notifications = ({ user }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <button
                         onClick={() => navigate(-1)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontWeight: '600', fontSize: '0.95rem' }}
+                        className="btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
                         <ArrowLeft size={18} /> Back
                     </button>
-                    {notifications.length > 0 && (
+                    <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
                         <button
-                            onClick={markAllRead}
-                            style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem' }}
+                            onClick={fetchNotifications}
+                            disabled={loading}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', border: '1px solid #e2e8f0', color: '#6366f1', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem' }}
                         >
-                            Mark all as read
+                            <Loader size={16} className={loading ? 'spin' : ''} /> Refresh
                         </button>
-                    )}
+                        {notifications.length > 0 && (
+                            <button
+                                onClick={markAllRead}
+                                style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem' }}
+                            >
+                                Mark all as read
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflow: 'hidden', border: '1px solid rgba(0,0,0,0.05)', boxShadow: '0 10px 30px rgba(0,0,0,0.02)' }}>
@@ -152,9 +191,11 @@ const Notifications = ({ user }) => {
                                             </h4>
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); deleteNotification(n.NotificationID); }}
-                                                style={{ background: 'none', border: 'none', color: '#cbd5e1', cursor: 'pointer', padding: '4px', borderRadius: '6px' }}
+                                                style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '4px', borderRadius: '6px', transition: '0.2s' }}
+                                                onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
+                                                onMouseLeave={e => e.currentTarget.style.color = '#475569'}
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={18} style={{ strokeWidth: 2.5 }} />
                                             </button>
                                         </div>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>

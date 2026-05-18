@@ -62,8 +62,8 @@ const PaymentPendingLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box', overflowY: 'auto' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Payments</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Review and manage client payments and outstanding balances.</p>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Payments</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Review and manage client payments and outstanding balances.</p>
                     </div>
                 </header>
 
@@ -157,32 +157,25 @@ const PaymentPendingLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead>
-                                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>S.No</th>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Client</th>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Total Amount</th>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Pending</th>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Status</th>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Due Date</th>
-                                    <th style={{ padding: '16px 20px', textAlign: 'left', color: '#64748b', fontSize: '0.85rem' }}>Action</th>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>S.No</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>Client</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>Total Amount</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>Pending</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>Status</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>Due Date</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'left' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.map((lead, index) => {
-                                    let breakdown = [];
-                                    try {
-                                        if (lead.BillingBreakdown) {
-                                            breakdown = JSON.parse(lead.BillingBreakdown);
-                                        }
-                                    } catch (e) { console.error('Parse error', e); }
-
+                                    const breakdown = lead.BillingBreakdown ? JSON.parse(lead.BillingBreakdown) : [];
                                     const hasBreakdown = breakdown.length > 0;
-
                                     return (
                                         <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', verticalAlign: 'top' }}>
-                                            <td style={{ padding: '16px 20px', color: '#64748b' }}>{index + 1}</td>
-                                            <td style={{ padding: '16px 20px' }}>
-                                                <div style={{ fontWeight: '600', marginBottom: '8px' }}>{lead.FullName}</div>
+                                        <td style={{ padding: '16px 20px', color: '#64748b', fontWeight: '600' }}>{index + 1}</td>
+                                        <td style={{ padding: '16px 20px' }}>
+                                            <div style={{ fontWeight: '800', color: '#0f172a', marginBottom: '8px', fontSize: '1rem' }}>{lead.FullName}</div>
                                                 {hasBreakdown && (
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                                         {breakdown.map((item, idx) => (

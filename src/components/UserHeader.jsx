@@ -11,7 +11,7 @@ const UserHeader = ({ user, title, onLogout }) => {
     const [showNotifications, setShowNotifications] = useState(false);
     const [loading, setLoading] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
-    const [toast, setToast] = useState(null);
+
     const dropdownRef = useRef(null);
 
     const fetchNotifications = async () => {
@@ -24,23 +24,8 @@ const UserHeader = ({ user, title, onLogout }) => {
                 const data = await res.json();
                 const unread = data.filter(n => !n.IsRead);
 
-                // Toast logic: Only show pop-up once per unique notification ID
-                if (unread.length > 0) {
-                    const latest = unread[0];
-                    const shownToasts = JSON.parse(localStorage.getItem('shown_toasts') || '[]');
-
-                    if (!shownToasts.includes(latest.NotificationID)) {
-                        setToast(latest.Message);
-                        // Store the ID so we don't toast it again on other pages
-                        shownToasts.push(latest.NotificationID);
-                        if (shownToasts.length > 50) shownToasts.shift(); // Keep list small
-                        localStorage.setItem('shown_toasts', JSON.stringify(shownToasts));
-
-                        setTimeout(() => setToast(null), 5000);
-                    }
-                }
-
-                setNotifications(data);
+                const sorted = Array.isArray(data) ? data.sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt)) : [];
+                setNotifications(sorted);
                 setUnreadCount(unread.length);
             }
         } catch (err) {
@@ -51,10 +36,17 @@ const UserHeader = ({ user, title, onLogout }) => {
     useEffect(() => {
         if (user?.role !== 'Call Executive') {
             fetchNotifications();
+            
+            const handleRefresh = () => fetchNotifications();
+            window.addEventListener('refresh_notifications', handleRefresh);
+            
             const interval = setInterval(fetchNotifications, 30000);
-            return () => clearInterval(interval);
+            return () => {
+                clearInterval(interval);
+                window.removeEventListener('refresh_notifications', handleRefresh);
+            };
         }
-    }, [unreadCount, user?.role]);
+    }, [user?.role]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -172,34 +164,6 @@ const UserHeader = ({ user, title, onLogout }) => {
                     </div>
                 </div>
             </div>
-
-            {/* Notification Toast */}
-            {toast && user?.role !== 'Call Executive' && (
-                <div style={{
-                    position: 'fixed',
-                    top: '20px',
-                    right: '20px',
-                    background: 'white',
-                    padding: '16px 24px',
-                    borderRadius: '12px',
-                    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                    borderLeft: '4px solid #6366f1',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    zIndex: 2000,
-                    animation: 'slideIn 0.3s ease-out'
-                }}>
-                    <div style={{ background: '#6366f110', padding: '8px', borderRadius: '8px', color: '#6366f1' }}>
-                        <Bell size={20} />
-                    </div>
-                    <div>
-                        <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b', fontWeight: '500' }}>New Notification</p>
-                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#1e293b', fontWeight: '600' }}>{toast}</p>
-                    </div>
-                    <Check size={18} color="#10b981" style={{ marginLeft: '10px' }} />
-                </div>
-            )}
 
             <style>{`
                 @keyframes slideIn {

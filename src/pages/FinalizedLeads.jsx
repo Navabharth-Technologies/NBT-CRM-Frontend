@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, CheckCircle } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, CheckCircle, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -47,11 +47,14 @@ const FinalizedLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Finalized Leads</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads successfully closed or moved to quotation by you.</p>
+                        <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '15px', width: 'fit-content' }}>
+                            <ArrowLeft size={18} /> Back to Dashboard
+                        </button>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Finalized Leads</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Leads successfully closed or moved to quotation by you.</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#10b981' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', color: '#10b981' }}>
                             {leads.length} Finalized
                         </span>
                         <button onClick={fetchFinalizedLeads} style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
@@ -83,32 +86,33 @@ const FinalizedLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)', color: '#64748b', fontSize: '0.85rem' }}>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '16px 20px' }}>S.No</th>
                                     <th style={{ padding: '16px 20px' }}>Lead Name</th>
-                                    <th style={{ padding: '16px 20px' }}>Company</th>
-                                    <th style={{ padding: '16px 20px' }}>Service</th>
-                                    <th style={{ padding: '16px 20px' }}>Assigned By</th>
-                                    <th style={{ padding: '16px 20px' }}>Status</th>
-                                    <th style={{ padding: '16px 20px' }}>Actions</th>
+                                    <th style={{ padding: '20px' }}>Company</th>
+                                    <th style={{ padding: '20px' }}>Service</th>
+                                    <th style={{ padding: '20px' }}>Assigned By</th>
+                                    <th style={{ padding: '20px' }}>Status</th>
+                                    <th style={{ padding: '20px' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.map((lead, index) => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.5)', transition: '0.2s' }}>
-                                        <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{index + 1}</td>
-                                        <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.AssignedByName || 'N/A'}</td>
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s' }}>
+                                        <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem', fontWeight: '600' }}>{index + 1}</td>
+                                        <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a', fontSize: '1rem' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.AssignedByName || 'N/A'}</td>
                                         <td style={{ padding: '16px 20px' }}>
                                             <span style={{
-                                                padding: '4px 12px',
+                                                padding: '6px 14px',
                                                 background: lead.Status === 'Paid' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(99, 102, 241, 0.1)',
                                                 color: lead.Status === 'Paid' ? '#10b981' : '#6366f1',
                                                 borderRadius: '20px',
                                                 fontSize: '0.8rem',
-                                                fontWeight: '600'
+                                                fontWeight: '800',
+                                                border: `1px solid ${lead.Status === 'Paid' ? '#10b981' : '#6366f1'}33`
                                             }}>
                                                 {lead.Status}
                                             </span>

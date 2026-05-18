@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, DollarSign, Download, FileDown, MessageSquare, CheckCircle } from 'lucide-react';
 import {
     BarChart as ReBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, Legend, ResponsiveContainer,
@@ -13,6 +13,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boast
 
 const Dashboard = ({ user, onLogout }) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [overview, setOverview] = useState(null);
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
@@ -216,48 +217,58 @@ const Dashboard = ({ user, onLogout }) => {
             }}>
                 <h2 style={{ color: '#6366f1', marginBottom: '40px', fontSize: '1.8rem', fontWeight: '800' }}>CRM Portal</h2>
                 <nav style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <NavItem to="/dashboard" active><LayoutDashboard size={20} /> Dashboard</NavItem>
-                    <NavItem to="/chat"><MessageSquare size={20} /> Internal Chat</NavItem>
-                    {user?.role !== 'Admin' && <NavItem to="/leads/new"><UserPlus size={20} /> New Lead</NavItem>}
-                    <NavItem to="/leads"><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Meetings Leads' : 'Leads List'}</NavItem>
+                    <NavItem to="/dashboard" active={location.pathname === '/dashboard'}><LayoutDashboard size={20} /> Dashboard</NavItem>
+                    <NavItem to="/chat" active={location.pathname === '/chat'}><MessageSquare size={20} /> Internal Chat</NavItem>
+                    {user?.role !== 'Admin' && <NavItem to="/leads/new" active={location.pathname === '/leads/new'}><UserPlus size={20} /> New Lead</NavItem>}
+                    <NavItem to="/leads" active={location.pathname === '/leads'}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Meetings Leads' : 'Leads List'}</NavItem>
                     {user?.role === 'Field Executive' && (
                         <>
-                            <NavItem to="/leads/my-created"><List size={20} /> Lead List</NavItem>
-                            <NavItem to="/leads/assigned"><UserPlus size={20} /> Assigned Call Leads</NavItem>
-                            <NavItem to="/leads/finalized"><CheckCircle size={20} /> Finalized Leads</NavItem>
+                            <NavItem to="/leads/my-created" active={location.pathname === '/leads/my-created'}><List size={20} /> Lead List</NavItem>
+                            <NavItem to="/leads/assigned" active={location.pathname === '/leads/assigned'}><UserPlus size={20} /> Assigned Call Leads</NavItem>
+                            <NavItem to="/leads/finalized" active={location.pathname === '/leads/finalized'}><CheckCircle size={20} /> Finalized Leads</NavItem>
                         </>
                     )}
                     {(user?.role === 'Team Lead' || user?.role === 'Call Executive') && (
                         <>
-                            {user?.role === 'Team Lead' && <NavItem to="/leads/interested"><BarChart size={20} /> Interested Leads</NavItem>}
-                            <NavItem to="/leads/lead-gen-followup"><Clock size={20} /> Lead Gen Follow-up</NavItem>
-                            {user?.role === 'Call Executive' && <NavItem to="/leads/assigned"><UserPlus size={20} /> Assigned Leads</NavItem>}
+                            {user?.role === 'Team Lead' && <NavItem to="/leads/interested" active={location.pathname === '/leads/interested'}><BarChart size={20} /> Interested Leads</NavItem>}
+                            <NavItem to="/leads/lead-gen-followup" active={location.pathname === '/leads/lead-gen-followup'}><Clock size={20} /> Lead Gen Follow-up</NavItem>
+                            {user?.role === 'Call Executive' && <NavItem to="/leads/assigned" active={location.pathname === '/leads/assigned'}><UserPlus size={20} /> Assigned Leads</NavItem>}
                             {user?.role === 'Team Lead' && (
                                 <>
-                                    <NavItem to="/leads/meeting-followup"><Calendar size={20} /> Meeting Follow-up</NavItem>
-                                    <NavItem to="/leads/quotation-needed"><FileText size={20} /> Quotation Requests</NavItem>
-                                    <NavItem to="/leads/payment-pending"><CreditCard size={20} /> Payments</NavItem>
-                                    <NavItem to="/tracking"><Navigation size={20} /> Live Tracking</NavItem>
+                                    <NavItem to="/leads/meeting-followup" active={location.pathname === '/leads/meeting-followup'}><Calendar size={20} /> Meeting Follow-up</NavItem>
+                                    <NavItem to="/leads/quotation-needed" active={location.pathname === '/leads/quotation-needed'}><FileText size={20} /> Quotation Requests</NavItem>
+                                    <NavItem to="/leads/payment-pending" active={location.pathname === '/leads/payment-pending'}><CreditCard size={20} /> Payments</NavItem>
+                                    <NavItem to="/tracking" active={location.pathname === '/tracking'}><Navigation size={20} /> Live Tracking</NavItem>
                                 </>
                             )}
                         </>
                     )}
                     {user?.role === 'Admin' && (
                         <>
-                            <NavItem to="/tracking"><Navigation size={20} /> Live Tracking</NavItem>
-                            <NavItem to="/admin"><Settings size={20} /> Admin Tools</NavItem>
-                            <NavItem to="/admin/history"><Activity size={20} /> Lead History</NavItem>
+                            <NavItem to="/tracking" active={location.pathname === '/tracking'}><Navigation size={20} /> Live Tracking</NavItem>
+                            <NavItem to="/admin" active={location.pathname === '/admin'}><Settings size={20} /> Admin Tools</NavItem>
+                            <NavItem to="/admin/history" active={location.pathname === '/admin/history'}><Activity size={20} /> Lead History</NavItem>
                         </>
                     )}
                     {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
                         <>
-                            <NavItem to="/admin/clients"><Users size={20} /> Clients</NavItem>
-                            <NavItem to="/admin/field-executives"><Users size={20} /> Field Executive Lists</NavItem>
-                            <NavItem to="/admin/call-executives"><Users size={20} /> Call Executive Lists</NavItem>
+                            <NavItem to="/admin/clients" active={location.pathname === '/admin/clients'}><Users size={20} /> Clients</NavItem>
+                            <NavItem to="/admin/field-executives" active={location.pathname === '/admin/field-executives'}><Users size={20} /> Field Executive Lists</NavItem>
+                            <NavItem to="/admin/call-executives" active={location.pathname === '/admin/call-executives'}><Users size={20} /> Call Executive Lists</NavItem>
                         </>
                     )}
                 </nav>
-                <button onClick={() => { onLogout(); navigate('/'); }} style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '15px', fontWeight: '600' }}>
+                <button 
+                    onClick={() => { 
+                        if ((user?.role === 'Field Executive' || user?.role === 'Call Executive') && isOnline) {
+                            alert('Please switch to offline before logout.');
+                            return;
+                        }
+                        onLogout(); 
+                        navigate('/'); 
+                    }} 
+                    style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '15px', fontWeight: '600' }}
+                >
                     <LogOut size={20} /> Logout
                 </button>
             </aside>
@@ -351,7 +362,7 @@ const Dashboard = ({ user, onLogout }) => {
                                         <input
                                             type="date"
                                             className="input-field"
-                                            style={{ padding: '8px 12px', width: '150px' }}
+                                            style={{ padding: '8px 12px', width: '150px', border: 'none' }}
                                             value={startDate}
                                             onChange={e => setStartDate(e.target.value)}
                                         />
@@ -361,7 +372,7 @@ const Dashboard = ({ user, onLogout }) => {
                                         <input
                                             type="date"
                                             className="input-field"
-                                            style={{ padding: '8px 12px', width: '150px' }}
+                                            style={{ padding: '8px 12px', width: '150px', border: 'none' }}
                                             value={endDate}
                                             onChange={e => setEndDate(e.target.value)}
                                         />
@@ -388,8 +399,9 @@ const Dashboard = ({ user, onLogout }) => {
                                                         tickLine={false}
                                                         tick={{ fontSize: 12, fill: '#94a3b8' }}
                                                         tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                        padding={{ left: 30, right: 30 }}
                                                     />
-                                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                                     />
@@ -432,8 +444,9 @@ const Dashboard = ({ user, onLogout }) => {
                                                         tickLine={false}
                                                         tick={{ fontSize: 12, fill: '#94a3b8' }}
                                                         tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                        padding={{ left: 30, right: 30 }}
                                                     />
-                                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                                         formatter={(val) => [`₹${val.toLocaleString()}`, '']}

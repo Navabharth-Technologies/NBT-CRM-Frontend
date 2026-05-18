@@ -46,14 +46,14 @@ const ClientList = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                     <div>
-                        <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '700', marginBottom: '10px' }}><ArrowLeft size={18} /> Back to Dashboard</button>
-                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0 }}>Client List</h1>
-                        <p style={{ color: '#64748b', marginTop: '5px' }}>Manage all successfully converted and partially paid leads (Clients).</p>
+                        <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '15px', width: 'fit-content' }}><ArrowLeft size={18} /> Back to Dashboard</button>
+                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Client List</h1>
+                        <p style={{ color: '#64748b', marginTop: '5px', paddingLeft: '26px' }}>Manage all successfully converted and partially paid leads (Clients).</p>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                        <div style={{ padding: '12px 24px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'inline-block' }}>
-                            <p style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '700', textTransform: 'uppercase', marginBottom: '4px' }}>Total Clients</p>
-                            <h2 style={{ color: '#10b981', margin: 0 }}>{clients.length}</h2>
+                        <div style={{ padding: '12px 24px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'inline-block', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
+                            <p style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase', marginBottom: '4px' }}>Total Clients</p>
+                            <h2 style={{ color: '#10b981', margin: 0, fontWeight: '800' }}>{clients.length}</h2>
                         </div>
                     </div>
                 </header>
@@ -75,12 +75,12 @@ const ClientList = ({ user }) => {
                 <div className="table-container" style={{ overflowX: 'auto', background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead>
-                            <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
-                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Client</th>
-                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Contact</th>
-                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Joined</th>
-                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase' }}>Status</th>
-                                <th style={{ padding: '16px 24px', color: '#64748b', fontWeight: '600', fontSize: '0.85rem', textTransform: 'uppercase', textAlign: 'right' }}>Actions</th>
+                            <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                                <th style={{ padding: '16px 24px' }}>Client</th>
+                                <th style={{ padding: '16px 24px' }}>Contact</th>
+                                <th style={{ padding: '16px 24px' }}>Joined</th>
+                                <th style={{ padding: '16px 24px' }}>Status</th>
+                                <th style={{ padding: '16px 24px', textAlign: 'right' }}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -88,26 +88,26 @@ const ClientList = ({ user }) => {
                                 <tr key={client.LeadID} className="table-row" style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s' }}>
                                     <td style={{ padding: '20px 24px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                            <div style={{ width: '40px', height: '40px', background: '#e0e7ff', color: '#4f46e5', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700' }}>
+                                            <div style={{ width: '40px', height: '40px', background: '#e0e7ff', color: '#4f46e5', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800' }}>
                                                 {client.FullName.charAt(0)}
                                             </div>
                                             <div>
-                                                <p style={{ margin: 0, fontWeight: '700', color: '#1e293b' }}>{client.FullName}</p>
-                                                <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                <p style={{ margin: 0, fontWeight: '800', color: '#0f172a', fontSize: '1rem' }}>{client.FullName}</p>
+                                                <p style={{ margin: 0, fontSize: '0.9rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}>
                                                     <Building size={12} /> {client.CompanyName || 'No Company'}
                                                 </p>
                                             </div>
                                         </div>
                                     </td>
                                     <td style={{ padding: '20px 24px' }}>
-                                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
-                                            <Mail size={14} color="#94a3b8" /> {client.Email || 'No Email'}
+                                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontWeight: '700' }}>
+                                            <Mail size={14} color="#6366f1" /> {client.Email || 'No Email'}
                                         </p>
-                                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                            <Phone size={14} color="#94a3b8" /> {client.Phone}
+                                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '800' }}>
+                                            <Phone size={14} color="#6366f1" /> {client.Phone}
                                         </p>
                                     </td>
-                                    <td style={{ padding: '20px 24px', color: '#475569', fontSize: '0.9rem' }}>
+                                    <td style={{ padding: '20px 24px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '700' }}>
                                         {new Date(client.UpdatedAt).toLocaleDateString()}
                                     </td>
                                     <td style={{ padding: '20px 24px' }}>

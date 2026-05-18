@@ -637,7 +637,7 @@ const ManageLead = ({ user }) => {
 
     const handleSaveServices = async () => {
         if (isOnlineRestricted()) return;
-        if (!editedServices.trim()) return alert('Services cannot be empty.');
+        if (!editedServices.trim() || editedServices.trim().length < 3) return alert('Services must be at least 3 characters long.');
         setSavingServices(true);
         try {
             const res = await fetch(`${API_URL}/api/leads/${id}/services`, {
@@ -742,7 +742,7 @@ const ManageLead = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1100px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '600', marginBottom: '10px' }}>← Back to Leads</button>
+                        <button onClick={() => navigate(-1)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '15px', padding: '8px 14px' }}>← Back to Leads</button>
                         <h1 style={{ margin: 0 }}>Lead Strategy & Actions</h1>
                     </div>
                     <div style={{ textAlign: 'right' }}>
@@ -754,7 +754,7 @@ const ManageLead = ({ user }) => {
                     <h3 style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}><Building size={20} color="#6366f1" /> Customer Details</h3>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '25px' }}>
                         <div><p style={labelStyle}>Full Name</p><p style={{ fontSize: '1.2rem', fontWeight: '700' }}>{lead.FullName}</p></div>
-                        <div><p style={labelStyle}>Company</p><p style={{ fontSize: '1.1rem', fontWeight: '600' }}>{lead.CompanyName || 'Not Specified'}</p></div>
+                        <div><p style={labelStyle}>Company</p><p style={{ fontSize: '1.2rem', fontWeight: '800', color: '#1e293b' }}>{lead.CompanyName || 'Not Specified'}</p></div>
                         <div><p style={labelStyle}>Phone</p><p style={{ fontWeight: '600' }}>{lead.Phone}</p></div>
                         <div><p style={labelStyle}>Email</p><p style={{ fontWeight: '600' }}>{lead.Email || 'No Email'}</p></div>
                         <div style={{ gridColumn: 'span 2', marginTop: '10px', padding: '15px', background: '#f1f5f9', borderRadius: '12px' }}>
@@ -765,7 +765,7 @@ const ManageLead = ({ user }) => {
                         <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Time</p><p style={{ fontWeight: '600' }}>{lead.MeetingTime || 'N/A'}</p></div>
                         <div style={{ gridColumn: 'span 2', marginTop: '10px' }}>
                             <p style={labelStyle}>Services Interested</p>
-                            <p style={{ fontWeight: '700', color: '#6366f1' }}>{lead.ServiceInterested || 'N/A'}</p>
+                            <p style={{ fontWeight: '800', color: '#6366f1', fontSize: '1.1rem' }}>{lead.ServiceInterested || 'N/A'}</p>
                         </div>
                         {(lead.Status === 'Rejected' || lead.Status === 'Removed') && (
                             <div style={{ gridColumn: 'span 2', marginTop: '10px', padding: '15px', background: '#fee2e2', borderRadius: '12px' }}>
@@ -793,12 +793,12 @@ const ManageLead = ({ user }) => {
                                     )}
                                     {user?.role === 'Admin' && (
                                         <button
-                                            className="btn-primary"
-                                            style={{ background: '#ef4444', width: '100%' }}
+                                            className="btn-danger"
+                                            style={{ width: '100%' }}
                                             onClick={handleDeleteLead}
                                             disabled={submitting}
                                         >
-                                            {submitting ? 'Deleting...' : 'Remove Client Permanently'}
+                                            {submitting ? 'Deleting...' : 'Delete Client Permanently'}
                                         </button>
                                     )}
                                 </div>
@@ -835,12 +835,12 @@ const ManageLead = ({ user }) => {
                                     )}
                                     {user?.role === 'Admin' && lead.Status !== 'Paid' && (
                                         <button
-                                            className="btn-primary"
-                                            style={{ background: '#ef4444', flex: 1 }}
+                                            className="btn-danger"
+                                            style={{ flex: 1 }}
                                             onClick={handleDeleteLead}
                                             disabled={submitting}
                                         >
-                                            Remove Lead
+                                            Delete Lead
                                         </button>
                                     )}
                                 </>
@@ -984,7 +984,7 @@ const ManageLead = ({ user }) => {
                                 {isMeetingCompleted || lead.Status === 'Quotation Needed' ? (
                                     <>
                                         <label style={labelStyle}>Meeting Notes *</label>
-                                        <textarea className="input-field" style={{ height: '100px', marginBottom: '20px' }} value={notes} onChange={e => setNotes(stripEmojis(e.target.value))} placeholder="Summary..." />
+                                        <textarea className="input-field" style={{ height: '100px', marginBottom: '20px' }} value={notes} onChange={e => setNotes(stripEmojis(e.target.value))} placeholder="Enter detailed meeting summary..." required />
 
                                         <div style={{ marginBottom: '25px', padding: '15px', background: '#f0f4ff', borderRadius: '12px', border: '1px solid #dbeafe' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
@@ -994,7 +994,7 @@ const ManageLead = ({ user }) => {
                                                 ) : (
                                                     <div style={{ display: 'flex', gap: '10px' }}>
                                                         <button onClick={handleSaveServices} disabled={savingServices} style={{ background: '#10b981', border: 'none', color: 'white', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 10px', borderRadius: '6px' }}>{savingServices ? 'Saving...' : 'Save'}</button>
-                                                        <button onClick={() => setIsEditingServices(false)} style={{ background: '#e2e8f0', border: 'none', color: '#475569', fontSize: '0.75rem', fontWeight: 'bold', cursor: 'pointer', padding: '4px 10px', borderRadius: '6px' }}>Cancel</button>
+                                                        <button onClick={() => setIsEditingServices(false)} className="btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>Cancel</button>
                                                     </div>
                                                 )}
                                             </div>
@@ -1129,7 +1129,7 @@ const ManageLead = ({ user }) => {
                                 )}
                             </>
                         )}
-                        <button style={{ width: '100%', marginTop: '10px', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }} onClick={() => setShowModal(false)}>Cancel</button>
+                        <button className="btn-secondary" style={{ width: '100%', marginTop: '15px', padding: '12px' }} onClick={() => setShowModal(false)}>Cancel</button>
                     </div>
                 </div>
             )}
@@ -1297,7 +1297,7 @@ const ManageLead = ({ user }) => {
                             <button className="btn-primary" onClick={handleAcceptPayment} disabled={submitting}>
                                 {submitting ? 'Recording...' : (isBalancePayment ? 'Confirm Balance Payment' : 'Confirm Initial Payment')}
                             </button>
-                            <button style={{ width: '100%', marginTop: '10px', background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }} onClick={() => setShowPaymentModal(false)}>Cancel</button>
+                            <button className="btn-secondary" style={{ width: '100%', marginTop: '15px', padding: '12px' }} onClick={() => setShowPaymentModal(false)}>Cancel</button>
                         </div>
                     </div>
                 </div>
@@ -1321,7 +1321,7 @@ const ManageLead = ({ user }) => {
                             <button className="btn-primary" style={{ flex: 1, background: '#ef4444' }} onClick={handleRejectSubmit} disabled={submitting}>
                                 {submitting ? 'Processing...' : 'Confirm Reject'}
                             </button>
-                            <button className="btn-primary" style={{ flex: 1, background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowRejectModal(false)}>
+                            <button className="btn-secondary" style={{ flex: 1 }} onClick={() => setShowRejectModal(false)}>
                                 Cancel
                             </button>
                         </div>
@@ -1347,7 +1347,7 @@ const ManageLead = ({ user }) => {
                             <button className="btn-primary" style={{ flex: 1, background: '#ef4444' }} onClick={handleRemoveClientSubmit} disabled={submitting}>
                                 {submitting ? 'Processing...' : 'Confirm Removal'}
                             </button>
-                            <button className="btn-primary" style={{ flex: 1, background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowRemoveClientModal(false)}>
+                            <button className="btn-secondary" style={{ flex: 1 }} onClick={() => setShowRemoveClientModal(false)}>
                                 Cancel
                             </button>
                         </div>
@@ -1466,10 +1466,10 @@ const ManageLead = ({ user }) => {
                         </div>
 
                         <div style={{ display: 'flex', gap: '10px' }}>
-                            <button className="btn-primary" onClick={handleQuickEditServices} disabled={submitting}>
+                                <button className="btn-primary" onClick={handleQuickEditServices} disabled={submitting}>
                                 {submitting ? 'Processing...' : (includeQuotation ? 'Save & Send Quotation' : 'Save Services')}
                             </button>
-                            <button className="btn-primary" style={{ background: '#f1f5f9', color: '#64748b' }} onClick={() => setShowEditServiceModal(false)}>
+                            <button className="btn-secondary" onClick={() => setShowEditServiceModal(false)}>
                                 Cancel
                             </button>
                         </div>

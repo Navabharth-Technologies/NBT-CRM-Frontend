@@ -47,8 +47,8 @@ const QuotationNeededLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Quotation Requests</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads waiting for quotation upload after FE meeting.</p>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Quotation Needed</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Leads waiting for quotation generation after meetings.</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#10b981' }}>
@@ -83,7 +83,7 @@ const QuotationNeededLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#64748b', fontSize: '0.85rem' }}>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '16px 20px' }}>S.No</th>
                                     <th style={{ padding: '16px 20px' }}>Lead Name</th>
                                     <th style={{ padding: '16px 20px' }}>Company</th>
@@ -94,12 +94,12 @@ const QuotationNeededLeads = ({ user }) => {
                             </thead>
                             <tbody>
                                 {filtered.map((lead, index) => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
                                         <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{index + 1}</td>
-                                        <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.AssignedToName || lead.AssignedTo || 'FE'}</td>
+                                        <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.AssignedToName || lead.AssignedTo || 'FE'}</td>
                                         <td style={{ padding: '16px 20px' }}>
                                             <button
                                                 onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}

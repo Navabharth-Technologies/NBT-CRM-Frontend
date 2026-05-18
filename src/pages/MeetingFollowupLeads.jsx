@@ -110,7 +110,7 @@ const MeetingFollowupLeads = ({ user }) => {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '20px' }}>Client / Company</th>
                                     <th style={{ padding: '20px' }}>Next Follow-up</th>
                                     <th style={{ padding: '20px' }}>Preferred Time</th>
@@ -121,19 +121,19 @@ const MeetingFollowupLeads = ({ user }) => {
                             </thead>
                             <tbody>
                                 {filtered.map(lead => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s', ':hover': { background: '#fbfcfe' } }}>
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9', transition: '0.2s' }}>
                                         <td style={{ padding: '20px' }}>
-                                            <p style={{ fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>{lead.FullName}</p>
-                                            <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{lead.CompanyName || 'No Company'}</p>
+                                            <p style={{ fontWeight: '800', color: '#0f172a', marginBottom: '4px', fontSize: '1rem' }}>{lead.FullName}</p>
+                                            <p style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: '700' }}>{lead.CompanyName || 'No Company'}</p>
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', fontWeight: '600' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontWeight: '800' }}>
                                                 <Calendar size={14} />
                                                 {lead.MeetingFollowupDate ? new Date(lead.MeetingFollowupDate).toLocaleDateString() : 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '800' }}>
                                                 <Clock size={14} />
                                                 {lead.MeetingFollowupTime || 'N/A'}
                                             </div>
@@ -143,14 +143,15 @@ const MeetingFollowupLeads = ({ user }) => {
                                                 const sc = statusColors[lead.Status] || { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' };
                                                 return (
                                                     <span style={{ 
-                                                        padding: '4px 12px', 
+                                                        padding: '6px 14px', 
                                                         background: sc.bg, 
                                                         color: sc.color, 
                                                         borderRadius: '20px', 
                                                         fontSize: '0.8rem', 
-                                                        fontWeight: '600',
+                                                        fontWeight: '800',
                                                         textTransform: 'capitalize',
-                                                        whiteSpace: 'nowrap'
+                                                        whiteSpace: 'nowrap',
+                                                        border: `1px solid ${sc.color}33`
                                                     }}>
                                                         {lead.Status}
                                                     </span>
@@ -158,7 +159,7 @@ const MeetingFollowupLeads = ({ user }) => {
                                             })()}
                                         </td>
                                         <td style={{ padding: '20px' }}>
-                                            <span style={{ fontSize: '0.85rem', color: '#6366f1', background: 'rgba(99,102,241,0.05)', padding: '6px 12px', borderRadius: '20px', fontWeight: '600' }}>
+                                            <span style={{ fontSize: '0.85rem', color: '#4f46e5', background: 'rgba(79, 70, 229, 0.08)', padding: '8px 14px', borderRadius: '20px', fontWeight: '800', border: '1px solid rgba(79, 70, 229, 0.2)' }}>
                                                 {lead.ServiceInterested || 'N/A'}
                                             </span>
                                         </td>

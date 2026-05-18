@@ -91,8 +91,9 @@ function App() {
                 },
                 icon: '🔔'
             });
-            // Also trigger a refresh in UserHeader if possible, 
-            // but for now, simple toast is what user requested.
+            
+            // Dispatch event for real-time list updates
+            window.dispatchEvent(new CustomEvent('refresh_notifications'));
         });
 
         return () => {

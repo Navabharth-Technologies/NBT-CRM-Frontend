@@ -63,11 +63,11 @@ const InterestedLeads = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Interested Leads</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Newly generated leads waiting for meeting scheduling.</p>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Interested Leads</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Newly generated leads waiting for meeting scheduling.</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', color: '#6366f1' }}>
                             {leads.length} Active Leads
                         </span>
                         <button onClick={fetchInterestedLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
@@ -91,21 +91,21 @@ const InterestedLeads = ({ user }) => {
                         <div style={{ display: 'flex', gap: '5px', background: 'white', padding: '5px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                             <button
                                 onClick={() => setFilterType('all')}
-                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem', background: filterType === 'all' ? '#e0e7ff' : 'transparent', color: filterType === 'all' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '800', fontSize: '0.85rem', background: filterType === 'all' ? '#e0e7ff' : 'transparent', color: filterType === 'all' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
                             >
                                 All
                             </button>
                             <button
                                 onClick={() => setFilterType('call_executive')}
-                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem', background: filterType === 'call_executive' ? '#e0e7ff' : 'transparent', color: filterType === 'call_executive' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '800', fontSize: '0.85rem', background: filterType === 'call_executive' ? '#e0e7ff' : 'transparent', color: filterType === 'call_executive' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
                             >
-                                Call Executive Leads
+                                CE Leads
                             </button>
                             <button
-                                onClick={() => setFilterType('self')}
-                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem', background: filterType === 'self' ? '#e0e7ff' : 'transparent', color: filterType === 'self' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                                onClick={() => setFilterType('team_lead')}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '800', fontSize: '0.85rem', background: filterType === 'team_lead' ? '#e0e7ff' : 'transparent', color: filterType === 'team_lead' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
                             >
-                                Self Created Leads
+                                TL Leads
                             </button>
                         </div>
                     )}
@@ -113,34 +113,31 @@ const InterestedLeads = ({ user }) => {
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
                     {loading ? (
-                        <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-                            <Loader size={20} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
+                        <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
+                            <Loader size={24} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
                         </div>
                     ) : filtered.length === 0 ? (
-                        <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8' }}>
+                        <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8' }}>
                             No interested leads found.
                         </div>
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#64748b', fontSize: '0.85rem' }}>
-                                    <th style={{ padding: '16px 20px' }}>S.No</th>
-                                    <th style={{ padding: '16px 20px' }}>Lead Name</th>
-                                    <th style={{ padding: '16px 20px' }}>Company</th>
-                                    <th style={{ padding: '16px 20px' }}>Service</th>
-                                    <th style={{ padding: '16px 20px' }}>Created By</th>
-                                    <th style={{ padding: '16px 20px' }}>Assignment</th>
-                                    <th style={{ padding: '16px 20px' }}>Actions</th>
+                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                                    <th style={{ padding: '20px' }}>Lead Name</th>
+                                    <th style={{ padding: '20px' }}>Company</th>
+                                    <th style={{ padding: '20px' }}>Services</th>
+                                    <th style={{ padding: '20px' }}>Assignment</th>
+                                    <th style={{ padding: '20px' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.map((lead, index) => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                        <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{index + 1}</td>
-                                        <td style={{ padding: '16px 20px', fontWeight: '600' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.CompanyName || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#94a3b8' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '500' }}>{lead.CreatorName || 'N/A'}</td>
+                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                        <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
+                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.CreatorName || 'N/A'}</td>
                                         <td style={{ padding: '16px 20px' }}>
                                             {lead.AssignedToRole === 'Field Executive' ? (
                                                 <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned ({lead.AssignedToName})</span>
