@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, DollarSign, Download, FileDown, MessageSquare, CheckCircle } from 'lucide-react';
+import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, IndianRupee, Download, FileDown, MessageSquare, CheckCircle } from 'lucide-react';
 import {
     BarChart as ReBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, Legend, ResponsiveContainer,
     AreaChart, Area
@@ -424,7 +424,7 @@ const Dashboard = ({ user, onLogout }) => {
                                 {/* Revenue Chart */}
                                 <div id="financial-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '400px', background: 'white' }}>
                                     <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                        <DollarSign size={18} color="#10b981" /> Financial Trends
+                                        <IndianRupee size={18} color="#10b981" /> Financial Trends
                                     </h3>
                                     {loadingCharts ? (
                                         <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
