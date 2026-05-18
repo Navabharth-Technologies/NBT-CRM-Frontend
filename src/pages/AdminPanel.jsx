@@ -58,34 +58,41 @@ const AdminPanel = ({ user }) => {
 
     // Browser back button intercept — handle internal view navigation within /admin
     useEffect(() => {
+        // Push initial 'home' state so we can detect when user is going back to dashboard
+        if (!window.history.state?.adminView) {
+            window.history.replaceState({ adminView: 'home' }, '', '/admin');
+        }
+
         const handlePopState = (e) => {
             const state = e.state;
             if (state?.adminView === 'form') {
-                // Came back from somewhere else to form — shouldn't happen normally
-                // pop once more to go to list
+                // Shouldn't normally land here; pop again to go to list
                 window.history.go(-1);
             } else if (state?.adminView === 'list') {
-                // Go back from form to list
+                // Going back from form → show role list
                 setIsCreating(false);
                 setIsEditing(false);
                 setEditingUserId(null);
                 setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' });
-            } else {
-                // Go back from list to home (role selector)
+            } else if (state?.adminView === 'home') {
+                // Going back from list → show admin home (role selector)
                 setSelectedRole(null);
                 setIsCreating(false);
                 setIsEditing(false);
                 localStorage.removeItem('admin_panel_selected_role');
+            } else {
+                // No adminView state = user is going back past the admin home → go to dashboard
+                navigate('/dashboard', { replace: true });
             }
         };
         window.addEventListener('popstate', handlePopState);
         return () => window.removeEventListener('popstate', handlePopState);
-    }, []);
+    }, [navigate]);
 
     const handleSelectRole = (role) => {
         setSelectedRole(role);
         localStorage.setItem('admin_panel_selected_role', role);
-        // Push a new history state so browser back returns here
+        // Push a new history state so browser back returns to home
         window.history.pushState({ adminView: 'list', role }, '', '/admin');
         fetchUsersForRole(role);
     };
