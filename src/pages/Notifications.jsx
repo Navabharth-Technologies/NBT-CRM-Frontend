@@ -123,7 +123,7 @@ const Notifications = ({ user }) => {
                     </button>
                     <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
                         <button
-                            onClick={fetchNotifications}
+                            onClick={() => fetchNotifications(false)}
                             disabled={loading}
                             style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f1f5f9', border: '1px solid #e2e8f0', color: '#6366f1', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: '700', fontSize: '0.9rem' }}
                         >
