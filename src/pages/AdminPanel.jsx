@@ -13,7 +13,7 @@ const getAuthHeader = () => ({
 
 const AdminPanel = ({ user }) => {
     const navigate = useNavigate();
-    const [selectedRole, setSelectedRole] = useState(localStorage.getItem('admin_panel_selected_role') || null);
+    const [selectedRole, setSelectedRole] = useState(null);
     const [users, setUsers] = useState({ 'Call Executive': [], 'Team Lead': [], 'Field Executive': [] });
     const [summary, setSummary] = useState({ 'Call Executive': 0, 'Team Lead': 0, 'Field Executive': 0 });
     const [loadingUsers, setLoadingUsers] = useState(false);
@@ -98,19 +98,11 @@ const AdminPanel = ({ user }) => {
     };
 
     const goBackToList = () => {
-        setIsCreating(false);
-        setIsEditing(false);
-        setEditingUserId(null);
-        setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' });
-        window.history.pushState({ adminView: 'list', role: selectedRole }, '', '/admin');
+        window.history.back();
     };
 
     const goBackToHome = () => {
-        setSelectedRole(null);
-        setIsCreating(false);
-        setIsEditing(false);
-        localStorage.removeItem('admin_panel_selected_role');
-        window.history.pushState({ adminView: 'home' }, '', '/admin');
+        window.history.back();
     };
 
     const handleEmployeeChange = (e) => {
@@ -277,7 +269,7 @@ const AdminPanel = ({ user }) => {
                         className="btn-secondary"
                         style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
-                        <ArrowLeft size={20} /> Back to Dashboard
+                        <ArrowLeft size={20} /> Back to Admin Control Center
                     </button>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
@@ -381,6 +373,13 @@ const AdminPanel = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Admin Control Center" />
             <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }}>
+                <button
+                    onClick={() => navigate('/dashboard', { replace: true })}
+                    className="btn-secondary"
+                    style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={20} /> Back to Dashboard
+                </button>
                 <h1 style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '40px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>
                     <Shield size={32} color="#6366f1" /> Admin Dashboard
                 </h1>
