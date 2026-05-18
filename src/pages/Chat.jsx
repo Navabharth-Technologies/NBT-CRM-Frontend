@@ -28,10 +28,16 @@ const Chat = ({ user }) => {
         fetchContacts();
     }, []);
 
-    const filtered = contacts.filter(c =>
-        c.EmployeeName.toLowerCase().includes(search.toLowerCase()) ||
-        c.Role.toLowerCase().includes(search.toLowerCase())
-    );
+    const currentUserId = user?.id || user?.UserID;
+    const currentUserEmail = user?.email || user?.Email;
+
+    const filtered = contacts.filter(c => {
+        if (currentUserId && String(c.UserID) === String(currentUserId)) return false;
+        if (currentUserEmail && c.Email && c.Email.toLowerCase() === currentUserEmail.toLowerCase()) return false;
+
+        return c.EmployeeName.toLowerCase().includes(search.toLowerCase()) ||
+               c.Role.toLowerCase().includes(search.toLowerCase());
+    });
 
     const openChat = (contact) => {
         window.dispatchEvent(new CustomEvent('open_chat', { detail: contact }));
