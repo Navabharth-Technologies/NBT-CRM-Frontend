@@ -190,7 +190,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                     <th style={{ padding: '16px 20px' }}>Company</th>
                                     <th style={{ padding: '16px 20px' }}>Status</th>
                                     <th style={{ padding: '16px 20px' }}>Assignment</th>
-                                    <th style={{ padding: '16px 20px' }}>Action</th>
+                                     <th style={{ padding: '16px 20px', textAlign: 'center' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -236,7 +236,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                                 <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Pending</span>
                                             )}
                                         </td>
-                                        <td style={{ padding: '20px', display: 'flex', gap: '10px' }}>
+                                        <td style={{ padding: '20px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
                                             {user?.role === 'Team Lead' && (
                                                 <button
                                                     onClick={() => setSelectingLead(lead)}

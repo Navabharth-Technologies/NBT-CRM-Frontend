@@ -115,7 +115,7 @@ const MeetingFollowupLeads = ({ user }) => {
                                     <th style={{ padding: '20px' }}>Preferred Time</th>
                                     <th style={{ padding: '20px' }}>Status</th>
                                     <th style={{ padding: '20px' }}>Service</th>
-                                    <th style={{ padding: '20px' }}>Action</th>
+                                    <th style={{ padding: '20px', textAlign: 'center' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -162,7 +162,7 @@ const MeetingFollowupLeads = ({ user }) => {
                                                 {lead.ServiceInterested || 'N/A'}
                                             </span>
                                         </td>
-                                        <td style={{ padding: '20px', display: 'flex', gap: '10px' }}>
+                                        <td style={{ padding: '20px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
                                             {user?.role === 'Team Lead' && (
                                                 <button
                                                     onClick={() => setSelectingLead(lead)}
