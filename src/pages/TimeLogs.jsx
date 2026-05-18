@@ -37,6 +37,19 @@ const TimeLogs = ({ user }) => {
         fetchLogs();
     }, [id, startDate, endDate]);
 
+    useEffect(() => {
+        if (user?.role === 'Admin') {
+            window.history.pushState(null, null, window.location.pathname);
+            const handlePopState = (e) => {
+                navigate('/admin', { replace: true });
+            };
+            window.addEventListener('popstate', handlePopState);
+            return () => {
+                window.removeEventListener('popstate', handlePopState);
+            };
+        }
+    }, [navigate, user]);
+
     const processLogs = (rawLogs) => {
         if (!rawLogs || rawLogs.length === 0) return [];
 

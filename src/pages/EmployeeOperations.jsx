@@ -35,6 +35,19 @@ const EmployeeOperations = ({ user }) => {
         fetchStats();
     }, [id, startDate, endDate]);
 
+    useEffect(() => {
+        if (user?.role === 'Admin') {
+            window.history.pushState(null, null, window.location.pathname);
+            const handlePopState = (e) => {
+                navigate('/admin', { replace: true });
+            };
+            window.addEventListener('popstate', handlePopState);
+            return () => {
+                window.removeEventListener('popstate', handlePopState);
+            };
+        }
+    }, [navigate, user]);
+
     if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="animate-spin" /></div>;
     if (error) return <div style={{ padding: '40px', textAlign: 'center' }}><p>{error}</p></div>;
     if (!data) return null;
@@ -56,7 +69,7 @@ const EmployeeOperations = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
             <UserHeader user={user} title="Performance Analysis" />
             <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px' }}>
-                <button onClick={() => navigate('/admin')} className="btn-secondary" style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}><ArrowLeft size={18} /> Back</button>
+                <button onClick={() => navigate('/admin', { replace: true })} className="btn-secondary" style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}><ArrowLeft size={18} /> Back</button>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px' }}>
                     <div>
                         <h1 style={{ margin: 0 }}>{employee.EmployeeName}</h1>
