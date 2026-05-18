@@ -171,7 +171,7 @@ const LeadForm = ({ user }) => {
                 return;
             }
             alert('Lead created successfully!');
-            navigate('/leads');
+            navigate('/leads', { replace: true });
         } catch (err) {
             setSubmitError('Cannot connect to server. Is the backend running?');
         }
@@ -366,7 +366,7 @@ const LeadForm = ({ user }) => {
                         <button 
                             type="button" 
                             className="btn-secondary" 
-                            onClick={() => navigate('/leads')}
+                            onClick={() => navigate('/leads', { replace: true })}
                         >
                             Cancel
                         </button>

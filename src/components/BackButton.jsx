@@ -8,9 +8,9 @@ const BackButton = ({ to, label = 'Back' }) => {
         e.preventDefault();
         e.stopPropagation();
         if (to) {
-            navigate(to);
+            navigate(to, { replace: true });
         } else {
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         }
     };
 

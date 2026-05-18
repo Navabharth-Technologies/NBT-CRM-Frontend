@@ -115,7 +115,7 @@ const Notifications = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <button
-                        onClick={() => navigate('/dashboard')}
+                        onClick={() => navigate('/dashboard', { replace: true })}
                         className="btn-secondary"
                         style={{ display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >

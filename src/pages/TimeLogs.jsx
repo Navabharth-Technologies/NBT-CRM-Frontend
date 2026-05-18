@@ -81,7 +81,7 @@ const TimeLogs = ({ user }) => {
             <UserHeader user={user} title="Availability Logs" />
             <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px' }} className="fade-in">
                 <button
-                    onClick={() => navigate('/dashboard')}
+                    onClick={() => navigate('/dashboard', { replace: true })}
                     className="btn-secondary"
                     style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                 >
