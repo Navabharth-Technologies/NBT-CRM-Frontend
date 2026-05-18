@@ -398,13 +398,17 @@ const Dashboard = ({ user, onLogout }) => {
                                                 <ReBarChart data={timeData}>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                                                     <XAxis
-                                                        dataKey="label"
-                                                        axisLine={false}
-                                                        tickLine={false}
-                                                        tick={{ fontSize: 12, fill: '#94a3b8' }}
-                                                        tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
-                                                        padding={{ left: 30, right: 30 }}
-                                                    />
+                                                         dataKey="label"
+                                                         axisLine={false}
+                                                         tickLine={false}
+                                                         tick={{ fontSize: 11, fill: '#94a3b8' }}
+                                                         tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                         padding={{ left: 20, right: 20 }}
+                                                         interval={0}
+                                                         angle={-30}
+                                                         textAnchor="end"
+                                                         height={50}
+                                                     />
                                                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
@@ -443,13 +447,17 @@ const Dashboard = ({ user, onLogout }) => {
                                                     </defs>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                                                     <XAxis
-                                                        dataKey="label"
-                                                        axisLine={false}
-                                                        tickLine={false}
-                                                        tick={{ fontSize: 12, fill: '#94a3b8' }}
-                                                        tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
-                                                        padding={{ left: 30, right: 30 }}
-                                                    />
+                                                         dataKey="label"
+                                                         axisLine={false}
+                                                         tickLine={false}
+                                                         tick={{ fontSize: 11, fill: '#94a3b8' }}
+                                                         tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                         padding={{ left: 20, right: 20 }}
+                                                         interval={0}
+                                                         angle={-30}
+                                                         textAnchor="end"
+                                                         height={50}
+                                                     />
                                                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
