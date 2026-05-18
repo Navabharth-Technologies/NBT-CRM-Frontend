@@ -127,8 +127,9 @@ const InterestedLeads = ({ user }) => {
                                     <th style={{ padding: '20px' }}>Lead Name</th>
                                     <th style={{ padding: '20px' }}>Company</th>
                                     <th style={{ padding: '20px' }}>Services</th>
-                                    <th style={{ padding: '20px' }}>Assignment</th>
-                                    <th style={{ padding: '20px' }}>Action</th>
+                                    <th style={{ padding: '20px' }}>Created By</th>
+                                    <th style={{ padding: '20px' }}>Status</th>
+                                    <th style={{ padding: '20px' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
