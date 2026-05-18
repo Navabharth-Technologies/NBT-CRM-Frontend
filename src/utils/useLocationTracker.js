@@ -54,7 +54,7 @@ const useLocationTracker = (user) => {
             if (watchIdRef.current) navigator.geolocation.clearWatch(watchIdRef.current);
             if (socketRef.current) socketRef.current.disconnect();
         };
-    }, [user]);
+    }, [user?.id, user?.UserID, user?.role, user?.IsOnline]);
 
     return null;
 };

@@ -100,7 +100,7 @@ function App() {
             socket.off('notification');
             socket.disconnect();
         };
-    }, [user]);
+    }, [user?.id, user?.UserID, user?.role]);
 
     const handleLogin = (userData) => {
         setUser(userData);
