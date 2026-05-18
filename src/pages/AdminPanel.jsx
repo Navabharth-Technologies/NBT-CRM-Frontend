@@ -13,7 +13,7 @@ const getAuthHeader = () => ({
 
 const AdminPanel = ({ user }) => {
     const navigate = useNavigate();
-    const [selectedRole, setSelectedRole] = useState(null);
+    const [selectedRole, setSelectedRole] = useState(localStorage.getItem('admin_panel_selected_role') || null);
     const [users, setUsers] = useState({ 'Call Executive': [], 'Team Lead': [], 'Field Executive': [] });
     const [summary, setSummary] = useState({ 'Call Executive': 0, 'Team Lead': 0, 'Field Executive': 0 });
     const [loadingUsers, setLoadingUsers] = useState(false);
@@ -40,6 +40,12 @@ const AdminPanel = ({ user }) => {
 
     useEffect(() => { fetchSummary(); }, [fetchSummary]);
 
+    useEffect(() => {
+        if (selectedRole) {
+            fetchUsersForRole(selectedRole);
+        }
+    }, [selectedRole, fetchUsersForRole]);
+
     const fetchUsersForRole = useCallback(async (role) => {
         setLoadingUsers(true);
         try {
@@ -52,6 +58,11 @@ const AdminPanel = ({ user }) => {
 
     const handleSelectRole = (role) => {
         setSelectedRole(role);
+        if (role) {
+            localStorage.setItem('admin_panel_selected_role', role);
+        } else {
+            localStorage.removeItem('admin_panel_selected_role');
+        }
         fetchUsersForRole(role);
     };
 
@@ -213,7 +224,7 @@ const AdminPanel = ({ user }) => {
                 <UserHeader user={user} title="Admin Control Center" />
                 <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }} className="fade-in">
                     <button
-                        onClick={() => { setSelectedRole(null); setIsCreating(false); setIsEditing(false); }}
+                        onClick={() => { setSelectedRole(null); localStorage.removeItem('admin_panel_selected_role'); setIsCreating(false); setIsEditing(false); }}
                         className="btn-secondary"
                         style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
