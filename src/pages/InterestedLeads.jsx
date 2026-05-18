@@ -129,26 +129,26 @@ const InterestedLeads = ({ user }) => {
                                     <th style={{ padding: '20px' }}>Services</th>
                                     <th style={{ padding: '20px' }}>Created By</th>
                                     <th style={{ padding: '20px' }}>Status</th>
-                                    <th style={{ padding: '20px' }}>Actions</th>
+                                    <th style={{ padding: '20px', textAlign: 'center' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filtered.map((lead, index) => (
-                                    <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                        <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
-                                        <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.CreatorName || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px' }}>
-                                            {lead.AssignedToRole === 'Field Executive' ? (
-                                                <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned ({lead.AssignedToName})</span>
-                                            ) : lead.AssignedToRole === 'Call Executive' ? (
-                                                <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Needs Field Exec</span>
-                                            ) : (
-                                                <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Pending</span>
-                                            )}
-                                        </td>
-                                        <td style={{ padding: '16px 20px', display: 'flex', gap: '12px' }}>
+                                     <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                         <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
+                                         <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
+                                         <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                         <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.CreatorName || 'N/A'}</td>
+                                         <td style={{ padding: '16px 20px' }}>
+                                             {lead.AssignedToRole === 'Field Executive' ? (
+                                                 <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned ({lead.AssignedToName})</span>
+                                             ) : lead.AssignedToRole === 'Call Executive' ? (
+                                                 <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Needs Field Exec</span>
+                                             ) : (
+                                                 <span style={{ color: '#f59e0b', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(245, 158, 11, 0.1)', borderRadius: '20px' }}>Pending</span>
+                                             )}
+                                         </td>
+                                         <td style={{ padding: '16px 20px', display: 'flex', gap: '12px', justifyContent: 'center' }}>
                                             <button
                                                 onClick={() => setSelectingLead(lead)}
                                                 disabled={lead.AssignedToRole === 'Field Executive'}
