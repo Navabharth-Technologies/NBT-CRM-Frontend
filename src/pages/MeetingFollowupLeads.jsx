@@ -86,8 +86,7 @@ const MeetingFollowupLeads = ({ user }) => {
                 <div style={{ position: 'relative', marginBottom: '24px' }}>
                     <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                     <input
-                        className="input-field"
-                        style={{ paddingLeft: '44px' }}
+                        className="search-input"
                         placeholder="Search by name, company, or service..."
                         value={search}
                         onChange={e => setSearch(stripEmojis(e.target.value))}

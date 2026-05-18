@@ -40,9 +40,7 @@ const UserHeader = ({ user, title, onLogout }) => {
             const handleRefresh = () => fetchNotifications();
             window.addEventListener('refresh_notifications', handleRefresh);
             
-            const interval = setInterval(fetchNotifications, 30000);
             return () => {
-                clearInterval(interval);
                 window.removeEventListener('refresh_notifications', handleRefresh);
             };
         }
@@ -93,7 +91,11 @@ const UserHeader = ({ user, title, onLogout }) => {
 
     return (
         <header style={{ height: '75px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', borderBottom: '1px solid #f1f5f9', background: 'white', position: 'relative', zIndex: 100 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+            <div 
+                style={{ display: 'flex', alignItems: 'center', gap: '15px', cursor: 'pointer' }}
+                onClick={() => navigate('/dashboard')}
+                title="Go to Dashboard"
+            >
                 <img src={logo} alt="Navabharath Logo" style={{ height: '70px', objectFit: 'contain' }} />
                 <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1e293b', margin: 0 }}>{title || 'Overview'}</h3>
             </div>

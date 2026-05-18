@@ -52,13 +52,12 @@ const Chat = ({ user }) => {
                     <p style={{ color: '#64748b' }}>Connect with your team members instantly. Messages are secure and role-restricted.</p>
                 </header>
 
-                <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
+                <div style={{ marginBottom: '24px' }}>
                     <div style={{ position: 'relative' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
-                            className="input-field"
-                            style={{ paddingLeft: '45px', border: 'none' }}
+                            className="search-input"
                             placeholder="Search colleagues to start a chat..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}

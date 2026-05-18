@@ -11,8 +11,8 @@ const Notifications = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const fetchNotifications = async () => {
-        setLoading(true);
+    const fetchNotifications = async (isSilent = false) => {
+        if (!isSilent) setLoading(true);
         try {
             const res = await fetch(`${API_URL}/api/notifications`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
@@ -25,14 +25,14 @@ const Notifications = ({ user }) => {
         } catch (err) {
             setError(err.message);
         } finally {
-            setLoading(false);
+            if (!isSilent) setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchNotifications();
+        fetchNotifications(false);
         
-        const handleRefresh = () => fetchNotifications();
+        const handleRefresh = () => fetchNotifications(true);
         window.addEventListener('refresh_notifications', handleRefresh);
         
         return () => window.removeEventListener('refresh_notifications', handleRefresh);

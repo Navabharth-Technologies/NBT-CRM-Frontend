@@ -260,7 +260,11 @@ const Dashboard = ({ user, onLogout }) => {
                 </nav>
                 <button 
                     onClick={() => { 
-                        if ((user?.role === 'Field Executive' || user?.role === 'Call Executive') && isOnline) {
+                        const crmUser = JSON.parse(localStorage.getItem('crm_user') || '{}');
+                        const role = user?.role || user?.Role || crmUser?.role || crmUser?.Role;
+                        const onlineVal = isOnline || user?.IsOnline || crmUser?.IsOnline;
+
+                        if ((role === 'Field Executive' || role === 'Call Executive') && onlineVal) {
                             alert('Please switch to offline before logout.');
                             return;
                         }

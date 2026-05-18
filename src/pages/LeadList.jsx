@@ -233,8 +233,7 @@ const LeadList = ({ user, isMyCreated }) => {
                     <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
-                            className="input-field"
-                            style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
+                            className="search-input"
                             placeholder="Search leads by name, company, or service..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}

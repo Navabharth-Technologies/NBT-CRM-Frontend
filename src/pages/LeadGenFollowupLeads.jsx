@@ -154,8 +154,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                     <div style={{ position: 'relative', flex: 1 }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
-                            className="input-field"
-                            style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
+                            className="search-input"
                             placeholder="Search leads..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}

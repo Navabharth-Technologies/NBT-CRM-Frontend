@@ -33,7 +33,11 @@ const Profile = ({ user }) => {
     }, []);
 
     const handleLogout = () => {
-        if ((user?.role === 'Field Executive' || user?.role === 'Call Executive') && profileData?.IsOnline) {
+        const crmUser = JSON.parse(localStorage.getItem('crm_user') || '{}');
+        const role = user?.role || user?.Role || crmUser?.role || crmUser?.Role;
+        const isOnline = profileData?.IsOnline || user?.IsOnline || crmUser?.IsOnline;
+
+        if ((role === 'Field Executive' || role === 'Call Executive') && isOnline) {
             alert('Please switch to offline before logout.');
             return;
         }

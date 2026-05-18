@@ -148,8 +148,7 @@ const LeadHistory = ({ user }) => {
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
-                            className="input-field"
-                            style={{ paddingLeft: '45px' }}
+                            className="search-input"
                             placeholder="Search by name or phone..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
