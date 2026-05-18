@@ -56,14 +56,54 @@ const AdminPanel = ({ user }) => {
         }
     }, [selectedRole, fetchUsersForRole]);
 
+    // Browser back button intercept — handle internal view navigation within /admin
+    useEffect(() => {
+        const handlePopState = (e) => {
+            const state = e.state;
+            if (state?.adminView === 'form') {
+                // Came back from somewhere else to form — shouldn't happen normally
+                // pop once more to go to list
+                window.history.go(-1);
+            } else if (state?.adminView === 'list') {
+                // Go back from form to list
+                setIsCreating(false);
+                setIsEditing(false);
+                setEditingUserId(null);
+                setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' });
+            } else {
+                // Go back from list to home (role selector)
+                setSelectedRole(null);
+                setIsCreating(false);
+                setIsEditing(false);
+                localStorage.removeItem('admin_panel_selected_role');
+            }
+        };
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, []);
+
     const handleSelectRole = (role) => {
         setSelectedRole(role);
-        if (role) {
-            localStorage.setItem('admin_panel_selected_role', role);
-        } else {
-            localStorage.removeItem('admin_panel_selected_role');
-        }
+        localStorage.setItem('admin_panel_selected_role', role);
+        // Push a new history state so browser back returns here
+        window.history.pushState({ adminView: 'list', role }, '', '/admin');
         fetchUsersForRole(role);
+    };
+
+    const goBackToList = () => {
+        setIsCreating(false);
+        setIsEditing(false);
+        setEditingUserId(null);
+        setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' });
+        window.history.pushState({ adminView: 'list', role: selectedRole }, '', '/admin');
+    };
+
+    const goBackToHome = () => {
+        setSelectedRole(null);
+        setIsCreating(false);
+        setIsEditing(false);
+        localStorage.removeItem('admin_panel_selected_role');
+        window.history.pushState({ adminView: 'home' }, '', '/admin');
     };
 
     const handleEmployeeChange = (e) => {
@@ -98,6 +138,8 @@ const AdminPanel = ({ user }) => {
         setEditingUserId(user.UserID);
         setIsEditing(true);
         setIsCreating(true);
+        // Push history so browser back returns to the list
+        window.history.pushState({ adminView: 'form', role: selectedRole }, '', '/admin');
     };
 
     const handleDeleteUser = async (userId) => {
@@ -166,7 +208,7 @@ const AdminPanel = ({ user }) => {
                 <UserHeader user={user} title="Admin Control Center" />
                 <div style={{ padding: '40px', maxWidth: '800px', margin: '0 auto', flex: 1, overflowY: 'auto' }} className="fade-in">
                     <button
-                        onClick={() => { setIsCreating(false); setIsEditing(false); setEditingUserId(null); setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '' }); }}
+                        onClick={goBackToList}
                         className="btn-secondary"
                         style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
@@ -224,7 +266,7 @@ const AdminPanel = ({ user }) => {
                 <UserHeader user={user} title="Admin Control Center" />
                 <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }} className="fade-in">
                     <button
-                        onClick={() => { setSelectedRole(null); localStorage.removeItem('admin_panel_selected_role'); setIsCreating(false); setIsEditing(false); }}
+                        onClick={goBackToHome}
                         className="btn-secondary"
                         style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                     >
@@ -241,7 +283,7 @@ const AdminPanel = ({ user }) => {
                             <button onClick={() => fetchUsersForRole(selectedRole)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <RefreshCw size={14} /> Refresh
                             </button>
-                            <button onClick={() => setIsCreating(true)} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '800' }}>
+                            <button onClick={() => { setIsCreating(true); window.history.pushState({ adminView: 'form', role: selectedRole }, '', '/admin'); }} style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '800' }}>
                                 + Add {selectedRole}
                             </button>
                         </div>
