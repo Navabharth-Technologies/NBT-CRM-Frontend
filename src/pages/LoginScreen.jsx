@@ -41,9 +41,9 @@ const LoginScreen = ({ role, onLogin }) => {
             localStorage.setItem('crm_user', JSON.stringify(data.user));
             onLogin(data.user);
             if (data.user.isFirstLogin) {
-                navigate('/reset-password');
+                navigate('/reset-password', { replace: true });
             } else {
-                navigate('/dashboard');
+                navigate('/dashboard', { replace: true });
             }
         } catch (err) {
             setError('Cannot connect to server. Is the backend running?');

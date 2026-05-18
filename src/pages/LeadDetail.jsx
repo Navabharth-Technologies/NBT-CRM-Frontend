@@ -47,7 +47,7 @@ const LeadDetail = ({ user }) => {
                 <AlertCircle size={40} style={{ marginBottom: '20px' }} />
                 <h3>Error Loading Lead</h3>
                 <p style={{ color: '#94a3b8', margin: '15px 0' }}>{error || 'Lead not found'}</p>
-                <button className="btn-secondary" onClick={() => navigate('/leads')}>Back to list</button>
+                <button className="btn-secondary" onClick={() => navigate('/leads', { replace: true })}>Back to list</button>
             </div>
         );
     }
@@ -76,7 +76,7 @@ const LeadDetail = ({ user }) => {
             <UserHeader user={user} title="Lead Details" />
 
             <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, overflowY: 'auto' }} className="fade-in">
-                <button onClick={() => navigate('/leads')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '30px', width: 'fit-content' }}>
+                <button onClick={() => navigate('/leads', { replace: true })} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '30px', width: 'fit-content' }}>
                     <ChevronLeft size={20} /> Back to list
                 </button>
 

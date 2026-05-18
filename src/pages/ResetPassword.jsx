@@ -48,7 +48,7 @@ const ResetPassword = ({ user, onComplete }) => {
             const updatedUser = { ...user, isFirstLogin: false };
             localStorage.setItem('crm_user', JSON.stringify(updatedUser));
             onComplete(updatedUser);
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (err) {
             setError(err.message);
         } finally {

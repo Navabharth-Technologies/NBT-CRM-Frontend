@@ -185,7 +185,7 @@ const LeadForm = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', flex: 1, overflowY: 'auto' }}>
                 <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between' }}>
                     <h1>Lead Creation Form</h1>
-                    <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Cancel & Exit</button>
+                    <button onClick={() => navigate('/dashboard', { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Cancel & Exit</button>
                 </header>
 
                 {submitError && (

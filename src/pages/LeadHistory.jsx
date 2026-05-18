@@ -112,7 +112,7 @@ const LeadHistory = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '40px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
-                        <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '800' }}><ArrowLeft size={18} /> Admin Dashboard</button>
+                        <button onClick={() => navigate('/dashboard', { replace: true })} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '800' }}><ArrowLeft size={18} /> Admin Dashboard</button>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                         <div>
