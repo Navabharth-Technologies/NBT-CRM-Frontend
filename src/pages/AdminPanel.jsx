@@ -40,12 +40,6 @@ const AdminPanel = ({ user }) => {
 
     useEffect(() => { fetchSummary(); }, [fetchSummary]);
 
-    useEffect(() => {
-        if (selectedRole) {
-            fetchUsersForRole(selectedRole);
-        }
-    }, [selectedRole, fetchUsersForRole]);
-
     const fetchUsersForRole = useCallback(async (role) => {
         setLoadingUsers(true);
         try {
@@ -55,6 +49,12 @@ const AdminPanel = ({ user }) => {
         } catch { /* ignore */ }
         setLoadingUsers(false);
     }, []);
+
+    useEffect(() => {
+        if (selectedRole) {
+            fetchUsersForRole(selectedRole);
+        }
+    }, [selectedRole, fetchUsersForRole]);
 
     const handleSelectRole = (role) => {
         setSelectedRole(role);
