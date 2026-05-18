@@ -10,12 +10,7 @@ const BackButton = ({ to, label = 'Back' }) => {
         if (to) {
             navigate(to);
         } else {
-            // Fallback to dashboard if no history exists
-            if (window.history.length <= 1) {
-                navigate('/dashboard');
-            } else {
-                navigate(-1);
-            }
+            navigate('/dashboard');
         }
     };
 

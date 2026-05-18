@@ -222,7 +222,7 @@ const ManageLead = ({ user }) => {
             alert('Payment recorded successfully!');
             setShowPaymentModal(false);
             setBillingItems([]);
-            navigate(-1);
+            navigate('/leads');
         } catch (err) {
             alert(err.message);
         } finally {
@@ -521,7 +521,7 @@ const ManageLead = ({ user }) => {
 
             alert('Quotations generated and sent successfully!');
             setShowModal(false);
-            navigate(-1);
+            navigate('/leads');
         } catch (err) {
             alert(err.message);
         } finally {
@@ -559,7 +559,7 @@ const ManageLead = ({ user }) => {
             if (!res.ok) throw new Error('Failed to update status');
             alert('Lead finalized successfully!');
             setShowModal(false);
-            navigate(-1);
+            navigate('/leads');
         } catch (err) {
             alert(err.message);
         } finally {
@@ -579,7 +579,7 @@ const ManageLead = ({ user }) => {
             });
             if (!res.ok) throw new Error('Failed to delete lead');
             alert('Lead deleted successfully');
-            navigate(-1);
+            navigate('/leads');
         } catch (err) {
             alert(err.message);
         } finally {
@@ -603,7 +603,7 @@ const ManageLead = ({ user }) => {
             if (!res.ok) throw new Error('Failed to reject lead');
             alert('Lead has been marked as rejected.');
             setShowRejectModal(false);
-            navigate(-1);
+            navigate('/leads');
         } catch (err) {
             alert(err.message);
         } finally {
@@ -627,7 +627,7 @@ const ManageLead = ({ user }) => {
             if (!res.ok) throw new Error('Failed to remove client');
             alert('Client has been successfully removed.');
             setShowRemoveClientModal(false);
-            navigate(-1);
+            navigate('/leads');
         } catch (err) {
             alert(err.message);
         } finally {
@@ -742,7 +742,7 @@ const ManageLead = ({ user }) => {
             <div style={{ padding: '40px', maxWidth: '1100px', margin: '0 auto', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                        <button onClick={() => navigate(-1)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '15px', padding: '8px 14px' }}>← Back to Leads</button>
+                        <button onClick={() => navigate('/leads')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '15px', padding: '8px 14px' }}>← Back to Leads</button>
                         <h1 style={{ margin: 0 }}>Lead Strategy & Actions</h1>
                     </div>
                     <div style={{ textAlign: 'right' }}>

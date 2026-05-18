@@ -66,7 +66,7 @@ const CallHistory = ({ user }) => {
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                         <button 
-                            onClick={() => navigate(-1)} 
+                            onClick={() => navigate('/dashboard')} 
                             style={{ background: 'white', border: '1px solid #e2e8f0', padding: '8px', borderRadius: '8px', cursor: 'pointer', color: '#64748b' }}
                         >
                             <ArrowLeft size={20} />

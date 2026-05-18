@@ -97,7 +97,7 @@ const CallFollowupManage = ({ user }) => {
             if (!res.ok) throw new Error('Failed to update lead');
 
             alert('Lead updated successfully');
-            navigate(-1);
+            navigate('/leads/lead-gen-followup');
         } catch (err) {
             alert(err.message);
         } finally {

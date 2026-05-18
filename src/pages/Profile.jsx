@@ -81,7 +81,7 @@ const Profile = ({ user }) => {
             }}>
                 {/* Close Button */}
                 <button
-                    onClick={() => navigate(-1)}
+                    onClick={() => navigate('/dashboard')}
                     style={{
                         position: 'absolute',
                         right: '20px',
