@@ -112,10 +112,11 @@ const Dashboard = ({ user, onLogout }) => {
                 acc.converted += curr.converted;
                 acc.followups += curr.followups;
                 acc.notInterested += curr.notInterested;
+                acc.pending += curr.pending || 0;
                 acc.revenue += curr.revenue;
                 acc.due += curr.due;
                 return acc;
-            }, { interested: 0, converted: 0, followups: 0, notInterested: 0, revenue: 0, due: 0 });
+            }, { interested: 0, converted: 0, followups: 0, notInterested: 0, pending: 0, revenue: 0, due: 0 });
 
             doc.setTextColor(30, 41, 59);
             doc.setFontSize(16);
@@ -128,7 +129,7 @@ const Dashboard = ({ user, onLogout }) => {
 
             doc.setFontSize(11);
             const gridX = [20, 80, 140];
-            doc.text([`Interested: ${totals.interested}`, `Converted: ${totals.converted}`], gridX[0], y);
+            doc.text([`Interested: ${totals.interested}`, `Converted: ${totals.converted}`, `Pending: ${totals.pending}`], gridX[0], y);
             doc.text([`Follow-ups: ${totals.followups}`, `Not Interested: ${totals.notInterested}`], gridX[1], y);
             doc.text([`Revenue: INR ${totals.revenue.toLocaleString()}`, `Due Amount: INR ${totals.due.toLocaleString()}`], gridX[2], y);
 
@@ -415,6 +416,7 @@ const Dashboard = ({ user, onLogout }) => {
                                                     <Bar dataKey="converted" name="Converted" fill="#10b981" radius={[4, 4, 0, 0]} />
                                                     <Bar dataKey="followups" name="Follow-ups" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                                                     <Bar dataKey="notInterested" name="Not Interested" fill="#f87171" radius={[4, 4, 0, 0]} />
+                                                     <Bar dataKey="pending" name="Pending" fill="#a855f7" radius={[4, 4, 0, 0]} />
                                                 </ReBarChart>
                                             </ResponsiveContainer>
                                         </div>
