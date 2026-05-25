@@ -76,28 +76,44 @@ const Notifications = ({ user }) => {
 
     const formatDate = (dateStr) => {
         if (!dateStr) return '';
-        // If the date string comes from the DB in IST but is labeled as UTC (Z), 
-        // the browser will incorrectly add another 5.5 hours. 
-        // We strip the 'Z' to treat it as local time.
-        const localDateStr = typeof dateStr === 'string' ? dateStr.replace('Z', '') : dateStr;
-        const d = new Date(localDateStr);
+        let cleanStr = dateStr;
+        if (typeof cleanStr === 'string') {
+            // Strip any existing Z or offset if present
+            cleanStr = cleanStr.replace(/Z|[-+]\d{2}:\d{2}$/gi, '');
+            // Append the IST offset (+05:30) so it's parsed as IST
+            cleanStr = cleanStr + '+05:30';
+        }
+        const d = new Date(cleanStr);
         
         return d.toLocaleDateString('en-IN', { 
             day: '2-digit', 
             month: 'short', 
-            year: 'numeric'
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata'
         }) + ' at ' + 
         d.toLocaleTimeString('en-IN', { 
             hour: '2-digit', 
             minute: '2-digit', 
-            hour12: true
+            hour12: true,
+            timeZone: 'Asia/Kolkata'
         }).toLowerCase();
     };
 
-    const handleNotificationClick = (n) => {
+    const handleNotificationClick = async (n) => {
+        if (!n.IsRead) {
+            try {
+                await fetch(`${API_URL}/api/notifications/${n.NotificationID}/read`, {
+                    method: 'PUT',
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+                });
+                setNotifications(prev => prev.map(item => item.NotificationID === n.NotificationID ? { ...item, IsRead: true } : item));
+                window.dispatchEvent(new CustomEvent('refresh_notifications'));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
         if (n.Type === 'Chat' && n.TargetID) {
-            // Open chat page or trigger chatbox
-            // We'll go to chat page for clarity or trigger the popup
             window.dispatchEvent(new CustomEvent('open_chat', {
                 detail: { UserID: n.TargetID, EmployeeName: 'Chat Partner', Role: 'Member' }
             }));

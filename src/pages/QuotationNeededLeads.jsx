@@ -88,7 +88,7 @@ const QuotationNeededLeads = ({ user }) => {
                                     <th style={{ padding: '16px 20px' }}>Company</th>
                                     <th style={{ padding: '16px 20px' }}>Service</th>
                                     <th style={{ padding: '16px 20px' }}>Meeting Done By</th>
-                                    <th style={{ padding: '16px 20px' }}>Actions</th>
+                                    <th style={{ padding: '16px 20px', textAlign: 'center' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -98,12 +98,12 @@ const QuotationNeededLeads = ({ user }) => {
                                         <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
                                         <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
                                         <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.AssignedToName || lead.AssignedTo || 'FE'}</td>
-                                        <td style={{ padding: '16px 20px' }}>
+                                        <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.AssignedToName ? `${lead.AssignedToName} ${lead.AssignedToEmpID ? `(${lead.AssignedToEmpID})` : ''}` : (lead.AssignedTo || 'FE')}</td>
+                                        <td style={{ padding: '16px 20px', textAlign: 'center' }}>
                                             <button
                                                 onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
                                                 style={{
-                                                    display: 'flex',
+                                                    display: 'inline-flex',
                                                     alignItems: 'center',
                                                     gap: '6px',
                                                     background: '#10b981',

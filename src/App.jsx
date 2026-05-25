@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
 import { Toaster, toast } from 'react-hot-toast';
 import io from 'socket.io-client';
 import useLocationTracker from './utils/useLocationTracker';
@@ -38,9 +39,56 @@ const savedUser = (() => {
 })();
 
 function App() {
+    const navigate = useNavigate();
+    const location = useLocation();
     const [user, setUser] = useState(savedUser);
     const [selectedRole, setSelectedRole] = useState(localStorage.getItem('selected_role'));
     const [chatPartner, setChatPartner] = useState(null);
+
+    // Keep navigate in a ref so the listener doesn't need to re-register on location change
+    const navigateRef = useRef(navigate);
+    const locationRef = useRef(location);
+
+    useEffect(() => {
+        navigateRef.current = navigate;
+    }, [navigate]);
+
+    useEffect(() => {
+        locationRef.current = location;
+    }, [location]);
+
+    // Physical back button navigation for Android (registered once on mount)
+    useEffect(() => {
+        let backListener;
+        const initBackButton = async () => {
+            if (window.Capacitor) {
+                try {
+                    backListener = await CapApp.addListener('backButton', ({ canGoBack }) => {
+                        const path = locationRef.current.pathname;
+                        if (path === '/' || path === '/dashboard') {
+                            CapApp.exitApp();
+                        } else {
+                            // Always go back using React Router's internal history stack
+                            // This prevents exiting the app and respects previous pages
+                            navigateRef.current(-1);
+                        }
+                    });
+                } catch (err) {
+                    console.error('Failed to set up native back button listener:', err);
+                }
+            }
+        };
+        initBackButton();
+        return () => {
+            if (backListener) {
+                backListener.then(listener => {
+                    if (listener && typeof listener.remove === 'function') {
+                        listener.remove();
+                    }
+                }).catch(() => {});
+            }
+        };
+    }, []);
 
     const openChat = (partner) => {
         setChatPartner(partner);
@@ -72,25 +120,78 @@ function App() {
         if (!user) return;
 
         const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
-        const socket = io(API_URL);
+        
+        // Use forceNew to prevent socket conflicts between components and ensure clean connection
+        const socket = io(API_URL, { 
+            forceNew: true,
+            transports: ['websocket', 'polling']
+        });
 
-        socket.emit('join', { userId: user.id || user.UserID, role: user.role });
+        socket.on('connect', () => {
+            console.log('[SOCKET] Connected to notifications channel');
+            socket.emit('join', { userId: user.id || user.UserID, role: user.role });
+        });
 
-        socket.off('notification');
+        socket.on('connect_error', (err) => {
+            console.error('[SOCKET] Connection error:', err);
+        });
+
         socket.on('notification', (data) => {
-            toast.success(data.message, {
-                duration: 5000,
-                position: 'top-right',
-                style: {
-                    background: '#ffffff',
-                    color: '#1e293b',
-                    fontWeight: '600',
-                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-                    borderRadius: '12px',
-                    borderLeft: '4px solid #6366f1'
-                },
-                icon: '🔔'
-            });
+            // Provide a unique ID using just the message to aggressively deduplicate simultaneous toasts
+            toast.custom(
+                (t) => (
+                    <div 
+                        onClick={() => {
+                            toast.dismiss(t.id);
+                            if (data.type === 'Chat' && data.targetId) {
+                                openChat({ UserID: data.targetId, EmployeeName: 'Chat Partner', Role: 'Member' });
+                            } else if (data.leadId) {
+                                navigate(`/leads/${data.leadId}`);
+                            } else if (data.type === 'Payment') {
+                                navigate('/leads/payment-pending');
+                            }
+                        }}
+                        style={{
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            background: '#ffffff',
+                            color: '#1e293b',
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.85rem',
+                            padding: '16px 20px',
+                            border: '1px solid #e2e8f0',
+                            fontWeight: '600',
+                            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                            borderRadius: '16px',
+                            borderLeft: '5px solid #6366f1',
+                            maxWidth: '400px',
+                            width: '100%',
+                            transition: 'all 0.2s ease-in-out',
+                            opacity: t.visible ? 1 : 0,
+                            transform: t.visible ? 'scale(1)' : 'scale(0.9)'
+                        }}
+                    >
+                        <span style={{ fontSize: '1.4rem' }}>
+                            {data.type === 'Chat' ? '💬' : '🔔'}
+                        </span>
+                        <div style={{ flex: 1 }}>
+                            <p style={{ margin: 0, fontWeight: '700', fontSize: '0.88rem', color: '#1e293b' }}>
+                                {data.type === 'Chat' ? 'New Internal Chat' : 'New Notification'}
+                            </p>
+                            <p style={{ margin: '4px 0 0 0', fontWeight: '500', color: '#64748b', fontSize: '0.82rem', lineHeight: '1.4' }}>
+                                {data.message}
+                            </p>
+                        </div>
+                    </div>
+                ),
+                {
+                    id: data.message,
+                    duration: 6000,
+                    position: 'top-right'
+                }
+            );
             
             // Dispatch event for real-time list updates
             window.dispatchEvent(new CustomEvent('refresh_notifications'));
@@ -102,8 +203,102 @@ function App() {
         };
     }, [user?.id, user?.UserID, user?.role]);
 
+    // Fetch and toast unread notifications on login/startup
+    useEffect(() => {
+        if (!user) return;
+
+        const showUnreadToasts = async () => {
+            try {
+                const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+                const res = await fetch(`${API_URL}/api/notifications`, {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (!Array.isArray(data)) return;
+                    
+                    // Filter for all unread notifications
+                    const unreadNotifications = data.filter(n => !n.IsRead);
+                    
+                    // Show up to 3 most recent unread notifications to prevent screen flooding, staggering them
+                    unreadNotifications.slice(0, 3).forEach((n, idx) => {
+                        setTimeout(() => {
+                            toast.custom(
+                                (t) => (
+                                    <div 
+                                        onClick={() => {
+                                            toast.dismiss(t.id);
+                                            // Mark notification as read
+                                            fetch(`${API_URL}/api/notifications/${n.NotificationID}/read`, {
+                                                method: 'PUT',
+                                                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+                                            }).then(() => {
+                                                window.dispatchEvent(new CustomEvent('refresh_notifications'));
+                                            });
+
+                                            if (n.Type === 'Chat' && n.TargetID) {
+                                                openChat({ UserID: n.TargetID, EmployeeName: 'Chat Partner', Role: 'Member' });
+                                            } else if (n.LeadID) {
+                                                navigate(`/leads/${n.LeadID}`);
+                                            } else if (n.Type === 'Payment') {
+                                                navigate('/leads/payment-pending');
+                                            }
+                                        }}
+                                        style={{
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '12px',
+                                            background: '#ffffff',
+                                            color: '#1e293b',
+                                            fontFamily: 'Inter, sans-serif',
+                                            fontSize: '0.85rem',
+                                            padding: '16px 20px',
+                                            border: '1px solid #e2e8f0',
+                                            fontWeight: '600',
+                                            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                                            borderRadius: '16px',
+                                            borderLeft: '5px solid #6366f1',
+                                            maxWidth: '400px',
+                                            width: '100%',
+                                            transition: 'all 0.2s ease-in-out',
+                                            opacity: t.visible ? 1 : 0,
+                                            transform: t.visible ? 'scale(1)' : 'scale(0.9)'
+                                        }}
+                                    >
+                                        <span style={{ fontSize: '1.4rem' }}>
+                                            {n.Type === 'Chat' ? '💬' : '🔔'}
+                                        </span>
+                                        <div style={{ flex: 1 }}>
+                                            <p style={{ margin: 0, fontWeight: '700', fontSize: '0.88rem', color: '#1e293b' }}>
+                                                {n.Type === 'Chat' ? 'Unread Chat Message' : 'Unread Notification'}
+                                            </p>
+                                            <p style={{ margin: '4px 0 0 0', fontWeight: '500', color: '#64748b', fontSize: '0.82rem', lineHeight: '1.4' }}>
+                                                {n.Message}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ),
+                                {
+                                    id: `unread_notif_${n.NotificationID}`,
+                                    duration: 4000,
+                                    position: 'top-right'
+                                }
+                            );
+                        }, idx * 400);
+                    });
+                }
+            } catch (err) {
+                console.error('Failed to load unread notifications on login:', err);
+            }
+        };
+
+        showUnreadToasts();
+    }, [user?.id, user?.UserID]);
+
     const handleLogin = (userData) => {
         setUser(userData);
+        setChatPartner(null);
     };
 
     const handleLevelUp = (updatedUser) => {
@@ -116,12 +311,17 @@ function App() {
         setUser(null);
         setSelectedRole(null);
         localStorage.removeItem('selected_role');
+        setChatPartner(null);
     };
 
     const ProtectedRoute = ({ element }) => {
-        if (!user) return <Navigate to="/" replace />;
+        const currentUser = user || (() => {
+            try { return JSON.parse(localStorage.getItem('crm_user')); } catch { return null; }
+        })();
+
+        if (!currentUser) return <Navigate to="/" replace />;
         // Enforce password reset on first login for non-admins
-        if (user.role !== 'Admin' && user.isFirstLogin) {
+        if (currentUser.role !== 'Admin' && currentUser.isFirstLogin) {
             return <Navigate to="/reset-password" replace />;
         }
         return element;
@@ -141,13 +341,13 @@ function App() {
                 <Route path="/leads/my-created" element={<ProtectedRoute element={<LeadList user={user} isMyCreated={true} />} />} />
                 <Route path="/leads/:id" element={<ProtectedRoute element={<LeadDetail user={user} />} />} />
                 <Route path="/profile" element={<ProtectedRoute element={<Profile user={user} />} />} />
-                <Route path="/admin" element={<ProtectedRoute element={<AdminPanel user={user} />} />} />
+                <Route path="/admin" element={<ProtectedRoute element={user?.role === 'Admin' ? <AdminPanel user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/leads/interested" element={<ProtectedRoute element={<InterestedLeads user={user} />} />} />
                 <Route path="/leads/lead-gen-followup" element={<ProtectedRoute element={<LeadGenFollowupLeads user={user} />} />} />
                 <Route path="/leads/meeting-followup" element={<ProtectedRoute element={<MeetingFollowupLeads user={user} />} />} />
                 <Route path="/leads/quotation-needed" element={<ProtectedRoute element={<QuotationNeededLeads user={user} />} />} />
                 <Route path="/leads/assigned" element={<ProtectedRoute element={<AssignedLeads user={user} />} />} />
-                <Route path="/admin/operations/:id" element={<ProtectedRoute element={<EmployeeOperations user={user} />} />} />
+                <Route path="/admin/operations/:id" element={<ProtectedRoute element={user?.role === 'Admin' ? <EmployeeOperations user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/leads/payment-pending" element={<ProtectedRoute element={<PaymentPendingLeads user={user} />} />} />
                 <Route path="/leads/manage/:id" element={<ProtectedRoute element={<ManageLead user={user} />} />} />
                 <Route path="/leads/call-manage/:id" element={<ProtectedRoute element={<CallFollowupManage user={user} />} />} />

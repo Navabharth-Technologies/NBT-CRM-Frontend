@@ -143,7 +143,7 @@ const LeadHistory = ({ user }) => {
                     </div>
                 </header>
 
-                <div className="glass-card" style={{ padding: '24px', marginBottom: '30px', display: 'flex', gap: '20px', alignItems: 'center' }}>
+                <div style={{ background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', padding: '24px', marginBottom: '30px', display: 'flex', gap: '20px', alignItems: 'center' }}>
                     <div style={{ flex: 1, position: 'relative' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
@@ -154,19 +154,19 @@ const LeadHistory = ({ user }) => {
                             onChange={e => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <Calendar size={18} color="#94a3b8" />
+                    <div style={{ position: 'relative', minWidth: '185px' }}>
+                        <Calendar size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                         <input
                             type="date"
                             className="input-field"
-                            style={{ width: '160px' }}
+                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '44px', background: 'white' }}
                             value={selectedDate}
                             onChange={e => setSelectedDate(e.target.value)}
                         />
                         {selectedDate && (
                             <button
                                 onClick={() => setSelectedDate('')}
-                                style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
+                                style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
                             >
                                 Clear
                             </button>
@@ -174,7 +174,7 @@ const LeadHistory = ({ user }) => {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <Filter size={18} color="#94a3b8" />
-                        <select className="input-field" style={{ width: '180px' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                        <select className="input-field borderless-field" style={{ width: '180px' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
                             <option value="All">All Statuses</option>
                             <option value="Paid">Paid / Joined</option>
                             <option value="Due Payment">Due Payment</option>
@@ -249,7 +249,7 @@ const LeadHistory = ({ user }) => {
                                     <td style={tdStyle}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                             <div style={{ width: '24px', height: '24px', background: '#f1f5f9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><User size={12} /></div>
-                                            <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#1e293b' }}>{l.AssignedToName || 'Unassigned'}</span>
+                                            <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#1e293b' }}>{l.AssignedToName ? `${l.AssignedToName} ${l.AssignedToEmpID ? `(${l.AssignedToEmpID})` : ''}` : 'Unassigned'}</span>
                                         </div>
                                     </td>
                                     <td style={tdStyle}>
@@ -284,6 +284,6 @@ const LeadHistory = ({ user }) => {
 };
 
 const thStyle = { padding: '16px 20px', color: '#1e293b', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: '800' };
-const tdStyle = { padding: '20px' };
+const tdStyle = { padding: '16px 20px' };
 
 export default LeadHistory;

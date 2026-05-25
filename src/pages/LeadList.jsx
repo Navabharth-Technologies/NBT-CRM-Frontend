@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload } from 'lucide-react';
+import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, ArrowLeft, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -155,6 +155,13 @@ const LeadList = ({ user, isMyCreated }) => {
             <UserHeader user={user} title={isMyCreated ? 'My Created Leads' : 'Lead Management'} />
 
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+                <button 
+                    onClick={() => navigate('/dashboard')} 
+                    className="btn-secondary" 
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <h1>{user?.role === 'Field Executive' && !isMyCreated ? 'Assigned Meetings Leads' : (isMyCreated ? 'My Created Leads' : 'Lead Database')}
                         <span style={{ fontSize: '0.9rem', color: '#64748b', marginLeft: '12px', fontWeight: '500' }}>{filtered.length} total</span>
@@ -229,7 +236,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 )}
 
                 {/* Search Bar, Date Filter, and Status Filter */}
-                <div style={{ display: 'flex', gap: '15px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '30px' }}>
                     <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
@@ -242,7 +249,7 @@ const LeadList = ({ user, isMyCreated }) => {
                     <div style={{ minWidth: '180px' }}>
                         <select
                             className="input-field"
-                            style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
+                            style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}
                             value={statusFilter}
                             onChange={e => setStatusFilter(e.target.value)}
                         >
@@ -251,11 +258,12 @@ const LeadList = ({ user, isMyCreated }) => {
                             ))}
                         </select>
                     </div>
-                    <div style={{ minWidth: '150px' }}>
+                    <div style={{ position: 'relative', minWidth: '185px' }}>
+                        <Calendar size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                         <input
                             type="date"
                             className="input-field"
-                            style={{ width: '100%', boxSizing: 'border-box' }}
+                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '44px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}
                             value={dateFilter}
                             onChange={e => setDateFilter(e.target.value)}
                         />
@@ -305,25 +313,25 @@ const LeadList = ({ user, isMyCreated }) => {
                             {search ? `No leads matching "${search}"` : 'No leads yet. Create your first lead!'}
                         </div>
                     ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <table style={{ width: '100%', minWidth: user?.role === 'Admin' ? '1500px' : '1000px', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
                                 <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                                    <th style={{ padding: '16px 20px' }}>S.No</th>
-                                    <th style={{ padding: '16px 20px' }}>Name</th>
-                                    <th style={{ padding: '16px 20px' }}>Company</th>
-                                    <th style={{ padding: '16px 20px' }}>Service</th>
-                                    <th style={{ padding: '16px 20px' }}>Created By</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>S.No</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Name</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Company</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Service</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Created By</th>
                                     {user?.role === 'Admin' && (
                                         <>
-                                            <th style={{ padding: '16px 20px' }}>Assigned By (TL)</th>
-                                            <th style={{ padding: '16px 20px' }}>Assigned To (FE)</th>
-                                            <th style={{ padding: '16px 20px' }}>Meeting Done By</th>
-                                            <th style={{ padding: '16px 20px' }}>Finalized By (TL)</th>
+                                            <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Assigned By (TL)</th>
+                                            <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Assigned To (FE)</th>
+                                            <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Meeting Done By</th>
+                                            <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Finalized By (TL)</th>
                                         </>
                                     )}
-                                    <th style={{ padding: '16px 20px' }}>Status</th>
-                                    <th style={{ padding: '16px 20px' }}>Created At</th>
-                                    <th style={{ padding: '16px 20px' }}>Action</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Status</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Created At</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap', textAlign: 'center' }}>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -334,61 +342,63 @@ const LeadList = ({ user, isMyCreated }) => {
                                             onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
                                             onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                                         >
-                                            <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{i + 1}</td>
-                                            <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
-                                            <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
-                                            <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
-                                            <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.CreatorName || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{i + 1}</td>
+                                            <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a', whiteSpace: 'nowrap' }}>{lead.FullName}</td>
+                                            <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800', whiteSpace: 'nowrap' }}>{lead.CompanyName || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800', whiteSpace: 'nowrap' }}>{lead.ServiceInterested || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600', whiteSpace: 'nowrap' }}>{lead.CreatorName || 'N/A'}</td>
                                             {user?.role === 'Admin' && (
                                                 <>
-                                                    <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem' }}>{lead.AssignedByName || 'N/A'}</td>
-                                                    <td style={{ padding: '16px 20px', color: '#10b981', fontWeight: '500' }}>{lead.AssignedToName || 'N/A'}</td>
-                                                    <td style={{ padding: '16px 20px', color: '#6366f1', fontSize: '0.85rem' }}>{lead.MeetingDoneByName || 'N/A'}</td>
-                                                    <td style={{ padding: '16px 20px', color: '#f59e0b', fontSize: '0.85rem' }}>{lead.QuotationUploadedByName || 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{lead.AssignedByName || 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#10b981', fontWeight: '500', whiteSpace: 'nowrap' }}>{lead.AssignedToName ? `${lead.AssignedToName} ${lead.AssignedToEmpID ? `(${lead.AssignedToEmpID})` : ''}` : 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#6366f1', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{lead.MeetingDoneByName || 'N/A'}</td>
+                                                    <td style={{ padding: '16px 20px', color: '#f59e0b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{lead.QuotationUploadedByName || 'N/A'}</td>
                                                 </>
                                             )}
-                                            <td style={{ padding: '16px 20px' }}>
+                                            <td style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>
                                                 <span style={{ padding: '4px 12px', background: sc.bg, color: sc.color, borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>
                                                     {lead.Status}
                                                 </span>
                                             </td>
-                                            <td style={{ padding: '16px 20px', color: '#334155', fontWeight: '700', fontSize: '0.9rem' }}>
+                                            <td style={{ padding: '16px 20px', color: '#334155', fontWeight: '700', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
                                                 {lead.CreatedAt ? new Date(lead.CreatedAt).toLocaleDateString() : 'N/A'}
                                             </td>
-                                            <td style={{ padding: '16px 20px', display: 'flex', gap: '12px', alignItems: 'center' }}>
-                                                <Eye
-                                                    size={17}
-                                                    style={{ cursor: 'pointer', color: '#6366f1' }}
-                                                    onClick={() => fetchLeadDetails(lead.LeadID)}
-                                                    title="Quick View"
-                                                />
-                                                {user?.role === 'Field Executive' && (
-                                                    ['Interested', 'Meeting Follow-up', 'Meeting Followup', 'meetingFollowup'].includes(lead.Status) ? (
-                                                        <FileText
-                                                            size={17}
-                                                            style={{ cursor: 'pointer', color: '#10b981' }}
-                                                            onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
-                                                            title="Manage Lead"
-                                                        />
-                                                    ) : (
-                                                        !['Paid', 'Not Interested'].includes(lead.Status) && (
-                                                            <Edit
-                                                                size={17}
-                                                                style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
-                                                                title="Repeat Call Action"
-                                                            />
-                                                        )
-                                                    )
-                                                )}
-                                                {user?.role === 'Call Executive' && !['Interested', 'Paid', 'Not Interested'].includes(lead.Status) && (
-                                                    <Edit
+                                            <td style={{ padding: '16px 20px', whiteSpace: 'nowrap', textAlign: 'center' }}>
+                                                <div style={{ display: 'inline-flex', gap: '12px', alignItems: 'center', justifyContent: 'center' }}>
+                                                    <Eye
                                                         size={17}
-                                                        style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                        onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
-                                                        title="Repeat Call Action"
+                                                        style={{ cursor: 'pointer', color: '#6366f1' }}
+                                                        onClick={() => fetchLeadDetails(lead.LeadID)}
+                                                        title="Quick View"
                                                     />
-                                                )}
+                                                    {user?.role === 'Field Executive' && (
+                                                        ['Interested', 'Meeting Follow-up', 'Meeting Followup', 'meetingFollowup'].includes(lead.Status) ? (
+                                                            <FileText
+                                                                size={17}
+                                                                style={{ cursor: 'pointer', color: '#10b981' }}
+                                                                onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                                title="Manage Lead"
+                                                            />
+                                                        ) : (
+                                                            !['Paid', 'Not Interested'].includes(lead.Status) && (
+                                                                <Edit
+                                                                    size={17}
+                                                                    style={{ cursor: 'pointer', color: '#f59e0b' }}
+                                                                    onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                                    title="Repeat Call Action"
+                                                                />
+                                                            )
+                                                        )
+                                                    )}
+                                                    {user?.role === 'Call Executive' && !['Interested', 'Paid', 'Not Interested'].includes(lead.Status) && (
+                                                        <Edit
+                                                            size={17}
+                                                            style={{ cursor: 'pointer', color: '#f59e0b' }}
+                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                            title="Repeat Call Action"
+                                                        />
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     );

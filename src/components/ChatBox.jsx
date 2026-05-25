@@ -24,7 +24,7 @@ const ChatBox = ({ user, partner, onClose }) => {
             // If we only have ID (from a notification), fetch full details
             if (!partner.EmployeeName || partner.EmployeeName === 'Chat Partner') {
                 try {
-                    const res = await fetch(`${API_URL}/api/users/${partner.UserID}`, {
+                    const res = await fetch(`${API_URL}/api/auth/${partner.UserID}`, {
                         headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
                     });
                     if (res.ok) {
@@ -37,8 +37,13 @@ const ChatBox = ({ user, partner, onClose }) => {
             }
 
             // Initialize Socket
-            socketRef.current = io(API_URL);
+            socketRef.current = io(API_URL, {
+                transports: ['websocket', 'polling']
+            });
             socketRef.current.emit('join', { userId: user.id || user.UserID, role: user.role });
+            socketRef.current.on('connect_error', (err) => {
+                console.error('[CHATBOX] Socket error:', err);
+            });
 
             // Fetch History
             setLoading(true);
@@ -56,7 +61,7 @@ const ChatBox = ({ user, partner, onClose }) => {
             // Listen for messages
             socketRef.current.off('receiveMessage');
             socketRef.current.on('receiveMessage', (msg) => {
-                if (msg.SenderID === (currentPartner.UserID || currentPartner.id)) {
+                if (String(msg.SenderID) === String(currentPartner.UserID || currentPartner.id)) {
                     setMessages(prev => [...prev, msg]);
                 }
             });
@@ -64,7 +69,7 @@ const ChatBox = ({ user, partner, onClose }) => {
             // Listen for typing
             socketRef.current.off('userTyping');
             socketRef.current.on('userTyping', (data) => {
-                if (data.userId === (currentPartner.UserID || currentPartner.id)) {
+                if (String(data.userId) === String(currentPartner.UserID || currentPartner.id)) {
                     setIsTyping(data.isTyping);
                 }
             });
@@ -209,7 +214,7 @@ const ChatBox = ({ user, partner, onClose }) => {
                             <div style={{ textAlign: 'center', marginTop: '50px', color: '#94a3b8', fontSize: '0.85rem' }}>No messages yet. Say hello!</div>
                         ) : (
                             messages.map((msg, i) => {
-                                const isMine = msg.SenderID === (user.id || user.UserID);
+                                const isMine = String(msg.SenderID) === String(user.id || user.UserID);
                                 return (
                                     <div key={i} className="message-container" style={{
                                         alignSelf: isMine ? 'flex-end' : 'flex-start',

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare } from 'lucide-react';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare, Eye, EyeOff } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -13,7 +13,9 @@ const getAuthHeader = () => ({
 
 const AdminPanel = ({ user }) => {
     const navigate = useNavigate();
-    const [selectedRole, setSelectedRole] = useState(null);
+    const [selectedRole, setSelectedRole] = useState(() => {
+        return localStorage.getItem('admin_panel_selected_role') || null;
+    });
     const [users, setUsers] = useState({ 'Call Executive': [], 'Team Lead': [], 'Field Executive': [] });
     const [summary, setSummary] = useState({ 'Call Executive': 0, 'Team Lead': 0, 'Field Executive': 0 });
     const [loadingUsers, setLoadingUsers] = useState(false);
@@ -24,6 +26,7 @@ const AdminPanel = ({ user }) => {
     const [newEmployee, setNewEmployee] = useState({ name: '', empId: '', email: '', phone: '', password: '' });
     const [isEditing, setIsEditing] = useState(false);
     const [editingUserId, setEditingUserId] = useState(null);
+    const [showPassword, setShowPassword] = useState(false);
 
     const roles = [
         { name: 'Call Executive', icon: '📞', color: '#6366f1' },
@@ -60,7 +63,13 @@ const AdminPanel = ({ user }) => {
     useEffect(() => {
         // Push initial 'home' state so we can detect when user is going back to dashboard
         if (!window.history.state?.adminView) {
-            window.history.replaceState({ adminView: 'home' }, '', '/admin');
+            const storedRole = localStorage.getItem('admin_panel_selected_role');
+            if (storedRole) {
+                window.history.replaceState({ adminView: 'home' }, '', '/admin');
+                window.history.pushState({ adminView: 'list', role: storedRole }, '', '/admin');
+            } else {
+                window.history.replaceState({ adminView: 'home' }, '', '/admin');
+            }
         }
 
         const handlePopState = (e) => {
@@ -70,6 +79,7 @@ const AdminPanel = ({ user }) => {
                 window.history.go(-1);
             } else if (state?.adminView === 'list') {
                 // Going back from form → show role list
+                setSelectedRole(state?.role || null);
                 setIsCreating(false);
                 setIsEditing(false);
                 setEditingUserId(null);
@@ -102,7 +112,12 @@ const AdminPanel = ({ user }) => {
     };
 
     const goBackToHome = () => {
-        window.history.back();
+        // Explicitly reset to admin home view
+        setSelectedRole(null);
+        setIsCreating(false);
+        setIsEditing(false);
+        localStorage.removeItem('admin_panel_selected_role');
+        window.history.replaceState({ adminView: 'home' }, '', '/admin');
     };
 
     const handleEmployeeChange = (e) => {
@@ -120,6 +135,13 @@ const AdminPanel = ({ user }) => {
         if (name === 'name') {
             const onlyLetters = cleanedValue.replace(/[^A-Za-z\s]/g, '');
             setNewEmployee(prev => ({ ...prev, [name]: onlyLetters }));
+            return;
+        }
+
+        // Restriction for Employee ID — only numeric, max 9 digits
+        if (name === 'empId') {
+            const onlyNums = cleanedValue.replace(/[^0-9]/g, '').slice(0, 9);
+            setNewEmployee(prev => ({ ...prev, [name]: onlyNums }));
             return;
         }
 
@@ -168,8 +190,8 @@ const AdminPanel = ({ user }) => {
             return;
         }
 
-        if (!newEmployee.name || !newEmployee.email || (!isEditing && !newEmployee.password)) {
-            setFormError('Name, email, and password are required.');
+        if (!newEmployee.name || !newEmployee.email || !newEmployee.empId || (!isEditing && !newEmployee.password)) {
+            setFormError('Name, email, Employee ID, and password are required.');
             return;
         }
         setSubmitting(true);
@@ -228,8 +250,19 @@ const AdminPanel = ({ user }) => {
                                 <input name="name" className="input-field" placeholder="Full Name" value={newEmployee.name} onChange={handleEmployeeChange} required />
                             </div>
                             <div>
-                                <label style={labelStyle}>Employee ID</label>
-                                <input name="empId" className="input-field" placeholder="e.g. EMP-101" value={newEmployee.empId} onChange={handleEmployeeChange} />
+                                <label style={labelStyle}>Employee ID *</label>
+                                <input
+                                    name="empId"
+                                    className="input-field"
+                                    placeholder="Max 9 digits (e.g. 123456789)"
+                                    value={newEmployee.empId}
+                                    onChange={handleEmployeeChange}
+                                    inputMode="numeric"
+                                    maxLength={9}
+                                    pattern="[0-9]{1,9}"
+                                    title="Employee ID must be numeric and up to 9 digits"
+                                    required
+                                />
                             </div>
                             <div>
                                 <label style={labelStyle}>Email *</label>
@@ -241,7 +274,45 @@ const AdminPanel = ({ user }) => {
                             </div>
                             <div>
                                 <label style={labelStyle}>{isEditing ? 'New Password (leave empty to keep current)' : 'Temporary Password *'}</label>
-                                <input name="password" type="password" className="input-field" placeholder={isEditing ? '••••••••' : 'Set a password'} value={newEmployee.password} onChange={handleEmployeeChange} required={!isEditing} />
+                                <div style={{ position: 'relative' }}>
+                                    <input 
+                                        name="password" 
+                                        type={showPassword ? 'text' : 'password'} 
+                                        className="input-field" 
+                                        style={{ paddingRight: '44px', position: 'relative', zIndex: 1 }}
+                                        placeholder={isEditing ? '••••••••' : 'Set a password'} 
+                                        value={newEmployee.password} 
+                                        onChange={handleEmployeeChange} 
+                                        required={!isEditing} 
+                                    />
+                                    <button
+                                        type="button"
+                                        onMouseDown={(e) => {
+                                            e.preventDefault(); // prevent input losing focus / re-render race
+                                            setShowPassword(prev => !prev);
+                                        }}
+                                        style={{
+                                            position: 'absolute',
+                                            right: '12px',
+                                            top: '50%',
+                                            transform: 'translateY(-50%)',
+                                            background: 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            color: '#64748b',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            padding: '4px',
+                                            zIndex: 2,
+                                            lineHeight: 0,
+                                        }}
+                                        tabIndex={-1}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    >
+                                        {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                                    </button>
+                                </div>
                             </div>
                             <div>
                                 <label style={labelStyle}>Role</label>
@@ -309,7 +380,7 @@ const AdminPanel = ({ user }) => {
                                         <th style={{ padding: '15px 20px' }}>Contact Number</th>
                                         <th style={{ padding: '15px 20px' }}>Joined</th>
                                         <th style={{ padding: '15px 20px' }}>Operations</th>
-                                        <th style={{ padding: '15px 20px' }}>Actions</th>
+                                        <th style={{ padding: '15px 20px', textAlign: 'center' }}>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -338,7 +409,7 @@ const AdminPanel = ({ user }) => {
                                                     </button>
                                                 )}
                                             </td>
-                                            <td style={{ padding: '15px 20px', display: 'flex', gap: '8px' }}>
+                                            <td style={{ padding: '15px 20px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
                                                 {u.UserID !== user?.id && (
                                                     <button
                                                         onClick={() => window.dispatchEvent(new CustomEvent('open_chat', { detail: u }))}
@@ -374,7 +445,10 @@ const AdminPanel = ({ user }) => {
             <UserHeader user={user} title="Admin Control Center" />
             <div style={{ padding: '40px', flex: 1, overflowY: 'auto' }}>
                 <button
-                    onClick={() => navigate('/dashboard', { replace: true })}
+                    onClick={() => {
+                        localStorage.removeItem('admin_panel_selected_role');
+                        navigate('/dashboard', { replace: true });
+                    }}
                     className="btn-secondary"
                     style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                 >

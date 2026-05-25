@@ -24,7 +24,16 @@ const Dashboard = ({ user, onLogout }) => {
     const [error, setError] = useState('');
     const [isOnline, setIsOnline] = useState(user?.IsOnline || false);
 
-    const NavItem = ({ to, children, active = false }) => {
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    useEffect(() => {
+        const handleResize = () => setIsMobile(window.innerWidth < 1024);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
+    const NavItem = ({ to, children, active = false, onClick }) => {
         const isExecutive = user?.role === 'Call Executive' || user?.role === 'Field Executive';
         const restricted = isExecutive && !isOnline && to !== '/dashboard';
 
@@ -40,7 +49,10 @@ const Dashboard = ({ user, onLogout }) => {
         }
 
         return (
-            <Link to={to} style={active ? navActiveStyle : navStyle}>
+            <Link to={to} style={active ? navActiveStyle : navStyle} onClick={(e) => {
+                if (isMobile) setIsSidebarOpen(false);
+                if (onClick) onClick(e);
+            }}>
                 {children}
             </Link>
         );
@@ -169,7 +181,33 @@ const Dashboard = ({ user, onLogout }) => {
     };
 
     useEffect(() => {
-        setIsOnline(user?.IsOnline || false);
+        const syncOnlineStatus = async () => {
+            const cleanRole = String(user?.role || user?.Role || '').trim().toLowerCase();
+            if (cleanRole === 'admin' || cleanRole === 'team lead' || cleanRole === 'team_lead') return;
+            try {
+                const res = await fetch(`${API_URL}/api/users/profile`, {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.IsOnline !== undefined) {
+                        const isOnlineBool = data.IsOnline === true || data.IsOnline === 1;
+                        setIsOnline(isOnlineBool);
+                        const updatedUser = { ...user, IsOnline: isOnlineBool };
+                        localStorage.setItem('crm_user', JSON.stringify(updatedUser));
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to sync online status:', err);
+            }
+        };
+        syncOnlineStatus();
+    }, [user?.role, user?.Role]);
+
+    useEffect(() => {
+        if (user?.IsOnline !== undefined) {
+            setIsOnline(user?.IsOnline === true || user?.IsOnline === 1);
+        }
     }, [user?.IsOnline]);
 
     const toggleStatus = async () => {
@@ -205,7 +243,13 @@ const Dashboard = ({ user, onLogout }) => {
     ];
 
     return (
-        <div style={{ display: 'flex', minHeight: '100vh', width: '100vw', overflow: 'hidden', background: '#f8fafc' }}>
+        <div style={{ display: 'flex', minHeight: '100vh', width: '100vw', overflow: 'hidden', background: '#f8fafc', position: 'relative' }}>
+            {isMobile && isSidebarOpen && (
+                <div 
+                    style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)', zIndex: 999 }}
+                    onClick={() => setIsSidebarOpen(false)}
+                />
+            )}
             <aside style={{
                 width: '260px',
                 minWidth: '260px',
@@ -214,7 +258,14 @@ const Dashboard = ({ user, onLogout }) => {
                 borderRight: '1px solid #e2e8f0',
                 padding: '30px',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                position: isMobile ? 'fixed' : 'relative',
+                left: isMobile ? (isSidebarOpen ? '0' : '-260px') : '0',
+                top: 0,
+                height: '100%',
+                zIndex: 1000,
+                transition: 'left 0.3s ease',
+                boxShadow: isMobile && isSidebarOpen ? '0 10px 30px rgba(0,0,0,0.15)' : 'none'
             }}>
                 <h2 style={{ color: '#6366f1', marginBottom: '40px', fontSize: '1.8rem', fontWeight: '800' }}>CRM Portal</h2>
                 <nav style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -240,6 +291,7 @@ const Dashboard = ({ user, onLogout }) => {
                                     <NavItem to="/leads/quotation-needed" active={location.pathname === '/leads/quotation-needed'}><FileText size={20} /> Quotation Requests</NavItem>
                                     <NavItem to="/leads/payment-pending" active={location.pathname === '/leads/payment-pending'}><CreditCard size={20} /> Payments</NavItem>
                                     <NavItem to="/tracking" active={location.pathname === '/tracking'}><Navigation size={20} /> Live Tracking</NavItem>
+                                
                                 </>
                             )}
                         </>
@@ -247,7 +299,7 @@ const Dashboard = ({ user, onLogout }) => {
                     {user?.role === 'Admin' && (
                         <>
                             <NavItem to="/tracking" active={location.pathname === '/tracking'}><Navigation size={20} /> Live Tracking</NavItem>
-                            <NavItem to="/admin" active={location.pathname === '/admin'}><Settings size={20} /> Admin Tools</NavItem>
+                            <NavItem to="/admin" active={location.pathname === '/admin'} onClick={() => localStorage.removeItem('admin_panel_selected_role')}><Settings size={20} /> Admin Tools</NavItem>
                             <NavItem to="/admin/history" active={location.pathname === '/admin/history'}><Activity size={20} /> Lead History</NavItem>
                         </>
                     )}
@@ -264,9 +316,10 @@ const Dashboard = ({ user, onLogout }) => {
                         const crmUser = JSON.parse(localStorage.getItem('crm_user') || '{}');
                         const role = user?.role || user?.Role || crmUser?.role || crmUser?.Role;
                         const onlineVal = isOnline || user?.IsOnline || crmUser?.IsOnline;
+                        const cleanRole = String(role || '').trim().toLowerCase();
 
-                        if ((role === 'Field Executive' || role === 'Call Executive') && onlineVal) {
-                            alert('Please switch to offline before logout.');
+                        if ((cleanRole === 'field executive' || cleanRole === 'field_executive' || cleanRole === 'call executive' || cleanRole === 'call_executive') && onlineVal) {
+                            alert('Please turn off online status or go offline before logging out.');
                             return;
                         }
                         onLogout(); 
@@ -279,7 +332,7 @@ const Dashboard = ({ user, onLogout }) => {
             </aside>
 
             <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
-                <UserHeader user={user} title={`${user?.role?.replace('_', ' ')} Overview`} />
+                <UserHeader user={user} title={`${user?.role?.replace('_', ' ')} Overview`} onToggleSidebar={isMobile ? () => setIsSidebarOpen(!isSidebarOpen) : null} />
                 <section style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
                     {(user?.role === 'Field Executive' || user?.role === 'Call Executive') && (
                         <div className="glass-card" style={{ padding: '15px 24px', marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'white' }}>
@@ -334,13 +387,12 @@ const Dashboard = ({ user, onLogout }) => {
                     </div>
 
                     {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
-                        <div style={{ marginTop: '0px' }} className="fade-in">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                        <div style={{ marginTop: '0px' }} className="fade-in">                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '25px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                     <TrendingUp size={24} color="#6366f1" />
                                     <h2 style={{ fontSize: '1.5rem', margin: 0 }}>Analytics & Trends</h2>
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
                                     <button
                                         onClick={handleDownloadPDF}
                                         disabled={exporting || loadingCharts || timeData.length === 0}
@@ -364,28 +416,34 @@ const Dashboard = ({ user, onLogout }) => {
                                     </button>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>From:</label>
-                                        <input
-                                            type="date"
-                                            className="input-field"
-                                            style={{ padding: '8px 12px', width: '150px', border: 'none' }}
-                                            value={startDate}
-                                            onChange={e => setStartDate(e.target.value)}
-                                        />
+                                        <div style={{ position: 'relative', width: '160px' }}>
+                                            <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                            <input
+                                                type="date"
+                                                className="input-field"
+                                                style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
+                                                value={startDate}
+                                                onChange={e => setStartDate(e.target.value)}
+                                            />
+                                        </div>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>To:</label>
-                                        <input
-                                            type="date"
-                                            className="input-field"
-                                            style={{ padding: '8px 12px', width: '150px', border: 'none' }}
-                                            value={endDate}
-                                            onChange={e => setEndDate(e.target.value)}
-                                        />
+                                        <div style={{ position: 'relative', width: '160px' }}>
+                                            <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                            <input
+                                                type="date"
+                                                className="input-field"
+                                                style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
+                                                value={endDate}
+                                                onChange={e => setEndDate(e.target.value)}
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))', gap: '30px' }}>
+ 
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 500px), 1fr))', gap: '30px' }}>
                                 {/* Leads Distribution Chart */}
                                 <div id="lead-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '400px', background: 'white' }}>
                                     <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>

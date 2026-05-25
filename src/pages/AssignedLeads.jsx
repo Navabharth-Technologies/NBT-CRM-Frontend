@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserCheck } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserCheck, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -53,6 +53,13 @@ const AssignedLeads = ({ user }) => {
             <UserHeader user={user} title="Assigned Leads" />
 
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+                <button 
+                    onClick={() => navigate('/dashboard')} 
+                    className="btn-secondary" 
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
                         <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>
@@ -74,11 +81,12 @@ const AssignedLeads = ({ user }) => {
                     </div>
                 </header>
 
+
+
                 <div style={{ position: 'relative', marginBottom: '24px' }}>
                     <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                     <input
-                        className="input-field"
-                        style={{ paddingLeft: '44px', width: '100%', boxSizing: 'border-box' }}
+                        className="search-input"
                         placeholder="Search assigned leads..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}

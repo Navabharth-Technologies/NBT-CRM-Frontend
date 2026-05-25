@@ -38,17 +38,26 @@ const TimeLogs = ({ user }) => {
     }, [id, startDate, endDate]);
 
     useEffect(() => {
-        if (user?.role === 'Admin') {
-            window.history.pushState(null, null, window.location.pathname);
-            const handlePopState = (e) => {
+        window.history.pushState(null, null, window.location.pathname);
+        const handlePopState = () => {
+            if (user?.role === 'Admin') {
                 navigate('/admin', { replace: true });
-            };
-            window.addEventListener('popstate', handlePopState);
-            return () => {
-                window.removeEventListener('popstate', handlePopState);
-            };
-        }
-    }, [navigate, user]);
+            } else if (user?.role === 'Team Lead') {
+                const role = employee?.Role;
+                if (role === 'Field Executive') {
+                    navigate('/admin/field-executives', { replace: true });
+                } else if (role === 'Call Executive') {
+                    navigate('/admin/call-executives', { replace: true });
+                } else {
+                    navigate('/dashboard', { replace: true });
+                }
+            } else {
+                navigate('/dashboard', { replace: true });
+            }
+        };
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [navigate, user, employee]);
 
     const processLogs = (rawLogs) => {
         if (!rawLogs || rawLogs.length === 0) return [];
@@ -94,7 +103,21 @@ const TimeLogs = ({ user }) => {
             <UserHeader user={user} title="Availability Logs" />
             <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px' }} className="fade-in">
                 <button
-                    onClick={() => navigate(user?.role === 'Admin' ? '/admin' : '/dashboard', { replace: true })}
+                    onClick={() => {
+                        if (user?.role === 'Admin') {
+                            navigate('/admin', { replace: true });
+                        } else if (user?.role === 'Team Lead') {
+                            if (employee?.Role === 'Field Executive') {
+                                navigate('/admin/field-executives', { replace: true });
+                            } else if (employee?.Role === 'Call Executive') {
+                                navigate('/admin/call-executives', { replace: true });
+                            } else {
+                                navigate('/dashboard', { replace: true });
+                            }
+                        } else {
+                            navigate('/dashboard', { replace: true });
+                        }
+                    }}
                     className="btn-secondary"
                     style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                 >
@@ -114,11 +137,17 @@ const TimeLogs = ({ user }) => {
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#64748b' }}>From</label>
-                            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem' }} />
+                            <div style={{ position: 'relative', width: '140px' }}>
+                                <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ padding: '6px 10px 6px 30px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', width: '100%', boxSizing: 'border-box' }} />
+                            </div>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#64748b' }}>To</label>
-                            <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem' }} />
+                            <div style={{ position: 'relative', width: '140px' }}>
+                                <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={{ padding: '6px 10px 6px 30px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', width: '100%', boxSizing: 'border-box' }} />
+                            </div>
                         </div>
                     </div>
                 </div>

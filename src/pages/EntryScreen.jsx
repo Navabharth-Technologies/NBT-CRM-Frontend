@@ -25,7 +25,7 @@ const EntryScreen = ({ onSelectRole }) => {
                 animate={{ opacity: 1, scale: 1 }}
                 style={headerSectionStyle}
             >
-                <img src={logo} alt="Navabharath Logo" style={{ height: '150px', marginBottom: '10px', objectFit: 'contain' }} />
+                <img src={logo} alt="Navabharath Logo" style={{ height: '120px', marginBottom: '5px', objectFit: 'contain' }} />
                 <h1 style={titleStyle}>
                     Lead <span className="text-gradient">Accelerator</span>
                 </h1>
@@ -143,11 +143,11 @@ const EntryScreen = ({ onSelectRole }) => {
 
 const containerStyle = {
     minHeight: '100vh',
-    padding: '80px 20px',
+    padding: '40px 20px 60px 20px',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     boxSizing: 'border-box',
     color: '#1e293b',
 };
@@ -155,7 +155,7 @@ const containerStyle = {
 const headerSectionStyle = {
     textAlign: 'center',
     maxWidth: '800px',
-    marginBottom: '60px',
+    marginBottom: '35px',
 };
 
 const badgeStyle = {
@@ -175,9 +175,9 @@ const badgeStyle = {
 };
 
 const titleStyle = {
-    fontSize: '4.5rem',
+    fontSize: '4.2rem',
     fontWeight: '800',
-    margin: '0 0 20px 0',
+    margin: '0 0 12px 0',
     letterSpacing: '-2px',
     lineHeight: '1',
     color: '#0f172a',

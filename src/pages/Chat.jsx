@@ -48,6 +48,13 @@ const Chat = ({ user }) => {
             <UserHeader user={user} title="Internal Communications" />
 
             <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', width: '100%', flex: 1 }}>
+                <button 
+                    onClick={() => navigate('/dashboard')} 
+                    className="btn-secondary" 
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
                 <header style={{ marginBottom: '32px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px' }}>
                         <div style={{ padding: '10px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '12px', color: '#6366f1' }}>

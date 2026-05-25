@@ -61,13 +61,12 @@ const EmployeeList = ({ user, type }) => {
                     </div>
                 </header>
 
-                <div className="glass-card" style={{ padding: '24px', marginBottom: '30px' }}>
+                <div style={{ marginBottom: '30px' }}>
                     <div style={{ position: 'relative' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
-                            className="input-field"
-                            style={{ paddingLeft: '45px' }}
+                            className="search-input"
                             placeholder="Search by name, employee ID, or email..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(stripEmojis(e.target.value))}
@@ -77,7 +76,17 @@ const EmployeeList = ({ user, type }) => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '25px' }}>
                     {filtered.map(emp => (
-                        <div key={emp.UserID} className="glass-card emp-card" style={{ padding: '30px', position: 'relative', overflow: 'hidden', cursor: 'pointer' }} onClick={() => navigate(`/admin/operations/${emp.UserID}`)}>
+                        <div 
+                            key={emp.UserID} 
+                            className="glass-card emp-card" 
+                            style={{ 
+                                padding: '30px', 
+                                position: 'relative', 
+                                overflow: 'hidden', 
+                                cursor: user?.role === 'Admin' ? 'pointer' : 'default' 
+                            }} 
+                            onClick={() => user?.role === 'Admin' && navigate(`/admin/operations/${emp.UserID}`)}
+                        >
                             <div style={{
                                 position: 'absolute', top: 0, right: 0, padding: '10px 20px',
                                 background: '#f1f5f9',
@@ -148,9 +157,11 @@ const EmployeeList = ({ user, type }) => {
                                 </button>
                             </div>
 
-                            <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span style={{ fontSize: '0.8rem', color: '#6366f1', fontWeight: '700' }}>View Performance & Tracking →</span>
-                            </div>
+                            {user?.role === 'Admin' && (
+                                <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontSize: '0.8rem', color: '#6366f1', fontWeight: '700' }}>View Performance & Tracking →</span>
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>

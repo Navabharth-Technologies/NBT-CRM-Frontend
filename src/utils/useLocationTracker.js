@@ -12,11 +12,17 @@ const useLocationTracker = (user) => {
         if (!user || user.role !== 'Field Executive' || !user.IsOnline) return;
 
         // 1. Initialize Socket
-        socketRef.current = io(API_URL);
+        socketRef.current = io(API_URL, {
+            transports: ['websocket', 'polling']
+        });
 
         socketRef.current.on('connect', () => {
             console.log('[TRACKER] Connected to server');
             socketRef.current.emit('join', { userId: user.id || user.UserID, role: user.role });
+        });
+
+        socketRef.current.on('connect_error', (err) => {
+            console.error('[TRACKER] Socket error:', err);
         });
 
         // 2. Start Watching Position

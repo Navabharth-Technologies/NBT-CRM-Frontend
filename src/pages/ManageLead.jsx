@@ -1022,11 +1022,14 @@ const ManageLead = ({ user }) => {
                                         {outcome === 'Follow-up' && (
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                                 <div>
-                                                    <label style={labelStyle}>Followup Date</label>
-                                                    <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} required />
+                                                    <label style={labelStyle}>Next Date and Time *</label>
+                                                    <div style={{ position: 'relative' }}>
+                                                        <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                                        <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={followupDate} onChange={e => setFollowupDate(e.target.value)} required />
+                                                    </div>
                                                 </div>
                                                 <div>
-                                                    <label style={labelStyle}>Followup Time</label>
+                                                    <label style={labelStyle}>PREF. Time *</label>
                                                     <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required />
                                                 </div>
                                             </div>
@@ -1149,7 +1152,10 @@ const ManageLead = ({ user }) => {
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <label style={{ ...labelStyle, marginBottom: 0 }}>Payment Date:</label>
-                                <input type="date" className="input-field" style={{ width: 'auto' }} value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+                                <div style={{ position: 'relative' }}>
+                                    <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                    <input type="date" className="input-field" style={{ width: 'auto', paddingLeft: '36px' }} value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+                                </div>
                             </div>
                         </div>
 
@@ -1245,14 +1251,17 @@ const ManageLead = ({ user }) => {
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '20px', padding: '15px', background: '#f8fafc', borderRadius: '12px' }}>
                                         <div>
                                             <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Due Date</label>
-                                            <input 
-                                                type="date" 
-                                                className="input-field" 
-                                                style={{ width: '100%', fontSize: '0.9rem', fontWeight: '600' }}
-                                                value={item.dueDate || ''}
-                                                onChange={e => updateBillingItem(index, 'dueDate', e.target.value)}
-                                                disabled={!item.included}
-                                            />
+                                            <div style={{ position: 'relative' }}>
+                                                <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                                <input 
+                                                    type="date" 
+                                                    className="input-field" 
+                                                    style={{ width: '100%', fontSize: '0.9rem', fontWeight: '600', paddingLeft: '36px' }}
+                                                    value={item.dueDate || ''}
+                                                    onChange={e => updateBillingItem(index, 'dueDate', e.target.value)}
+                                                    disabled={!item.included}
+                                                />
+                                            </div>
                                         </div>
                                         <div>
                                             <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Resume Date</label>

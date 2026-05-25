@@ -86,22 +86,23 @@ const CallHistory = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+                <div style={{ background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', padding: '24px', marginBottom: '30px', display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <div style={{ position: 'relative', flex: 1 }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
-                            className="input-field"
-                            style={{ paddingLeft: '44px', width: '100%' }}
+                            className="search-input"
+                            style={{ width: '100%' }}
                             placeholder="Search by name, company or notes..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
                         />
                     </div>
-                    <div style={{ minWidth: '220px' }}>
+                    <div style={{ position: 'relative', minWidth: '220px' }}>
+                        <Calendar size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                         <input
                             type="date"
                             className="input-field"
-                            style={{ width: '100%', cursor: 'pointer' }}
+                            style={{ width: '100%', paddingLeft: '44px', cursor: 'pointer', background: 'white' }}
                             value={dateFilter}
                             onChange={e => setDateFilter(e.target.value)}
                         />

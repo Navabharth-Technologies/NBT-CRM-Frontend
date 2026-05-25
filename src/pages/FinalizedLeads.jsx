@@ -63,11 +63,12 @@ const FinalizedLeads = ({ user }) => {
                     </div>
                 </header>
 
+
+
                 <div style={{ position: 'relative', marginBottom: '24px' }}>
                     <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                     <input
-                        className="input-field"
-                        style={{ paddingLeft: '44px' }}
+                        className="search-input"
                         placeholder="Search finalized leads..."
                         value={search}
                         onChange={e => setSearch(stripEmojis(e.target.value))}
@@ -93,7 +94,7 @@ const FinalizedLeads = ({ user }) => {
                                     <th style={{ padding: '20px' }}>Service</th>
                                     <th style={{ padding: '20px' }}>Assigned By</th>
                                     <th style={{ padding: '20px' }}>Status</th>
-                                    <th style={{ padding: '20px' }}>Actions</th>
+                                    <th style={{ padding: '20px', textAlign: 'center' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -117,11 +118,11 @@ const FinalizedLeads = ({ user }) => {
                                                 {lead.Status}
                                             </span>
                                         </td>
-                                        <td style={{ padding: '16px 20px' }}>
+                                        <td style={{ padding: '16px 20px', textAlign: 'center' }}>
                                             <button
                                                 onClick={() => navigate(`/leads/${lead.LeadID}`)}
                                                 style={{
-                                                    display: 'flex',
+                                                    display: 'inline-flex',
                                                     alignItems: 'center',
                                                     gap: '6px',
                                                     background: 'rgba(99,102,241,0.1)',

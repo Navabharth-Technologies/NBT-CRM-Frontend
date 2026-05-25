@@ -36,9 +36,10 @@ const Profile = ({ user }) => {
         const crmUser = JSON.parse(localStorage.getItem('crm_user') || '{}');
         const role = user?.role || user?.Role || crmUser?.role || crmUser?.Role;
         const isOnline = profileData?.IsOnline || user?.IsOnline || crmUser?.IsOnline;
+        const cleanRole = String(role || '').trim().toLowerCase();
 
-        if ((role === 'Field Executive' || role === 'Call Executive') && isOnline) {
-            alert('Please switch to offline before logout.');
+        if ((cleanRole === 'field executive' || cleanRole === 'field_executive' || cleanRole === 'call executive' || cleanRole === 'call_executive') && isOnline) {
+            alert('Please turn off online status or go offline before logging out.');
             return;
         }
         localStorage.removeItem('crm_token');

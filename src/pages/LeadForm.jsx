@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Save, Loader, AlertCircle, Plus, Trash2 } from 'lucide-react';
+import { Save, Loader, AlertCircle, Plus, Trash2, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -77,6 +77,15 @@ const LeadForm = ({ user }) => {
             alert('Company Name must be at least 3 characters long.');
             return false;
         }
+        const companyRegex = /^[A-Za-z0-9\s.,&()'-]+$/;
+        if (!companyRegex.test(formData.company)) {
+            setSubmitError('Company Name should contain only letters, numbers, spaces, and standard punctuation (.,&()\'-).');
+            return false;
+        }
+        if (/^\d+$/.test(formData.company.trim())) {
+            setSubmitError('Company Name cannot be solely numeric.');
+            return false;
+        }
         if (formData.address.trim().length < 10) {
             alert('Address must be at least 10 characters long.');
             return false;
@@ -101,6 +110,13 @@ const LeadForm = ({ user }) => {
         if (name === 'fullName') {
             const onlyLetters = cleanedValue.replace(/[^A-Za-z\s]/g, '');
             setFormData(prev => ({ ...prev, [name]: onlyLetters }));
+            return;
+        }
+
+        // Real-time restriction for company
+        if (name === 'company') {
+            const allowedCompanyChars = cleanedValue.replace(/[^A-Za-z0-9\s.,&()'-]/g, '');
+            setFormData(prev => ({ ...prev, [name]: allowedCompanyChars }));
             return;
         }
 
@@ -219,7 +235,10 @@ const LeadForm = ({ user }) => {
 
                     <div>
                         <label style={labelStyle}>Call Date *</label>
-                        <input type="date" name="callDate" className="input-field" value={formData.callDate} onChange={handleChange} required />
+                        <div style={{ position: 'relative' }}>
+                            <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                            <input type="date" name="callDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.callDate} onChange={handleChange} required />
+                        </div>
                     </div>
 
                     <div style={{ gridColumn: 'span 2' }}>
@@ -329,11 +348,14 @@ const LeadForm = ({ user }) => {
                     {formData.status === 'Interested' && (
                         <>
                             <div className="fade-in">
-                                <label style={labelStyle}>Meeting Date</label>
-                                <input type="date" name="meetingDate" className="input-field" value={formData.meetingDate} onChange={handleChange} required />
+                                <label style={labelStyle}>Meeting Date *</label>
+                                <div style={{ position: 'relative' }}>
+                                    <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                    <input type="date" name="meetingDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.meetingDate} onChange={handleChange} required />
+                                </div>
                             </div>
                             <div className="fade-in">
-                                <label style={labelStyle}>Meeting Time</label>
+                                <label style={labelStyle}>Meeting Time *</label>
                                 <input type="time" name="meetingTime" className="input-field" value={formData.meetingTime} onChange={handleChange} required />
                             </div>
                         </>
@@ -342,11 +364,14 @@ const LeadForm = ({ user }) => {
                     {formData.status === 'Call Follow-up' && (
                         <>
                             <div className="fade-in">
-                                <label style={labelStyle}>Followup Date</label>
-                                <input type="date" name="followupDate" className="input-field" value={formData.followupDate} onChange={handleChange} required />
+                                <label style={labelStyle}>Next Date and Time *</label>
+                                <div style={{ position: 'relative' }}>
+                                    <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                    <input type="date" name="followupDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.followupDate} onChange={handleChange} required />
+                                </div>
                             </div>
                             <div className="fade-in">
-                                <label style={labelStyle}>Followup Time</label>
+                                <label style={labelStyle}>PREF. Time *</label>
                                 <input type="time" name="followupTime" className="input-field" value={formData.followupTime} onChange={handleChange} required />
                             </div>
                         </>

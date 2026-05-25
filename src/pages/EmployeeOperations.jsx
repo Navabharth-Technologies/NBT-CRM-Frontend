@@ -52,16 +52,26 @@ const EmployeeOperations = ({ user }) => {
     if (error) return <div style={{ padding: '40px', textAlign: 'center' }}><p>{error}</p></div>;
     if (!data) return null;
 
-    const { employee, leads, meetings, history } = data;
+    const employee = data.employee || {};
+    const historyData = data.history || [];
 
-    const filteredHistory = history.filter(h => {
+    const successStatuses = ['Quotation', 'quotation', 'Quotation Needed', 'Paid', 'Converted', 'Due Payment', 'Quotation Done'];
+    const canceledStatuses = ['Canceled', 'canceled', 'Rejected', 'rejected', 'Not Interested'];
+
+    const filteredHistory = historyData.filter(h => {
         if (activeFilter === 'All') return true;
         if (activeFilter === 'Created') return h.ActivityType === 'Lead Creation';
-        if (activeFilter === 'Success') return ['Quotation', 'quotation', 'Paid', 'Converted', 'Due Payment'].includes(h.Status);
-        if (activeFilter === 'Canceled') return h.Status === 'Canceled' || h.Status === 'rejected';
+        if (activeFilter === 'Success') return successStatuses.includes(h.Status);
+        if (activeFilter === 'Canceled') return canceledStatuses.includes(h.Status);
         if (activeFilter === 'Meetings') return h.ActivityType === 'Meeting Action';
         return true;
     });
+
+    const allCount = historyData.length;
+    const leadsCreatedCount = historyData.filter(h => h.ActivityType === 'Lead Creation').length;
+    const successesCount = historyData.filter(h => successStatuses.includes(h.Status)).length;
+    const canceledCount = historyData.filter(h => canceledStatuses.includes(h.Status)).length;
+    const meetingsCount = historyData.filter(h => h.ActivityType === 'Meeting Action').length;
 
     const toggleFilter = (f) => setActiveFilter(activeFilter === f ? 'All' : f);
 
@@ -69,7 +79,28 @@ const EmployeeOperations = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
             <UserHeader user={user} title="Performance Analysis" />
             <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px' }}>
-                <button onClick={() => navigate('/admin', { replace: true })} className="btn-secondary" style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}><ArrowLeft size={18} /> Back</button>
+                <button 
+                    onClick={() => {
+                        if (user?.role === 'Admin') {
+                            // Navigate back to /admin — it will auto-restore the role list via localStorage
+                            navigate('/admin', { replace: true });
+                        } else if (user?.role === 'Team Lead') {
+                            if (employee.Role === 'Field Executive') {
+                                navigate('/admin/field-executives', { replace: true });
+                            } else if (employee.Role === 'Call Executive') {
+                                navigate('/admin/call-executives', { replace: true });
+                            } else {
+                                navigate('/dashboard', { replace: true });
+                            }
+                        } else {
+                            navigate('/dashboard', { replace: true });
+                        }
+                    }} 
+                    className="btn-secondary" 
+                    style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back
+                </button>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px' }}>
                     <div>
                         <h1 style={{ margin: 0 }}>{employee.EmployeeName}</h1>
@@ -78,23 +109,29 @@ const EmployeeOperations = ({ user }) => {
                     <div style={{ display: 'flex', gap: '15px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '0.75rem', fontWeight: '600', color: '#64748b' }}>From</label>
-                            <input
-                                type="date"
-                                className="input-field"
-                                style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-                                value={startDate}
-                                onChange={(e) => setStartDate(e.target.value)}
-                            />
+                            <div style={{ position: 'relative', width: '150px' }}>
+                                <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                <input
+                                    type="date"
+                                    className="input-field"
+                                    style={{ padding: '8px 8px 8px 30px', fontSize: '0.85rem', width: '100%', boxSizing: 'border-box' }}
+                                    value={startDate}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                />
+                            </div>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '0.75rem', fontWeight: '600', color: '#64748b' }}>To</label>
-                            <input
-                                type="date"
-                                className="input-field"
-                                style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-                                value={endDate}
-                                onChange={(e) => setEndDate(e.target.value)}
-                            />
+                            <div style={{ position: 'relative', width: '150px' }}>
+                                <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                <input
+                                    type="date"
+                                    className="input-field"
+                                    style={{ padding: '8px 8px 8px 30px', fontSize: '0.85rem', width: '100%', boxSizing: 'border-box' }}
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                />
+                            </div>
                         </div>
                         <button
                             onClick={fetchStats}
@@ -128,9 +165,13 @@ const EmployeeOperations = ({ user }) => {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginTop: '30px' }}>
-                    <StatCard label="Leads Created" value={leads.totalCreated} color="#6366f1" />
-                    <StatCard label="Successes" value={leads.totalSuccess} color="#10b981" />
-                    <StatCard label="Canceled" value={leads.totalCanceled} color="#ef4444" />
+                    <StatCard label="All Count" value={allCount} color="#64748b" />
+                    <StatCard label="Leads Created" value={leadsCreatedCount} color="#6366f1" />
+                    <StatCard label="Successes" value={successesCount} color="#10b981" />
+                    <StatCard label="Canceled" value={canceledCount} color="#ef4444" />
+                    {employee.Role === 'Team Lead' && (
+                        <StatCard label="Meetings" value={meetingsCount} color="#a855f7" />
+                    )}
                 </div>
 
                 <div className="glass-card" style={{ marginTop: '40px', padding: '0' }}>

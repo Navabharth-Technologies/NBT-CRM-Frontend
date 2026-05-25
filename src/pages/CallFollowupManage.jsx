@@ -228,11 +228,14 @@ const CallFollowupManage = ({ user }) => {
 
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                     <div>
-                                        <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Meeting Date</label>
-                                        <input type="date" className="input-field" value={meetingDate} onChange={e => setMeetingDate(e.target.value)} required={status === 'Interested'} />
+                                        <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Meeting Date *</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                            <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={meetingDate} onChange={e => setMeetingDate(e.target.value)} required={status === 'Interested'} />
+                                        </div>
                                     </div>
                                     <div>
-                                        <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Meeting Time</label>
+                                        <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Meeting Time *</label>
                                         <input type="time" className="input-field" value={meetingTime} onChange={e => setMeetingTime(e.target.value)} required={status === 'Interested'} />
                                     </div>
                                 </div>
@@ -242,11 +245,14 @@ const CallFollowupManage = ({ user }) => {
                         {status === 'Call Follow-up' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                 <div>
-                                    <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date</label>
-                                    <input type="date" className="input-field" value={followupDate} onChange={e => setFollowupDate(e.target.value)} required />
+                                    <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date and Time *</label>
+                                    <div style={{ position: 'relative' }}>
+                                        <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={followupDate} onChange={e => setFollowupDate(e.target.value)} required />
+                                    </div>
                                 </div>
                                 <div>
-                                    <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Pref. Time</label>
+                                    <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> PREF. Time *</label>
                                     <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required />
                                 </div>
                             </div>

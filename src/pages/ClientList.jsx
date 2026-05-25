@@ -58,13 +58,12 @@ const ClientList = ({ user }) => {
                     </div>
                 </header>
 
-                <div className="glass-card" style={{ padding: '24px', marginBottom: '30px' }}>
+                <div style={{ marginBottom: '30px' }}>
                     <div style={{ position: 'relative' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
-                            className="input-field"
-                            style={{ paddingLeft: '45px' }}
+                            className="search-input"
                             placeholder="Search by name, company, or phone..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(stripEmojis(e.target.value))}
@@ -80,7 +79,7 @@ const ClientList = ({ user }) => {
                                 <th style={{ padding: '16px 24px' }}>Contact</th>
                                 <th style={{ padding: '16px 24px' }}>Joined</th>
                                 <th style={{ padding: '16px 24px' }}>Status</th>
-                                <th style={{ padding: '16px 24px', textAlign: 'right' }}>Actions</th>
+                                <th style={{ padding: '16px 24px', textAlign: 'center' }}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -123,8 +122,8 @@ const ClientList = ({ user }) => {
                                             {client.Status === 'Paid' ? 'PAID CLIENT' : 'CLIENT (DUE)'}
                                         </span>
                                     </td>
-                                    <td style={{ padding: '20px 24px', textAlign: 'right' }}>
-                                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                                    <td style={{ padding: '20px 24px', textAlign: 'center' }}>
+                                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                                             <button onClick={() => navigate(`/leads/${client.LeadID}`)} className="action-btn secondary" style={{ padding: '8px 16px' }}>Profile</button>
                                             <button onClick={() => navigate(`/leads/manage/${client.LeadID}`)} className="action-btn primary" style={{ padding: '8px 16px' }}>Manage</button>
                                         </div>

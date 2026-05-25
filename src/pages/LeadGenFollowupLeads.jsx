@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, Phone } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, Phone, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 import AssignModal from '../components/AssignModal';
@@ -127,6 +127,13 @@ const LeadGenFollowupLeads = ({ user }) => {
             <UserHeader user={user} title="Pre-Meeting Nurturing" />
 
             <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+                <button 
+                    onClick={() => navigate('/dashboard')} 
+                    className="btn-secondary" 
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
                 <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
                         <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Lead Gen Follow-up</h1>
@@ -150,7 +157,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '30px' }}>
                     <div style={{ position: 'relative', flex: 1 }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
@@ -160,11 +167,12 @@ const LeadGenFollowupLeads = ({ user }) => {
                             onChange={e => setSearch(stripEmojis(e.target.value))}
                         />
                     </div>
-                    <div style={{ minWidth: '200px' }}>
+                    <div style={{ position: 'relative', minWidth: '200px' }}>
+                        <Calendar size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                         <input
                             type="date"
                             className="input-field"
-                            style={{ width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
+                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '44px', cursor: 'pointer', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}
                             value={dateFilter}
                             onChange={e => setDateFilter(e.target.value)}
                         />

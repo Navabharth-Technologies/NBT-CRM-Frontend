@@ -61,9 +61,13 @@ const MeetingModal = ({ leadId, onClose, onSuccess }) => {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                         <div>
                             <label style={labelStyle}><Calendar size={14} /> Date</label>
-                            <input type="date" className="input-field" required
-                                value={formData.meetingDate}
-                                onChange={e => setFormData({ ...formData, meetingDate: e.target.value })} />
+                            <div style={{ position: 'relative' }}>
+                                <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                <input type="date" className="input-field" required
+                                    style={{ paddingLeft: '36px' }}
+                                    value={formData.meetingDate}
+                                    onChange={e => setFormData({ ...formData, meetingDate: e.target.value })} />
+                            </div>
                         </div>
                         <div>
                             <label style={labelStyle}><Clock size={14} /> Time</label>

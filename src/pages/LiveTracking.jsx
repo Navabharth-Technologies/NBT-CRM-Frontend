@@ -8,6 +8,21 @@ import 'leaflet/dist/leaflet.css';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
+const formatDateTime = (dateVal) => {
+    if (!dateVal) return 'N/A';
+    const date = new Date(dateVal);
+    if (isNaN(date.getTime())) return dateVal;
+    return date.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+    });
+};
+
 const executiveIcon = new L.Icon({
     iconUrl: 'https://cdn-icons-png.flaticon.com/512/61/61168.png',
     iconSize: [32, 32],
@@ -15,7 +30,7 @@ const executiveIcon = new L.Icon({
     popupAnchor: [0, -32],
 });
 
-const AnimatedMarker = ({ position, name, path }) => {
+const AnimatedMarker = ({ position, name, employeeId, path }) => {
     const [currentPos, setCurrentPos] = useState(position);
     const prevPosRef = useRef(position);
     const animationRef = useRef(null);
@@ -48,6 +63,7 @@ const AnimatedMarker = ({ position, name, path }) => {
             <Marker position={currentPos} icon={executiveIcon}>
                 <Popup>
                     <div style={{ fontWeight: 'bold' }}>{name}</div>
+                    {employeeId && <div style={{ fontSize: '0.85rem', color: '#64748b', margin: '2px 0' }}>ID: {employeeId}</div>}
                     <div style={{ fontSize: '0.8rem', color: '#6366f1' }}>Live Tracking Active</div>
                 </Popup>
             </Marker>
@@ -92,6 +108,7 @@ const LiveTracking = ({ user }) => {
                         isOnline: exec.IsOnline,
                         pos: (exec.Latitude !== null && exec.Latitude !== undefined && exec.Latitude !== 0) ? [parseFloat(exec.Latitude), parseFloat(exec.Longitude)] : null,
                         lastUpdate: exec.LastLocationUpdate ? new Date(exec.LastLocationUpdate).toLocaleTimeString() : null,
+                        lastOfflineTime: exec.LastOfflineTime || exec.LastLocationUpdate || null,
                         path: []
                     };
                 }
@@ -105,9 +122,14 @@ const LiveTracking = ({ user }) => {
 
         initTracking();
 
-        socketRef.current = io(API_URL);
+        socketRef.current = io(API_URL, {
+            transports: ['websocket', 'polling']
+        });
         socketRef.current.on('connect', () => {
             socketRef.current.emit('join', { userId: user.id || user.UserID, role: user.role });
+        });
+        socketRef.current.on('connect_error', (err) => {
+            console.error('[LIVE TRACKING] Socket error:', err);
         });
 
         socketRef.current.on('locationUpdate', (data) => {
@@ -130,14 +152,15 @@ const LiveTracking = ({ user }) => {
         });
 
         socketRef.current.on('executiveStatusChange', (data) => {
-            const { userId, status } = data;
+            const { userId, status, time } = data;
             setExecutives(prev => {
                 if (!prev[userId]) return prev;
                 return {
                     ...prev,
                     [userId]: { 
                         ...prev[userId], 
-                        isOnline: status === 'Online'
+                        isOnline: status === 'Online',
+                        lastOfflineTime: status === 'Offline' ? (time || new Date().toISOString()) : prev[userId].lastOfflineTime
                     }
                 };
             });
@@ -204,9 +227,9 @@ const LiveTracking = ({ user }) => {
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#64748b' }}>
                                             < ShieldCheck size={14} /> Assigned Region: Main City
                                         </div>
-                                        {exec.lastUpdate && (
+                                        {(exec.isOnline ? exec.lastUpdate : exec.lastOfflineTime) && (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: exec.isOnline ? '#10b981' : '#64748b', fontWeight: 'bold' }}>
-                                                <Clock size={14} /> {exec.isOnline ? 'Last Update' : 'Last Seen'}: {exec.lastUpdate}
+                                                <Clock size={14} /> {exec.isOnline ? 'Last Update' : 'Last Seen'}: {exec.isOnline ? exec.lastUpdate : formatDateTime(exec.lastOfflineTime)}
                                             </div>
                                         )}
                                     </div>
@@ -224,8 +247,8 @@ const LiveTracking = ({ user }) => {
                             >
                                 <ChevronLeft size={20} /> Back to List
                             </button>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <h2 style={{ margin: 0 }}>Tracking: {selectedData?.name}</h2>
+                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <h2 style={{ margin: 0 }}>Tracking: {selectedData?.name} <span style={{ fontSize: '1.1rem', color: '#64748b', fontWeight: '500', marginLeft: '6px' }}>(ID: {selectedData?.employeeId || 'N/A'})</span></h2>
                                 <span style={{
                                     padding: '4px 10px',
                                     borderRadius: '12px',
@@ -258,11 +281,11 @@ const LiveTracking = ({ user }) => {
                                 <div style={{ height: '100%', width: '100%', position: 'relative' }}>
                                     <MapContainer center={selectedData.pos} zoom={15} style={{ height: '100%', width: '100%' }}>
                                         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OSM' />
-                                        <AnimatedMarker position={selectedData.pos} name={selectedData.name} path={selectedData.path} />
+                                        <AnimatedMarker position={selectedData.pos} name={selectedData.name} employeeId={selectedData.employeeId} path={selectedData.path} />
                                         <MapFocus position={selectedData.pos} />
                                     </MapContainer>
                                     
-                                    {selectedData.lastUpdate && (
+                                    {(selectedData.isOnline ? selectedData.lastUpdate : selectedData.lastOfflineTime) && (
                                         <div style={{ 
                                             position: 'absolute', 
                                             top: '20px', 
@@ -281,7 +304,7 @@ const LiveTracking = ({ user }) => {
                                             color: '#1e293b'
                                         }}>
                                             <Clock size={16} color="#6366f1" />
-                                            <span>{selectedData.isOnline ? 'Updated at' : 'Last seen'}: <b>{selectedData.lastUpdate}</b></span>
+                                            <span>{selectedData.isOnline ? 'Updated at' : 'Last seen'}: <b>{selectedData.isOnline ? selectedData.lastUpdate : formatDateTime(selectedData.lastOfflineTime)}</b></span>
                                         </div>
                                     )}
                                 </div>
