@@ -76,14 +76,7 @@ const Notifications = ({ user }) => {
 
     const formatDate = (dateStr) => {
         if (!dateStr) return '';
-        let cleanStr = dateStr;
-        if (typeof cleanStr === 'string') {
-            // Strip any existing Z or offset if present
-            cleanStr = cleanStr.replace(/Z|[-+]\d{2}:\d{2}$/gi, '');
-            // Append the IST offset (+05:30) so it's parsed as IST
-            cleanStr = cleanStr + '+05:30';
-        }
-        const d = new Date(cleanStr);
+        const d = new Date(dateStr);
         
         return d.toLocaleDateString('en-IN', { 
             day: '2-digit', 
