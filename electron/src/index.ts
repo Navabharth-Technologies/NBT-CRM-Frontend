@@ -5,6 +5,8 @@ import { app, MenuItem } from 'electron';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
+import * as fs from 'fs';
+import { join } from 'path';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher } from './setup';
 
@@ -45,11 +47,14 @@ if (electronIsDev) {
   setupContentSecurityPolicy(myCapacitorApp.getCustomURLScheme());
   // Initialize our app, build windows, and load content.
   await myCapacitorApp.init();
-  // Check for updates if we are in a packaged app.
-  try {
-    autoUpdater.checkForUpdatesAndNotify();
-  } catch (_e) {
-    // No update server configured — skip silently.
+  // Check for updates if we are in a packaged app and app-update.yml exists.
+  const appUpdateYmlPath = join(process.resourcesPath, 'app-update.yml');
+  if (fs.existsSync(appUpdateYmlPath)) {
+    autoUpdater.checkForUpdatesAndNotify().catch((err) => {
+      console.warn("Auto updater failed to check/notify:", err);
+    });
+  } else {
+    console.log("Auto updater disabled: app-update.yml not found.");
   }
 })();
 
