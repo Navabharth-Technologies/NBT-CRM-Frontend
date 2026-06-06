@@ -43,6 +43,7 @@ const savedUser = (() => {
 function App() {
     const navigate = useNavigate();
     const location = useLocation();
+    const isPublicPage = ['/', '/login', '/reset-password'].some(path => location.pathname === path) || location.pathname.includes('index.html');
     const [user, setUser] = useState(savedUser);
     const [selectedRole, setSelectedRole] = useState(localStorage.getItem('selected_role'));
     const [chatPartner, setChatPartner] = useState(null);
@@ -158,7 +159,7 @@ function App() {
 
     // Real-time Notifications
     useEffect(() => {
-        if (!user) return;
+        if (!user || isPublicPage) return;
 
         const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
         
@@ -242,11 +243,11 @@ function App() {
             socket.off('notification');
             socket.disconnect();
         };
-    }, [user?.id, user?.UserID, user?.role]);
+    }, [user?.id, user?.UserID, user?.role, isPublicPage]);
 
     // Fetch and toast unread notifications on login/startup
     useEffect(() => {
-        if (!user) return;
+        if (!user || isPublicPage) return;
 
         const showUnreadToasts = async () => {
             try {
@@ -335,7 +336,7 @@ function App() {
         };
 
         showUnreadToasts();
-    }, [user?.id, user?.UserID]);
+    }, [user?.id, user?.UserID, isPublicPage]);
 
     const handleLogin = (userData) => {
         setUser(userData);
@@ -414,7 +415,7 @@ function App() {
             {/* Global Chat Listener */}
             <ChatTrigger onOpenChat={openChat} />
 
-            {user && location.pathname !== '/chat' && !chatPartner && (
+            {user && !isPublicPage && location.pathname !== '/chat' && !chatPartner && (
                 <button
                     onClick={() => navigate('/chat')}
                     className="floating-chat-btn"
