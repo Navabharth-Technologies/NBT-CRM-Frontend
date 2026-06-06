@@ -60,7 +60,7 @@ const InterestedLeads = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Interested Leads Management" />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+            <div className="page-main-container">
                 <button 
                     onClick={() => navigate('/dashboard')} 
                     className="btn-secondary" 
@@ -68,7 +68,7 @@ const InterestedLeads = ({ user }) => {
                 >
                     <ArrowLeft size={18} /> Back to Dashboard
                 </button>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                <header className="responsive-header">
                     <div>
                         <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Interested Leads</h1>
                         <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Newly generated leads waiting for meeting scheduling.</p>
@@ -87,11 +87,13 @@ const InterestedLeads = ({ user }) => {
                     <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
+                            type="text"
                             className="search-input"
                             style={{ width: '100%', boxSizing: 'border-box' }}
                             placeholder="Filter interested leads..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
                         />
                     </div>
                     {user?.role === 'Team Lead' && (

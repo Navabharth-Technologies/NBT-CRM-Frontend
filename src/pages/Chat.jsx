@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, Search, MessageSquare, User, ArrowLeft, Shield, Clock } from 'lucide-react';
+import { Loader, Search, MessageSquare, User, ArrowLeft, Shield } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -11,6 +11,7 @@ const Chat = ({ user }) => {
     const [contacts, setContacts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [unreadCounts, setUnreadCounts] = useState({});
 
     useEffect(() => {
         const fetchContacts = async () => {
@@ -28,6 +29,43 @@ const Chat = ({ user }) => {
         fetchContacts();
     }, []);
 
+    useEffect(() => {
+        const fetchUnread = async () => {
+            if (!user) return;
+            try {
+                const res = await fetch(`${API_URL}/api/notifications`, {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const counts = {};
+                    data.forEach(n => {
+                        if (n.Type === 'Chat' && !n.IsRead && n.TargetID) {
+                            counts[n.TargetID] = (counts[n.TargetID] || 0) + 1;
+                        }
+                    });
+                    setUnreadCounts(counts);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchUnread();
+        
+        window.addEventListener('refresh_notifications', fetchUnread);
+        
+        const forceClear = (e) => {
+            const targetId = e.detail;
+            setUnreadCounts(prev => ({ ...prev, [targetId]: 0 }));
+        };
+        window.addEventListener('force_clear_chat_badge', forceClear);
+        
+        return () => {
+            window.removeEventListener('refresh_notifications', fetchUnread);
+            window.removeEventListener('force_clear_chat_badge', forceClear);
+        };
+    }, [user]);
+
     const currentUserId = user?.id || user?.UserID;
     const currentUserEmail = user?.email || user?.Email;
 
@@ -39,15 +77,31 @@ const Chat = ({ user }) => {
                c.Role.toLowerCase().includes(search.toLowerCase());
     });
 
-    const openChat = (contact) => {
+    const openChat = async (contact) => {
         window.dispatchEvent(new CustomEvent('open_chat', { detail: contact }));
+        
+        // Immediately clear it locally for instant feedback
+        setUnreadCounts(prev => ({ ...prev, [contact.UserID]: 0 }));
+
+        // Mark as read in backend if there are unread messages
+        if (unreadCounts[contact.UserID] > 0) {
+            try {
+                await fetch(`${API_URL}/api/notifications/read-chat/${contact.UserID}`, {
+                    method: 'PUT',
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token')}` }
+                });
+                window.dispatchEvent(new CustomEvent('refresh_notifications')); // Update App and UserHeader badges
+            } catch (e) {
+                console.error(e);
+            }
+        }
     };
 
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Internal Communications" />
 
-            <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', width: '100%', flex: 1 }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
                 <button 
                     onClick={() => navigate('/dashboard')} 
                     className="btn-secondary" 
@@ -55,7 +109,7 @@ const Chat = ({ user }) => {
                 >
                     <ArrowLeft size={18} /> Back to Dashboard
                 </button>
-                <header style={{ marginBottom: '32px' }}>
+                <header className="responsive-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '10px' }}>
                         <div style={{ padding: '10px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '12px', color: '#6366f1' }}>
                             <MessageSquare size={24} />
@@ -65,20 +119,22 @@ const Chat = ({ user }) => {
                     <p style={{ color: '#64748b' }}>Connect with your team members instantly. Messages are secure and role-restricted.</p>
                 </header>
 
-                <div style={{ marginBottom: '24px' }}>
-                    <div style={{ position: 'relative' }}>
+                <div className="responsive-filter-bar" style={{ marginBottom: '24px' }}>
+                    <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
                             className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
                             placeholder="Search colleagues to start a chat..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
                         />
                     </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px', width: '100%' }}>
                     {loading ? (
                         <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '50px' }}>
                             <Loader size={30} className="spin" color="#6366f1" />
@@ -117,8 +173,29 @@ const Chat = ({ user }) => {
                                         <Shield size={12} /> {contact.Role}
                                     </div>
                                 </div>
-                                <div style={{ padding: '8px', background: '#f1f5f9', borderRadius: '8px', color: '#6366f1' }}>
+                                <div style={{ position: 'relative', padding: '8px', background: '#f1f5f9', borderRadius: '8px', color: '#6366f1' }}>
                                     <MessageSquare size={16} />
+                                    {unreadCounts[contact.UserID] > 0 && (
+                                        <span style={{
+                                            position: 'absolute',
+                                            top: '-6px',
+                                            right: '-6px',
+                                            background: '#ef4444',
+                                            color: 'white',
+                                            borderRadius: '50%',
+                                            width: '20px',
+                                            height: '20px',
+                                            fontSize: '11px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            border: '2px solid white',
+                                            fontWeight: 'bold',
+                                            boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
+                                        }}>
+                                            {unreadCounts[contact.UserID] > 9 ? '9+' : unreadCounts[contact.UserID]}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         ))

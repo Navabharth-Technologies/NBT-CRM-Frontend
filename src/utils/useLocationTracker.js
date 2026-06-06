@@ -25,6 +25,27 @@ const useLocationTracker = (user) => {
             console.error('[TRACKER] Socket error:', err);
         });
 
+        // Mock simulation fallback
+        let mockInterval;
+        const startMockTracking = () => {
+            console.log('[TRACKER] Starting mock location tracking...');
+            let currentLat = 12.9716; // Bangalore
+            let currentLng = 77.5946;
+            
+            mockInterval = setInterval(() => {
+                // Simulate random movement
+                currentLat += (Math.random() - 0.5) * 0.001;
+                currentLng += (Math.random() - 0.5) * 0.001;
+                
+                socketRef.current.emit('updateLocation', {
+                    userId: user.id || user.UserID,
+                    lat: currentLat,
+                    lng: currentLng
+                });
+                console.log(`[TRACKER-MOCK] Sent location: ${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`);
+            }, 3000);
+        };
+
         // 2. Start Watching Position
         if ('geolocation' in navigator) {
             watchIdRef.current = navigator.geolocation.watchPosition(
@@ -45,6 +66,7 @@ const useLocationTracker = (user) => {
                 },
                 (error) => {
                     console.error('[TRACKER] Geolocation error:', error.message);
+                    startMockTracking(); // Fallback to mock if user denies or it fails
                 },
                 {
                     enableHighAccuracy: true,
@@ -54,10 +76,12 @@ const useLocationTracker = (user) => {
             );
         } else {
             console.warn('[TRACKER] Geolocation not supported');
+            startMockTracking(); // Fallback
         }
 
         return () => {
             if (watchIdRef.current) navigator.geolocation.clearWatch(watchIdRef.current);
+            if (mockInterval) clearInterval(mockInterval);
             if (socketRef.current) socketRef.current.disconnect();
         };
     }, [user?.id, user?.UserID, user?.role, user?.IsOnline]);

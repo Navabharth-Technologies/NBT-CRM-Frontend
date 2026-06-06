@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit } from 'lucide-react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit, AlertTriangle } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -19,11 +19,13 @@ const formatTo12Hr = (time24) => {
 const ManageLead = ({ user }) => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
     const [lead, setLead] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
     const [isBalancePayment, setIsBalancePayment] = useState(false);
+    const [confirmConfig, setConfirmConfig] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
 
     // Modal State
     const [outcome, setOutcome] = useState('Follow-up');
@@ -56,6 +58,10 @@ const ManageLead = ({ user }) => {
 
     // Edit Services Modal State (For Paid Leads)
     const [showEditServiceModal, setShowEditServiceModal] = useState(false);
+    
+    // Edit Client Details State
+    const [showEditClientModal, setShowEditClientModal] = useState(false);
+    const [editFormData, setEditFormData] = useState({ fullName: '', companyName: '', email: '', phone: '', address: '' });
     
     const defaultServices = [
         'Graphic Design',
@@ -567,10 +573,17 @@ const ManageLead = ({ user }) => {
         }
     };
 
-    const handleDeleteLead = async () => {
+    const requestDeleteLead = () => {
         if (isOnlineRestricted()) return;
-        if (!window.confirm("Are you sure you want to permanently delete this lead? This action cannot be undone and will remove all associated meetings and payments.")) return;
+        setConfirmConfig({
+            isOpen: true,
+            title: 'Delete Lead',
+            message: 'Are you sure you want to permanently delete this lead? This action cannot be undone and will remove all associated meetings and payments.',
+            onConfirm: () => executeDeleteLead()
+        });
+    };
 
+    const executeDeleteLead = async () => {
         setSubmitting(true);
         try {
             const res = await fetch(`${API_URL}/api/leads/${id}`, {
@@ -604,6 +617,28 @@ const ManageLead = ({ user }) => {
             alert('Lead has been marked as rejected.');
             setShowRejectModal(false);
             navigate('/leads', { replace: true });
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+    const handleSaveClientDetails = async () => {
+        if (!editFormData.fullName || !editFormData.phone) return alert('Name and Phone are required.');
+        setSubmitting(true);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify(editFormData)
+            });
+            if (!res.ok) throw new Error('Failed to update client details');
+            alert('Client details updated successfully!');
+            setShowEditClientModal(false);
+            fetchLead();
         } catch (err) {
             alert(err.message);
         } finally {
@@ -739,10 +774,45 @@ const ManageLead = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Manage Lead" />
 
-            <div style={{ padding: '40px', maxWidth: '1100px', margin: '0 auto', flex: 1, width: '100%' }}>
-                <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, width: '100%' }}>
+                <header className="responsive-header">
                     <div>
-                        <button onClick={() => navigate('/leads', { replace: true })} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '15px', padding: '8px 14px' }}>← Back to Leads</button>
+                        {(() => {
+                            let backPath = location.state?.from || '/leads';
+                            let backLabel = location.state?.label || 'Leads';
+                            
+                            if (!location.state) {
+                                if (user?.role === 'Team Lead') {
+                                    backPath = '/leads/meeting-followup';
+                                    backLabel = 'Meeting Follow-ups';
+                                } else if (user?.role === 'Field Executive') {
+                                    backPath = '/leads';
+                                    backLabel = 'Assigned Meetings Leads';
+                                }
+                            }
+
+                            if (user?.role !== 'Field Executive') {
+                                if (lead.Status === 'Interested') {
+                                    backPath = '/leads/interested';
+                                    backLabel = 'Interested Leads';
+                                } else if (lead.Status === 'Paid') {
+                                    if (user?.role === 'Admin' || user?.role === 'Team Lead') {
+                                        backPath = '/admin/clients';
+                                        backLabel = 'Client List';
+                                    } else {
+                                        backPath = '/leads/payment-pending';
+                                        backLabel = 'Payments';
+                                    }
+                                } else if (lead.Status === 'Quotation' || lead.Status === 'Due Payment') {
+                                    backPath = '/leads/payment-pending';
+                                    backLabel = 'Payments';
+                                }
+                            }
+
+                            return (
+                                <button onClick={() => navigate(backPath, { replace: true })} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '15px', padding: '8px 14px' }}>← Back to {backLabel}</button>
+                            );
+                        })()}
                         <h1 style={{ margin: 0 }}>Lead Strategy & Actions</h1>
                     </div>
                     <div style={{ textAlign: 'right' }}>
@@ -751,12 +821,31 @@ const ManageLead = ({ user }) => {
                 </header>
 
                 <div className="glass-card" style={{ padding: '40px' }}>
-                    <h3 style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}><Building size={20} color="#6366f1" /> Customer Details</h3>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px' }}>
+                            <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <Building size={20} color="#6366f1" /> Customer Details
+                            </h3>
+                            <button 
+                                onClick={() => {
+                                    setEditFormData({
+                                        fullName: lead.FullName || '',
+                                        companyName: lead.CompanyName || '',
+                                        email: lead.Email || '',
+                                        phone: lead.Phone || '',
+                                        address: lead.Address || ''
+                                    });
+                                    setShowEditClientModal(true);
+                                }}
+                                style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.85rem', fontWeight: 'bold' }}
+                            >
+                                <Edit size={16} /> Edit Details
+                            </button>
+                        </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '25px' }}>
                         <div><p style={labelStyle}>Full Name</p><p style={{ fontSize: '1.2rem', fontWeight: '700' }}>{lead.FullName}</p></div>
                         <div><p style={labelStyle}>Company</p><p style={{ fontSize: '1.2rem', fontWeight: '800', color: '#1e293b' }}>{lead.CompanyName || 'Not Specified'}</p></div>
                         <div><p style={labelStyle}>Phone</p><p style={{ fontWeight: '600' }}>{lead.Phone}</p></div>
-                        <div><p style={labelStyle}>Email</p><p style={{ fontWeight: '600' }}>{lead.Email || 'No Email'}</p></div>
+                        <div><p style={labelStyle}>Email</p><p style={{ fontWeight: '600', wordBreak: 'break-all' }}>{lead.Email || 'No Email'}</p></div>
                         <div style={{ gridColumn: 'span 2', marginTop: '10px', padding: '15px', background: '#f1f5f9', borderRadius: '12px' }}>
                             <p style={labelStyle}>Initial Call Note</p>
                             <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.5' }}>{lead.CallNote || 'No notes available.'}</p>
@@ -795,7 +884,7 @@ const ManageLead = ({ user }) => {
                                         <button
                                             className="btn-danger"
                                             style={{ width: '100%' }}
-                                            onClick={handleDeleteLead}
+                                            onClick={requestDeleteLead}
                                             disabled={submitting}
                                         >
                                             {submitting ? 'Deleting...' : 'Delete Client Permanently'}
@@ -804,7 +893,7 @@ const ManageLead = ({ user }) => {
                                 </div>
                             ) : (
                                 <>
-                                    {(lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') && (
+                                    {(user?.role === 'Admin' || lead.Status === 'Call Follow-up' || lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') && lead.Status !== 'Rejected' && lead.Status !== 'Removed' && (
                                         user?.role === 'Field Executive' && lead.Status === 'Quotation Needed' ? (
                                             <div style={{ flex: 1, padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                                                 <CheckCircle2 size={18} color="#10b981" /> Request forwarded to team lead
@@ -837,7 +926,7 @@ const ManageLead = ({ user }) => {
                                         <button
                                             className="btn-danger"
                                             style={{ flex: 1 }}
-                                            onClick={handleDeleteLead}
+                                            onClick={requestDeleteLead}
                                             disabled={submitting}
                                         >
                                             Delete Lead
@@ -1364,6 +1453,39 @@ const ManageLead = ({ user }) => {
                 </div>
             )}
 
+            {/* Edit Client Details Modal */}
+            {showEditClientModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content" style={{ maxWidth: '450px' }}>
+                        <h2 style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}><Edit size={22} color="#6366f1" /> Edit Client Details</h2>
+                        
+                        <label style={labelStyle}>Full Name *</label>
+                        <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.fullName} onChange={e => setEditFormData({...editFormData, fullName: stripEmojis(e.target.value)})} placeholder="Client Name" />
+                        
+                        <label style={labelStyle}>Company Name</label>
+                        <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.companyName} onChange={e => setEditFormData({...editFormData, companyName: stripEmojis(e.target.value)})} placeholder="Company Name" />
+                        
+                        <label style={labelStyle}>Phone Number *</label>
+                        <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.phone} onChange={e => setEditFormData({...editFormData, phone: e.target.value.replace(/[^0-9]/g, '').substring(0,10)})} placeholder="10 Digit Number" />
+                        
+                        <label style={labelStyle}>Email Address</label>
+                        <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.email} onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value)})} placeholder="Email Address" />
+
+                        <label style={labelStyle}>Address</label>
+                        <textarea className="input-field" style={{ height: '80px', marginBottom: '20px' }} value={editFormData.address} onChange={e => setEditFormData({...editFormData, address: stripEmojis(e.target.value)})} placeholder="Full Address" />
+                        
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            <button className="btn-primary" style={{ flex: 1 }} onClick={handleSaveClientDetails} disabled={submitting}>
+                                {submitting ? 'Saving...' : 'Save Changes'}
+                            </button>
+                            <button className="btn-secondary" style={{ flex: 1 }} onClick={() => setShowEditClientModal(false)}>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Edit Services Modal (For Paid Leads) */}
             {showEditServiceModal && (
                 <div className="modal-overlay">
@@ -1494,6 +1616,51 @@ const ManageLead = ({ user }) => {
                 .toggle-handle { width: 22px; height: 22px; background: white; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: 0.3s; }
                 .active .toggle-handle { left: 29px; }
             `}</style>
+
+            {/* Custom Confirm Modal for ManageLead */}
+            {confirmConfig.isOpen && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000
+                }}>
+                    <div style={{
+                        background: 'white', padding: '32px', borderRadius: '24px', width: '90%', maxWidth: '400px',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideIn 0.2s ease-out'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+                            <div style={{ background: '#fee2e2', color: '#ef4444', padding: '12px', borderRadius: '50%' }}>
+                                <AlertTriangle size={28} />
+                            </div>
+                            <h2 style={{ fontSize: '1.4rem', color: '#0f172a', margin: 0 }}>{confirmConfig.title}</h2>
+                        </div>
+                        
+                        <p style={{ color: '#475569', fontSize: '1rem', lineHeight: '1.5', marginBottom: '24px' }}>
+                            {confirmConfig.message}
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setConfirmConfig({ isOpen: false, title: '', message: '', onConfirm: null })}
+                                style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: '600', cursor: 'pointer', transition: '0.2s' }}
+                                onMouseEnter={(e) => e.target.style.background = '#e2e8f0'}
+                                onMouseLeave={(e) => e.target.style.background = '#f1f5f9'}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={() => {
+                                    confirmConfig.onConfirm();
+                                    setConfirmConfig({ isOpen: false, title: '', message: '', onConfirm: null });
+                                }}
+                                style={{ background: '#ef4444', color: 'white', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', transition: '0.2s' }}
+                                onMouseEnter={(e) => e.target.style.background = '#dc2626'}
+                                onMouseLeave={(e) => e.target.style.background = '#ef4444'}
+                            >
+                                Confirm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

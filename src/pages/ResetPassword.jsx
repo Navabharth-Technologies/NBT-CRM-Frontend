@@ -58,7 +58,7 @@ const ResetPassword = ({ user, onComplete }) => {
 
     return (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', background: '#f0f2f5' }}>
-            <div className="glass-card fade-in" style={{ width: '450px', padding: '40px' }}>
+            <div className="glass-card fade-in" style={{ width: '450px', maxWidth: '100%', boxSizing: 'border-box', padding: '30px 20px' }}>
                 <div style={{ textAlign: 'center', marginBottom: '30px' }}>
                     <div style={{ background: 'rgba(99, 102, 241, 0.1)', width: '60px', height: '60px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
                         <ShieldCheck size={30} color="#6366f1" />

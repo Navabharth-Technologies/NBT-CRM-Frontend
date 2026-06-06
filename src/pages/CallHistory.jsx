@@ -62,15 +62,16 @@ const CallHistory = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw' }}>
             <UserHeader user={user} title="Executive Activity Log" />
 
-            <div style={{ padding: '40px' }}>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+            <div className="page-main-container">
+                <button
+                    onClick={() => navigate('/dashboard')}
+                    className="btn-secondary"
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
+                <header className="responsive-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        <button 
-                            onClick={() => navigate('/dashboard', { replace: true })} 
-                            style={{ background: 'white', border: '1px solid #e2e8f0', padding: '8px', borderRadius: '8px', cursor: 'pointer', color: '#64748b' }}
-                        >
-                            <ArrowLeft size={20} />
-                        </button>
                         <div>
                             <h1 style={{ color: '#1e293b', fontSize: '1.8rem', fontWeight: '800', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Call History Log</h1>
                             <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Detailed record of every lead interaction.</p>
@@ -95,6 +96,7 @@ const CallHistory = ({ user }) => {
                             placeholder="Search by name, company or notes..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
                         />
                     </div>
                     <div style={{ position: 'relative', minWidth: '220px' }}>

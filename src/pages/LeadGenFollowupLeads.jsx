@@ -126,7 +126,7 @@ const LeadGenFollowupLeads = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Pre-Meeting Nurturing" />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+            <div className="page-main-container">
                 <button 
                     onClick={() => navigate('/dashboard')} 
                     className="btn-secondary" 
@@ -134,10 +134,10 @@ const LeadGenFollowupLeads = ({ user }) => {
                 >
                     <ArrowLeft size={18} /> Back to Dashboard
                 </button>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                <header className="responsive-header">
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Lead Gen Follow-up</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Initial follow-ups set during lead creation (Pre-meeting).</p>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Lead Gen Follow-up</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Initial follow-ups set during lead creation (Pre-meeting).</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#10b981' }}>
@@ -165,6 +165,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                             placeholder="Search leads..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
                         />
                     </div>
                     <div style={{ position: 'relative', minWidth: '200px' }}>
@@ -267,7 +268,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                                 </button>
                                             )}
                                             <button
-                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads/lead-gen-followup', label: 'Lead Gen Follow-ups' } })}
                                                 disabled={user?.role === 'Team Lead' && !!lead.AssignedTo}
                                                 style={{
                                                     display: 'flex',

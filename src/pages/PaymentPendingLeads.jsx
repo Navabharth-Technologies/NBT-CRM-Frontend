@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, FileText, CreditCard } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, FileText, CreditCard, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -59,22 +59,42 @@ const PaymentPendingLeads = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Payments" />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box', overflowY: 'auto' }}>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+            <div className="page-main-container" style={{ overflowY: 'auto' }}>
+                <button
+                    onClick={() => navigate('/dashboard')}
+                    className="btn-secondary"
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
+                <header className="responsive-header">
                     <div>
                         <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Payments</h1>
                         <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Review and manage client payments and outstanding balances.</p>
                     </div>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '800', color: '#6366f1' }}>
+                            {leads.length} Records
+                        </span>
+                        <button onClick={fetchPaymentPending} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
+                            <RefreshCw size={16} />
+                        </button>
+                    </div>
                 </header>
 
-                <div style={{ position: 'relative', marginBottom: '24px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="search-input"
-                        placeholder="Search by client or company..."
-                        value={search}
-                        onChange={e => setSearch(stripEmojis(e.target.value))}
-                    />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            type="text"
+                            className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Search by client or company..."
+                            value={search}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
+                        />
+                    </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', background: '#f1f5f9', padding: '6px', borderRadius: '14px', width: 'fit-content' }}>

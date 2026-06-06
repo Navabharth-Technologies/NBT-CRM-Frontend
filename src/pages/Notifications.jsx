@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, ArrowLeft, Loader, Calendar, Trash2, CheckCircle } from 'lucide-react';
+import { Bell, ArrowLeft, Loader, Calendar, Trash2, CheckCircle, AlertTriangle } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -10,6 +10,7 @@ const Notifications = ({ user }) => {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [confirmConfig, setConfirmConfig] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
 
     const fetchNotifications = async (isSilent = false) => {
         if (!isSilent) setLoading(true);
@@ -53,9 +54,16 @@ const Notifications = ({ user }) => {
         }
     };
 
-    const deleteNotification = async (id) => {
-        if (!window.confirm('Are you sure you want to delete this notification?')) return;
-        
+    const requestDeleteNotification = (id) => {
+        setConfirmConfig({
+            isOpen: true,
+            title: 'Delete Notification',
+            message: 'Are you sure you want to delete this notification? This action cannot be undone.',
+            onConfirm: () => executeDeleteNotification(id)
+        });
+    };
+
+    const executeDeleteNotification = async (id) => {
         try {
             const res = await fetch(`${API_URL}/api/notifications/${id}`, {
                 method: 'DELETE',
@@ -92,7 +100,7 @@ const Notifications = ({ user }) => {
         }).toLowerCase();
     };
 
-    const handleNotificationClick = async (n) => {
+    const markAsReadOnly = async (n) => {
         if (!n.IsRead) {
             try {
                 await fetch(`${API_URL}/api/notifications/${n.NotificationID}/read`, {
@@ -105,6 +113,10 @@ const Notifications = ({ user }) => {
                 console.error(err);
             }
         }
+    };
+
+    const handleNotificationClick = async (n) => {
+        await markAsReadOnly(n);
 
         if (n.Type === 'Chat' && n.TargetID) {
             window.dispatchEvent(new CustomEvent('open_chat', {
@@ -121,7 +133,7 @@ const Notifications = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Notifications" />
 
-            <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <button
                         onClick={() => navigate('/dashboard', { replace: true })}
@@ -166,14 +178,20 @@ const Notifications = ({ user }) => {
                             {notifications.map((n, index) => (
                                 <div
                                     key={n.NotificationID}
-                                    onClick={() => handleNotificationClick(n)}
+                                    onClick={() => {
+                                        if (n.LeadID) {
+                                            markAsReadOnly(n);
+                                        } else {
+                                            handleNotificationClick(n);
+                                        }
+                                    }}
                                     style={{
                                         padding: '24px 32px',
                                         borderBottom: index === notifications.length - 1 ? 'none' : '1px solid #f1f5f9',
                                         background: n.IsRead ? 'white' : 'rgba(99, 102, 241, 0.02)',
                                         display: 'flex',
                                         gap: '24px',
-                                        alignItems: 'flex-start',
+                                        alignItems: 'center',
                                         transition: '0.2s',
                                         cursor: 'pointer'
                                     }}
@@ -194,27 +212,20 @@ const Notifications = ({ user }) => {
                                     </div>
 
                                     <div style={{ flex: 1 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                            <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: '700', color: '#1e293b' }}>
-                                                {n.Message}
-                                            </h4>
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); deleteNotification(n.NotificationID); }}
-                                                style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '4px', borderRadius: '6px', transition: '0.2s' }}
-                                                onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
-                                                onMouseLeave={e => e.currentTarget.style.color = '#475569'}
-                                            >
-                                                <Trash2 size={18} style={{ strokeWidth: 2.5 }} />
-                                            </button>
-                                        </div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                                        <h4 style={{ margin: '0 0 8px 0', fontSize: '1rem', fontWeight: '700', color: '#1e293b' }}>
+                                            {n.Message}
+                                        </h4>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', fontSize: '0.85rem' }}>
                                                 <Calendar size={14} />
                                                 {formatDate(n.CreatedAt)}
                                             </div>
                                             {n.LeadID && (
                                                 <button
-                                                    onClick={() => navigate(`/leads/${n.LeadID}`)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleNotificationClick(n);
+                                                    }}
                                                     style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '700', fontSize: '0.85rem', padding: 0 }}
                                                 >
                                                     View Lead Details
@@ -222,6 +233,14 @@ const Notifications = ({ user }) => {
                                             )}
                                         </div>
                                     </div>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); requestDeleteNotification(n.NotificationID); }}
+                                        style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '12px', borderRadius: '8px', transition: '0.2s', flexShrink: 0 }}
+                                        onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
+                                        onMouseLeave={e => e.currentTarget.style.color = '#475569'}
+                                    >
+                                        <Trash2 size={20} style={{ strokeWidth: 2 }} />
+                                    </button>
                                 </div>
                             ))}
                         </div>
@@ -232,6 +251,51 @@ const Notifications = ({ user }) => {
                     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
                 `}</style>
             </div>
+
+            {/* Custom Confirm Modal for Notifications */}
+            {confirmConfig.isOpen && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000
+                }}>
+                    <div style={{
+                        background: 'white', padding: '32px', borderRadius: '24px', width: '90%', maxWidth: '400px',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideIn 0.2s ease-out'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+                            <div style={{ background: '#fee2e2', color: '#ef4444', padding: '12px', borderRadius: '50%' }}>
+                                <AlertTriangle size={28} />
+                            </div>
+                            <h2 style={{ fontSize: '1.4rem', color: '#0f172a', margin: 0 }}>{confirmConfig.title}</h2>
+                        </div>
+                        
+                        <p style={{ color: '#475569', fontSize: '1rem', lineHeight: '1.5', marginBottom: '24px' }}>
+                            {confirmConfig.message}
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setConfirmConfig({ isOpen: false, title: '', message: '', onConfirm: null })}
+                                style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: '600', cursor: 'pointer', transition: '0.2s' }}
+                                onMouseEnter={(e) => e.target.style.background = '#e2e8f0'}
+                                onMouseLeave={(e) => e.target.style.background = '#f1f5f9'}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={() => {
+                                    confirmConfig.onConfirm();
+                                    setConfirmConfig({ isOpen: false, title: '', message: '', onConfirm: null });
+                                }}
+                                style={{ background: '#ef4444', color: 'white', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', transition: '0.2s' }}
+                                onMouseEnter={(e) => e.target.style.background = '#dc2626'}
+                                onMouseLeave={(e) => e.target.style.background = '#ef4444'}
+                            >
+                                Confirm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

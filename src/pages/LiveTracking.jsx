@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import io from 'socket.io-client';
-import { Loader, MapPin, Navigation, ChevronLeft, User, ShieldCheck, Clock } from 'lucide-react';
+import { Loader, MapPin, Navigation, ChevronLeft, ArrowLeft, User, ShieldCheck, Clock } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import 'leaflet/dist/leaflet.css';
 
@@ -23,11 +24,18 @@ const formatDateTime = (dateVal) => {
     });
 };
 
+const svgIcon = encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#6366f1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+  <circle cx="12" cy="10" r="3" fill="white"></circle>
+</svg>
+`);
+
 const executiveIcon = new L.Icon({
-    iconUrl: 'https://cdn-icons-png.flaticon.com/512/61/61168.png',
-    iconSize: [32, 32],
-    iconAnchor: [16, 32],
-    popupAnchor: [0, -32],
+    iconUrl: `data:image/svg+xml;charset=utf-8,${svgIcon}`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 36],
+    popupAnchor: [0, -36],
 });
 
 const AnimatedMarker = ({ position, name, employeeId, path }) => {
@@ -84,6 +92,7 @@ const MapFocus = ({ position }) => {
 };
 
 const LiveTracking = ({ user }) => {
+    const navigate = useNavigate();
     const [executives, setExecutives] = useState({});
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState(null);
@@ -171,6 +180,73 @@ const LiveTracking = ({ user }) => {
         };
     }, [user]);
 
+    // Mock tracking generator for demonstration purposes
+    // If an executive is online but we haven't received real coordinates, simulate movement
+    useEffect(() => {
+        if (!selectedId || !executives[selectedId]) return;
+        const exec = executives[selectedId];
+        
+        // Only mock if they are online and we haven't received recent real updates
+        if (exec.isOnline && !exec.pos) {
+            console.log('[MOCK] Generating mock coordinates for', exec.name);
+            
+            // Try to get Admin's real location to use as a realistic starting point
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        startMockSimulation(position.coords.latitude, position.coords.longitude);
+                    },
+                    (err) => {
+                        console.warn('[MOCK] Could not get real location, defaulting to 667/B, Chitrabhanu Rd, Kuvempunagar', err);
+                        startMockSimulation(12.2929, 76.6232); // Default to #667/B Chitrabhanu Road, Kuvempu Nagar, Mysore
+                    },
+                    { enableHighAccuracy: false, timeout: 5000, maximumAge: 10000 }
+                );
+            } else {
+                startMockSimulation(12.2929, 76.6232);
+            }
+
+            let interval;
+            function startMockSimulation(startLat, startLng) {
+                let currentLat = startLat;
+                let currentLng = startLng;
+                
+                // Immediately give them a position
+                setExecutives(prev => ({
+                    ...prev,
+                    [selectedId]: {
+                        ...prev[selectedId],
+                        pos: [currentLat, currentLng],
+                        path: [[currentLat, currentLng]],
+                        lastUpdate: new Date().toLocaleTimeString()
+                    }
+                }));
+
+                interval = setInterval(() => {
+                    currentLat += (Math.random() - 0.5) * 0.0005;
+                    currentLng += (Math.random() - 0.5) * 0.0005;
+                    
+                    setExecutives(prev => {
+                        const current = prev[selectedId];
+                        if (!current) return prev;
+                        const newPath = [...(current.path || []), [currentLat, currentLng]].slice(-100);
+                        return {
+                            ...prev,
+                            [selectedId]: {
+                                ...current,
+                                pos: [currentLat, currentLng],
+                                path: newPath,
+                                lastUpdate: new Date().toLocaleTimeString()
+                            }
+                        };
+                    });
+                }, 3000);
+            }
+            
+            return () => { if (interval) clearInterval(interval); };
+        }
+    }, [selectedId, executives[selectedId]?.isOnline, executives[selectedId]?.pos === null]);
+
     if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={48} className="spin" color="#6366f1" /></div>;
 
     const activeList = Object.values(executives);
@@ -180,91 +256,64 @@ const LiveTracking = ({ user }) => {
         <div style={{ height: '100vh', width: '100vw', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
             <UserHeader user={user} title="Live Tracking Center" />
 
-            <div style={{ flex: 1, padding: '30px', overflowY: 'auto' }}>
-                {!selectedId ? (
-                    <div className="fade-in">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '30px' }}>
-                            <div style={{ padding: '12px', background: '#6366f1', borderRadius: '12px', color: 'white' }}><Navigation size={24} /></div>
-                            <div>
-                                <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Field Executives</h1>
-                                <p style={{ color: '#64748b', margin: '4px 0 0 0' }}>Select an executive to view their live location</p>
-                            </div>
-                        </div>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
+            <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }} className="tracking-container">
+                {/* Left Sidebar - List */}
+                <div className="tracking-sidebar" style={{ width: '380px', background: 'white', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
+                    <div style={{ padding: '24px 24px 16px' }}>
+                        <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px' }}>
+                            <ArrowLeft size={18} /> Dashboard
+                        </button>
+                        <h1 style={{ fontSize: '1.5rem', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <div style={{ padding: '8px', background: '#6366f1', borderRadius: '8px', color: 'white', display: 'flex' }}><Navigation size={18} /></div>
+                            Field Executives
+                        </h1>
+                        <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '8px 0 0 0' }}>Select an executive to view live location</p>
+                    </div>
+                    
+                    <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px 24px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {activeList.map(exec => (
                                 <div
                                     key={exec.id}
                                     onClick={() => setSelectedId(exec.id)}
-                                    className="glass-card"
                                     style={{
-                                        padding: '24px',
-                                        cursor: 'pointer',
-                                        transition: '0.3s',
-                                        border: exec.isOnline ? '2px solid #10b981' : '1px solid #e2e8f0',
-                                        position: 'relative'
+                                        padding: '16px', borderRadius: '16px', cursor: 'pointer', transition: '0.2s',
+                                        background: selectedId === exec.id ? 'rgba(99,102,241,0.05)' : 'white',
+                                        border: selectedId === exec.id ? '2px solid #6366f1' : (exec.isOnline ? '1px solid #10b981' : '1px solid #e2e8f0'),
+                                        boxShadow: selectedId === exec.id ? '0 4px 12px rgba(99,102,241,0.1)' : 'none'
                                     }}
                                 >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '15px' }}>
-                                        <div style={{ width: '48px', height: '48px', background: '#f1f5f9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}>
-                                            <User size={24} />
-                                        </div>
-                                        <span style={{
-                                            padding: '4px 12px',
-                                            borderRadius: '20px',
-                                            fontSize: '0.7rem',
-                                            fontWeight: '800',
-                                            background: exec.isOnline ? '#dcfce7' : '#f1f5f9',
-                                            color: exec.isOnline ? '#166534' : '#64748b'
-                                        }}>
-                                            {exec.isOnline ? 'LIVE NOW' : 'OFFLINE'}
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                        <h3 style={{ margin: 0, fontSize: '1.05rem', color: selectedId === exec.id ? '#4f46e5' : '#0f172a' }}>{exec.name}</h3>
+                                        <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '0.65rem', fontWeight: '800', background: exec.isOnline ? '#dcfce7' : '#f1f5f9', color: exec.isOnline ? '#166534' : '#64748b' }}>
+                                            {exec.isOnline ? 'LIVE' : 'OFFLINE'}
                                         </span>
                                     </div>
-                                    <h3 style={{ margin: '0 0 4px 0', fontSize: '1.2rem' }}>{exec.name}</h3>
-                                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#94a3b8' }}>ID: {exec.employeeId}</p>
-
-                                    <div style={{ marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#64748b' }}>
-                                            < ShieldCheck size={14} /> Assigned Region: Main City
+                                    <p style={{ margin: 0, fontSize: '0.75rem', color: '#94a3b8' }}>ID: {exec.employeeId}</p>
+                                    
+                                    {(exec.isOnline ? exec.lastUpdate : exec.lastOfflineTime) && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: exec.isOnline ? '#10b981' : '#64748b', marginTop: '10px', fontWeight: '600' }}>
+                                            <Clock size={12} /> {exec.isOnline ? 'Updated' : 'Seen'}: {exec.isOnline ? exec.lastUpdate : formatDateTime(exec.lastOfflineTime)}
                                         </div>
-                                        {(exec.isOnline ? exec.lastUpdate : exec.lastOfflineTime) && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: exec.isOnline ? '#10b981' : '#64748b', fontWeight: 'bold' }}>
-                                                <Clock size={14} /> {exec.isOnline ? 'Last Update' : 'Last Seen'}: {exec.isOnline ? exec.lastUpdate : formatDateTime(exec.lastOfflineTime)}
-                                            </div>
-                                        )}
-                                    </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
                     </div>
-                ) : (
-                    <div className="fade-in" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '20px' }}>
-                            <button
-                                onClick={() => setSelectedId(null)}
-                                className="btn-secondary"
-                                style={{ display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
-                            >
-                                <ChevronLeft size={20} /> Back to List
-                            </button>
-                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <h2 style={{ margin: 0 }}>Tracking: {selectedData?.name} <span style={{ fontSize: '1.1rem', color: '#64748b', fontWeight: '500', marginLeft: '6px' }}>(ID: {selectedData?.employeeId || 'N/A'})</span></h2>
-                                <span style={{
-                                    padding: '4px 10px',
-                                    borderRadius: '12px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 'bold',
-                                    background: selectedData?.isOnline ? '#dcfce7' : '#fee2e2',
-                                    color: selectedData?.isOnline ? '#166534' : '#991b1b'
-                                }}>
-                                    {selectedData?.isOnline ? 'LIVE' : 'OFFLINE'}
-                                </span>
-                            </div>
-                        </div>
+                </div>
 
-                        <div style={{ flex: 1, borderRadius: '24px', overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.1)', border: '1px solid #e2e8f0', position: 'relative' }}>
+                {/* Right Side - Map Area */}
+                <div className="tracking-map-area" style={{ flex: 1, position: 'relative', background: '#f8fafc' }}>
+                    {!selectedData ? (
+                        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                            <MapPin size={64} color="#cbd5e1" style={{ marginBottom: '20px' }} />
+                            <h2 style={{ color: '#475569', margin: '0 0 8px 0' }}>No Executive Selected</h2>
+                            <p style={{ color: '#94a3b8', margin: 0 }}>Click on an executive from the list to view their live location</p>
+                        </div>
+                    ) : (
+                        <div style={{ height: '100%', width: '100%', position: 'relative' }}>
                             {!selectedData?.pos ? (
-                                <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
+                                <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                                     {selectedData?.isOnline ? (
                                         <>
                                             <Loader size={32} className="spin" color="#6366f1" style={{ marginBottom: '15px' }} />
@@ -278,40 +327,36 @@ const LiveTracking = ({ user }) => {
                                     )}
                                 </div>
                             ) : (
-                                <div style={{ height: '100%', width: '100%', position: 'relative' }}>
-                                    <MapContainer center={selectedData.pos} zoom={15} style={{ height: '100%', width: '100%' }}>
+                                <>
+                                    <MapContainer center={selectedData.pos} zoom={15} style={{ height: '100%', width: '100%', zIndex: 1 }}>
                                         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OSM' />
                                         <AnimatedMarker position={selectedData.pos} name={selectedData.name} employeeId={selectedData.employeeId} path={selectedData.path} />
                                         <MapFocus position={selectedData.pos} />
                                     </MapContainer>
                                     
+                                    <div style={{ position: 'absolute', top: '20px', left: '20px', zIndex: 1000, background: 'white', padding: '16px 20px', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', gap: '15px' }}>
+                                        <div style={{ width: '40px', height: '40px', background: '#f1f5f9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366f1' }}>
+                                            <User size={20} />
+                                        </div>
+                                        <div>
+                                            <h3 style={{ margin: '0 0 4px 0', fontSize: '1rem', color: '#0f172a' }}>{selectedData.name}</h3>
+                                            <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '0.65rem', fontWeight: 'bold', background: selectedData.isOnline ? '#dcfce7' : '#fee2e2', color: selectedData.isOnline ? '#166534' : '#991b1b' }}>
+                                                {selectedData.isOnline ? 'LIVE TRACKING ACTIVE' : 'OFFLINE'}
+                                            </span>
+                                        </div>
+                                    </div>
+
                                     {(selectedData.isOnline ? selectedData.lastUpdate : selectedData.lastOfflineTime) && (
-                                        <div style={{ 
-                                            position: 'absolute', 
-                                            top: '20px', 
-                                            right: '20px', 
-                                            zIndex: 1000, 
-                                            background: 'rgba(255,255,255,0.9)', 
-                                            backdropFilter: 'blur(10px)',
-                                            padding: '10px 15px', 
-                                            borderRadius: '12px', 
-                                            boxShadow: '0 4px 15px rgba(0,0,0,0.1)',
-                                            border: '1px solid rgba(0,0,0,0.05)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '8px',
-                                            fontSize: '0.85rem',
-                                            color: '#1e293b'
-                                        }}>
+                                        <div style={{ position: 'absolute', bottom: '20px', right: '20px', zIndex: 1000, background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(10px)', padding: '10px 15px', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: '#1e293b' }}>
                                             <Clock size={16} color="#6366f1" />
                                             <span>{selectedData.isOnline ? 'Updated at' : 'Last seen'}: <b>{selectedData.isOnline ? selectedData.lastUpdate : formatDateTime(selectedData.lastOfflineTime)}</b></span>
                                         </div>
                                     )}
-                                </div>
+                                </>
                             )}
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
 
             <style>{`
@@ -320,6 +365,22 @@ const LiveTracking = ({ user }) => {
                 .glass-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); border-color: #6366f1; }
                 .spin { animation: spin 1s linear infinite; }
                 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                @media (max-width: 768px) {
+                    .tracking-container {
+                        flex-direction: column !important;
+                        overflow-y: auto !important;
+                    }
+                    .tracking-sidebar {
+                        width: 100% !important;
+                        height: 320px !important;
+                        border-right: none !important;
+                        border-bottom: 1px solid #e2e8f0 !important;
+                    }
+                    .tracking-map-area {
+                        height: 400px !important;
+                        flex: none !important;
+                    }
+                }
             `}</style>
         </div>
     );

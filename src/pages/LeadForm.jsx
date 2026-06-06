@@ -187,7 +187,7 @@ const LeadForm = ({ user }) => {
                 return;
             }
             alert('Lead created successfully!');
-            navigate('/leads', { replace: true });
+            navigate(user?.role === 'Field Executive' ? '/dashboard' : '/leads', { replace: true });
         } catch (err) {
             setSubmitError('Cannot connect to server. Is the backend running?');
         }
@@ -198,10 +198,10 @@ const LeadForm = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Create New Lead" />
 
-            <div style={{ padding: '40px', maxWidth: '1000px', margin: '0 auto', flex: 1, overflowY: 'auto' }}>
-                <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, overflowY: 'auto' }}>
+                <header className="responsive-header">
                     <h1>Lead Creation Form</h1>
-                    <button onClick={() => navigate('/dashboard', { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Cancel & Exit</button>
+                    <button onClick={() => navigate(user?.role === 'Field Executive' ? '/dashboard' : '/leads', { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Cancel & Exit</button>
                 </header>
 
                 {submitError && (
@@ -210,7 +210,7 @@ const LeadForm = ({ user }) => {
                     </div>
                 )}
 
-                <form className="glass-card fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', padding: '40px' }} onSubmit={handleSubmit}>
+                <form className="glass-card fade-in responsive-form-grid" onSubmit={handleSubmit}>
                     <div>
                         <label style={labelStyle}>Full Name *</label>
                         <input name="fullName" className="input-field" placeholder="Client Name" value={formData.fullName} onChange={handleChange} required />
@@ -391,7 +391,7 @@ const LeadForm = ({ user }) => {
                         <button 
                             type="button" 
                             className="btn-secondary" 
-                            onClick={() => navigate('/leads', { replace: true })}
+                            onClick={() => navigate(user?.role === 'Field Executive' ? '/dashboard' : '/leads', { replace: true })}
                         >
                             Cancel
                         </button>

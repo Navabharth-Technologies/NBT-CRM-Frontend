@@ -109,12 +109,16 @@ const LeadHistory = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Lead Archives & History" />
 
-            <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, width: '100%' }}>
                 <header style={{ marginBottom: '40px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
-                        <button onClick={() => navigate('/dashboard', { replace: true })} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: '800' }}><ArrowLeft size={18} /> Admin Dashboard</button>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                    <button
+                        onClick={() => navigate('/dashboard')}
+                        className="btn-secondary"
+                        style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                    >
+                        <ArrowLeft size={18} /> Back to Dashboard
+                    </button>
+                    <div className="responsive-header">
                         <div>
                             <h1 style={{ fontSize: '2.2rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Lead History</h1>
                             <p style={{ color: '#64748b', margin: '5px 0 0 0', paddingLeft: '26px' }}>Records of all converted, rejected, and canceled leads.</p>
@@ -143,7 +147,7 @@ const LeadHistory = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', padding: '24px', marginBottom: '30px', display: 'flex', gap: '20px', alignItems: 'center' }}>
+                <div className="responsive-filter-bar" style={{ background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', padding: '24px', marginBottom: '30px' }}>
                     <div style={{ flex: 1, position: 'relative' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
@@ -152,6 +156,7 @@ const LeadHistory = ({ user }) => {
                             placeholder="Search by name or phone..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
+                            autoComplete="off"
                         />
                     </div>
                     <div style={{ position: 'relative', minWidth: '185px' }}>
@@ -172,9 +177,9 @@ const LeadHistory = ({ user }) => {
                             </button>
                         )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '180px' }}>
                         <Filter size={18} color="#94a3b8" />
-                        <select className="input-field borderless-field" style={{ width: '180px' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                        <select className="input-field borderless-field" style={{ width: '100%', cursor: 'pointer' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
                             <option value="All">All Statuses</option>
                             <option value="Paid">Paid / Joined</option>
                             <option value="Due Payment">Due Payment</option>
@@ -186,7 +191,7 @@ const LeadHistory = ({ user }) => {
                     </div>
                 </div>
 
-                <div className="glass-card" style={{ padding: 0, overflowX: 'auto' }}>
+                <div className="glass-card responsive-table-container" style={{ padding: 0, overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
                             <tr style={{ background: '#f1f5f9', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>

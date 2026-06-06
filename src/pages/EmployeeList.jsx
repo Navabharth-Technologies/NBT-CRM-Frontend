@@ -46,12 +46,12 @@ const EmployeeList = ({ user, type }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title={displayTitle} />
 
-            <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
-                <header style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, width: '100%' }}>
+                <header className="responsive-header">
                     <div>
                         <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '15px', width: 'fit-content' }}><ArrowLeft size={18} /> Back to Dashboard</button>
-                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>{displayTitle}</h1>
-                        <p style={{ color: '#64748b', marginTop: '5px', paddingLeft: '26px' }}>Managing and monitoring all registered {roleName}s.</p>
+                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }} className="responsive-h1">{displayTitle}</h1>
+                        <p style={{ color: '#64748b', marginTop: '5px', paddingLeft: '26px' }} className="responsive-subtitle">Managing and monitoring all registered {roleName}s.</p>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                         <div style={{ padding: '12px 24px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'inline-block' }}>
@@ -61,12 +61,13 @@ const EmployeeList = ({ user, type }) => {
                     </div>
                 </header>
 
-                <div style={{ marginBottom: '30px' }}>
-                    <div style={{ position: 'relative' }}>
+                <div className="responsive-filter-bar" style={{ marginBottom: '30px' }}>
+                    <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
                             className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
                             placeholder="Search by name, employee ID, or email..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(stripEmojis(e.target.value))}
@@ -74,7 +75,7 @@ const EmployeeList = ({ user, type }) => {
                     </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '25px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '25px', width: '100%' }}>
                     {filtered.map(emp => (
                         <div 
                             key={emp.UserID} 

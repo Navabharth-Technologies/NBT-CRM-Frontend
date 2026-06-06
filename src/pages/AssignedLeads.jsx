@@ -52,7 +52,7 @@ const AssignedLeads = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Assigned Leads" />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+            <div className="page-main-container">
                 <button 
                     onClick={() => navigate('/dashboard')} 
                     className="btn-secondary" 
@@ -60,7 +60,7 @@ const AssignedLeads = ({ user }) => {
                 >
                     <ArrowLeft size={18} /> Back to Dashboard
                 </button>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                <header className="responsive-header">
                     <div>
                         <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>
                             {user?.role === 'Field Executive' ? 'Assigned Call Leads' : 'Assigned Leads'}
@@ -81,16 +81,19 @@ const AssignedLeads = ({ user }) => {
                     </div>
                 </header>
 
-
-
-                <div style={{ position: 'relative', marginBottom: '24px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="search-input"
-                        placeholder="Search assigned leads..."
-                        value={search}
-                        onChange={e => setSearch(e.target.value)}
-                    />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            type="text"
+                            className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Search assigned leads..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            autoComplete="off"
+                        />
+                    </div>
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
@@ -138,7 +141,7 @@ const AssignedLeads = ({ user }) => {
                                         <td style={{ padding: '20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
                                         <td style={{ padding: '20px' }}>
                                             <button
-                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads/assigned', label: 'Assigned Leads' } })}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',

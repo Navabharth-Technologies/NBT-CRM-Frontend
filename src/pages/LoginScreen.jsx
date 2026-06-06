@@ -210,7 +210,7 @@ const LoginScreen = ({ role, onLogin }) => {
                                     className="premium-input"
                                     placeholder="admin@company.com"
                                     value={resetEmail}
-                                    onChange={e => setResetEmail(stripEmojis(e.target.value))}
+                                    onChange={e => setResetEmail(stripEmojis(e.target.value).toLowerCase())}
                                     required
                                 />
                             </div>
@@ -282,7 +282,7 @@ const LoginScreen = ({ role, onLogin }) => {
                                     className="premium-input"
                                     placeholder="name@company.com"
                                     value={email}
-                                    onChange={e => setEmail(stripEmojis(e.target.value))}
+                                    onChange={e => setEmail(stripEmojis(e.target.value).toLowerCase())}
                                     required
                                 />
                             </div>

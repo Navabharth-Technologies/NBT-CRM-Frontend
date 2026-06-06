@@ -26,6 +26,8 @@ const Dashboard = ({ user, onLogout }) => {
 
     const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [showLogoutModal, setShowLogoutModal] = useState(false);
+    const [logoutWarning, setLogoutWarning] = useState('');
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 1024);
@@ -242,6 +244,21 @@ const Dashboard = ({ user, onLogout }) => {
         ] : [])
     ];
 
+    const handleLogoutClick = () => {
+        const crmUser = JSON.parse(localStorage.getItem('crm_user') || '{}');
+        const role = user?.role || user?.Role || crmUser?.role || crmUser?.Role;
+        const onlineVal = isOnline || user?.IsOnline || crmUser?.IsOnline;
+        const cleanRole = String(role || '').trim().toLowerCase();
+
+        if ((cleanRole === 'field executive' || cleanRole === 'field_executive' || cleanRole === 'call executive' || cleanRole === 'call_executive') && onlineVal) {
+            setLogoutWarning('Please turn off online status or go offline before logging out.');
+            setShowLogoutModal(true);
+        } else {
+            setLogoutWarning('');
+            setShowLogoutModal(true);
+        }
+    };
+
     return (
         <div style={{ display: 'flex', minHeight: '100vh', width: '100vw', overflow: 'hidden', background: '#f8fafc', position: 'relative' }}>
             {isMobile && isSidebarOpen && (
@@ -262,15 +279,14 @@ const Dashboard = ({ user, onLogout }) => {
                 position: isMobile ? 'fixed' : 'relative',
                 left: isMobile ? (isSidebarOpen ? '0' : '-260px') : '0',
                 top: 0,
-                height: '100%',
+                height: '100vh',
                 zIndex: 1000,
                 transition: 'left 0.3s ease',
                 boxShadow: isMobile && isSidebarOpen ? '0 10px 30px rgba(0,0,0,0.15)' : 'none'
             }}>
                 <h2 style={{ color: '#6366f1', marginBottom: '40px', fontSize: '1.8rem', fontWeight: '800' }}>CRM Portal</h2>
-                <nav style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <nav style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1, overflowY: 'auto', minHeight: 0, paddingRight: '5px' }}>
                     <NavItem to="/dashboard" active={location.pathname === '/dashboard'}><LayoutDashboard size={20} /> Dashboard</NavItem>
-                    <NavItem to="/chat" active={location.pathname === '/chat'}><MessageSquare size={20} /> Internal Chat</NavItem>
                     {user?.role !== 'Admin' && <NavItem to="/leads/new" active={location.pathname === '/leads/new'}><UserPlus size={20} /> New Lead</NavItem>}
                     <NavItem to="/leads" active={location.pathname === '/leads'}><List size={20} /> {user?.role === 'Field Executive' ? 'Assigned Meetings Leads' : 'Leads List'}</NavItem>
                     {user?.role === 'Field Executive' && (
@@ -311,29 +327,19 @@ const Dashboard = ({ user, onLogout }) => {
                         </>
                     )}
                 </nav>
-                <button 
-                    onClick={() => { 
-                        const crmUser = JSON.parse(localStorage.getItem('crm_user') || '{}');
-                        const role = user?.role || user?.Role || crmUser?.role || crmUser?.Role;
-                        const onlineVal = isOnline || user?.IsOnline || crmUser?.IsOnline;
-                        const cleanRole = String(role || '').trim().toLowerCase();
-
-                        if ((cleanRole === 'field executive' || cleanRole === 'field_executive' || cleanRole === 'call executive' || cleanRole === 'call_executive') && onlineVal) {
-                            alert('Please turn off online status or go offline before logging out.');
-                            return;
-                        }
-                        onLogout(); 
-                        navigate('/'); 
-                    }} 
-                    style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '10px', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '15px', fontWeight: '600' }}
-                >
-                    <LogOut size={20} /> Logout
-                </button>
+                <div style={{ marginTop: 'auto', borderTop: '1px solid #f1f5f9', paddingTop: '10px' }}>
+                    <button 
+                        className="logout-btn"
+                        onClick={handleLogoutClick}
+                    >
+                        <LogOut size={20} /> Logout
+                    </button>
+                </div>
             </aside>
 
             <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflow: 'hidden' }}>
                 <UserHeader user={user} title={`${user?.role?.replace('_', ' ')} Overview`} onToggleSidebar={isMobile ? () => setIsSidebarOpen(!isSidebarOpen) : null} />
-                <section style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+                <section style={{ padding: '24px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column' }}>
                     {(user?.role === 'Field Executive' || user?.role === 'Call Executive') && (
                         <div className="glass-card" style={{ padding: '15px 24px', marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'white' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -375,7 +381,7 @@ const Dashboard = ({ user, onLogout }) => {
                             </div>
                         </div>
                     )}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '20px', marginBottom: '32px' }}>
+                    <div className="dashboard-stats-grid">
                         {statsConfig.map((stat, i) => (
                             <div key={i} className="glass-card" style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
                                 <p style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: '600' }}>{stat.label}</p>
@@ -387,7 +393,7 @@ const Dashboard = ({ user, onLogout }) => {
                     </div>
 
                     {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
-                        <div style={{ marginTop: '0px' }} className="fade-in">                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '25px' }}>
+                        <div style={{ marginTop: '0px', flex: 1, display: 'flex', flexDirection: 'column' }} className="fade-in">                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', marginBottom: '25px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                     <TrendingUp size={24} color="#6366f1" />
                                     <h2 style={{ fontSize: '1.5rem', margin: 0 }}>Analytics & Trends</h2>
@@ -443,16 +449,16 @@ const Dashboard = ({ user, onLogout }) => {
                                 </div>
                             </div>
  
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 500px), 1fr))', gap: '30px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 500px), 1fr))', gap: '30px', flex: 1 }}>
                                 {/* Leads Distribution Chart */}
-                                <div id="lead-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '400px', background: 'white' }}>
-                                    <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div id="lead-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '300px', background: 'white', display: 'flex', flexDirection: 'column' }}>
+                                    <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
                                         <List size={18} color="#6366f1" /> Lead Distribution
                                     </h3>
                                     {loadingCharts ? (
-                                        <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
+                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
                                     ) : (
-                                        <div style={{ width: '100%', height: '300px' }}>
+                                        <div style={{ flex: 1, width: '100%', minHeight: 0 }}>
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <ReBarChart data={timeData}>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -482,14 +488,14 @@ const Dashboard = ({ user, onLogout }) => {
                                 </div>
 
                                 {/* Revenue Chart */}
-                                <div id="financial-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '400px', background: 'white' }}>
-                                    <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div id="financial-chart-export" className="glass-card" style={{ padding: '25px', minHeight: '300px', background: 'white', display: 'flex', flexDirection: 'column' }}>
+                                    <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
                                         <IndianRupee size={18} color="#10b981" /> Financial Trends
                                     </h3>
                                     {loadingCharts ? (
-                                        <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
+                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader className="spin" color="#6366f1" /></div>
                                     ) : (
-                                        <div style={{ width: '100%', height: '300px' }}>
+                                        <div style={{ flex: 1, width: '100%', minHeight: 0 }}>
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <AreaChart data={timeData}>
                                                     <defs>
@@ -530,6 +536,70 @@ const Dashboard = ({ user, onLogout }) => {
                     )}
                 </section>
             </main>
+
+            {/* Custom Logout Confirmation Modal */}
+            {showLogoutModal && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                    <div style={{
+                        background: 'white', padding: '32px', borderRadius: '24px', width: '90%', maxWidth: '400px',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideIn 0.2s ease-out'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+                            <div style={{ background: '#fee2e2', color: '#ef4444', padding: '12px', borderRadius: '50%' }}>
+                                <LogOut size={28} />
+                            </div>
+                            <h2 style={{ fontSize: '1.4rem', color: '#0f172a', margin: 0 }}>Log Out</h2>
+                        </div>
+                        
+                        {logoutWarning ? (
+                            <>
+                                <p style={{ color: '#475569', fontSize: '1rem', lineHeight: '1.5', marginBottom: '24px' }}>
+                                    {logoutWarning}
+                                </p>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => setShowLogoutModal(false)}
+                                        style={{ background: '#6366f1', color: 'white', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer' }}
+                                    >
+                                        Understood
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <p style={{ color: '#475569', fontSize: '1rem', lineHeight: '1.5', marginBottom: '24px' }}>
+                                    Are you sure you want to log out of your session?
+                                </p>
+                                <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => setShowLogoutModal(false)}
+                                        style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: '600', cursor: 'pointer', transition: '0.2s' }}
+                                        onMouseEnter={(e) => e.target.style.background = '#e2e8f0'}
+                                        onMouseLeave={(e) => e.target.style.background = '#f1f5f9'}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setShowLogoutModal(false);
+                                            onLogout();
+                                            navigate('/');
+                                        }}
+                                        style={{ background: '#ef4444', color: 'white', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', transition: '0.2s' }}
+                                        onMouseEnter={(e) => e.target.style.background = '#dc2626'}
+                                        onMouseLeave={(e) => e.target.style.background = '#ef4444'}
+                                    >
+                                        Yes, Log Out
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

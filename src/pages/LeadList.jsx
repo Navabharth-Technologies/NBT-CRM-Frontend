@@ -4,7 +4,7 @@ import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, ArrowLeft, Cale
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
 
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
@@ -49,7 +49,10 @@ const LeadList = ({ user, isMyCreated }) => {
             const res = await fetch(`${API_URL}/api/leads`, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
             });
-            if (!res.ok) throw new Error('Failed to fetch leads');
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(`Failed to fetch leads: ${res.status} ${text}`);
+            }
             setLeads(await res.json());
         } catch (err) {
             setError(err.message);
@@ -154,7 +157,7 @@ const LeadList = ({ user, isMyCreated }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title={isMyCreated ? 'My Created Leads' : 'Lead Management'} />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
                 <button 
                     onClick={() => navigate('/dashboard')} 
                     className="btn-secondary" 
@@ -162,7 +165,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 >
                     <ArrowLeft size={18} /> Back to Dashboard
                 </button>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+                <header className="responsive-header">
                     <h1>{user?.role === 'Field Executive' && !isMyCreated ? 'Assigned Meetings Leads' : (isMyCreated ? 'My Created Leads' : 'Lead Database')}
                         <span style={{ fontSize: '0.9rem', color: '#64748b', marginLeft: '12px', fontWeight: '500' }}>{filtered.length} total</span>
                     </h1>
@@ -170,9 +173,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         <button onClick={fetchLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />
                         </button>
-                        {user?.role !== 'Admin' && (
-                            <button className="btn-primary" onClick={() => navigate('/leads/new')}>+ New Lead</button>
-                        )}
+                        <button className="btn-primary" onClick={() => navigate('/leads/new')}>+ New Lead</button>
                         {user?.role === 'Call Executive' && (
                             <>
                                 <input
@@ -208,7 +209,7 @@ const LeadList = ({ user, isMyCreated }) => {
 
                 {/* Role Filter Tabs - Only visible to Admin */}
                 {user?.role === 'Admin' && (
-                    <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }} className="fade-in">
+                    <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }} className="fade-in">
                         {['All', 'Call Executive', 'Field Executive', 'Team Lead'].map(role => (
                             <button
                                 key={role}
@@ -236,7 +237,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 )}
 
                 {/* Search Bar, Date Filter, and Status Filter */}
-                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '30px' }}>
+                <div className="responsive-filter-bar" style={{ marginBottom: '30px' }}>
                     <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
@@ -244,6 +245,7 @@ const LeadList = ({ user, isMyCreated }) => {
                             placeholder="Search leads by name, company, or service..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
                         />
                     </div>
                     <div style={{ minWidth: '180px' }}>
@@ -303,7 +305,7 @@ const LeadList = ({ user, isMyCreated }) => {
                     </div>
                 )}
 
-                <div className="glass-card" style={{ padding: '0', overflowX: 'auto', width: '100%', maxWidth: '100%' }}>
+                <div className="glass-card responsive-table-container" style={{ padding: '0', overflowX: 'auto', width: '100%', maxWidth: '100%' }}>
                     {loading ? (
                         <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                             <Loader size={20} style={{ animation: 'spin 1s linear infinite' }} /> Loading leads...
@@ -371,12 +373,30 @@ const LeadList = ({ user, isMyCreated }) => {
                                                         onClick={() => fetchLeadDetails(lead.LeadID)}
                                                         title="Quick View"
                                                     />
+                                                    {user?.role === 'Admin' && (
+                                                        <FileText
+                                                            size={17}
+                                                            style={{ cursor: 'pointer', color: '#10b981' }}
+                                                            onClick={() => navigate(`/leads/manage/${lead.LeadID}`, { 
+                                                                state: { 
+                                                                    from: isMyCreated ? '/leads/my-created' : '/leads', 
+                                                                    label: isMyCreated ? 'My Created Leads' : 'Leads'
+                                                                } 
+                                                            })}
+                                                            title="Manage Lead"
+                                                        />
+                                                    )}
                                                     {user?.role === 'Field Executive' && (
                                                         ['Interested', 'Meeting Follow-up', 'Meeting Followup', 'meetingFollowup'].includes(lead.Status) ? (
                                                             <FileText
                                                                 size={17}
                                                                 style={{ cursor: 'pointer', color: '#10b981' }}
-                                                                onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
+                                                                onClick={() => navigate(`/leads/manage/${lead.LeadID}`, { 
+                                                                    state: { 
+                                                                        from: isMyCreated ? '/leads/my-created' : '/leads', 
+                                                                        label: isMyCreated ? 'My Created Leads' : (user?.role === 'Field Executive' ? 'Assigned Meetings Leads' : 'Leads')
+                                                                    } 
+                                                                })}
                                                                 title="Manage Lead"
                                                             />
                                                         ) : (
@@ -384,7 +404,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                                 <Edit
                                                                     size={17}
                                                                     style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                                    onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                                    onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads', label: 'Leads' } })}
                                                                     title="Repeat Call Action"
                                                                 />
                                                             )
@@ -394,7 +414,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                         <Edit
                                                             size={17}
                                                             style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`)}
+                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads', label: 'Leads' } })}
                                                             title="Repeat Call Action"
                                                         />
                                                     )}
@@ -423,6 +443,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         className="fade-in-right"
                         style={{
                             width: '450px',
+                            maxWidth: '100%',
                             height: '100%',
                             background: 'white',
                             boxShadow: '-10px 0 30px rgba(0,0,0,0.1)',
@@ -433,9 +454,12 @@ const LeadList = ({ user, isMyCreated }) => {
                             position: 'relative'
                         }}
                     >
-                        <div style={{ padding: '25px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <h2 style={{ fontSize: '1.1rem' }}>Lead Details</h2>
-                            <button onClick={() => setSelectedLeadId(null)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#94a3b8' }}>&times;</button>
+                        <UserHeader user={user} title="Lead Details" />
+                        <div style={{ padding: '25px', borderBottom: '1px solid #f1f5f9' }}>
+                            <h2 style={{ fontSize: '1.4rem', color: '#1e293b', margin: 0, marginBottom: '15px' }}>Lead Details</h2>
+                            <button onClick={() => setSelectedLeadId(null)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', width: 'fit-content' }}>
+                                ← Back to Lead Database
+                            </button>
                         </div>
 
                         <div style={{ flex: 1, overflowY: 'auto', padding: '25px' }}>

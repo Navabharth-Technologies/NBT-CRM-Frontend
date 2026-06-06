@@ -44,12 +44,16 @@ const FinalizedLeads = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Finalized Leads Management" />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+            <div className="page-main-container">
+                <button
+                    onClick={() => navigate('/dashboard')}
+                    className="btn-secondary"
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
+                <header className="responsive-header">
                     <div>
-                        <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '15px', width: 'fit-content' }}>
-                            <ArrowLeft size={18} /> Back to Dashboard
-                        </button>
                         <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Finalized Leads</h1>
                         <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Leads successfully closed or moved to quotation by you.</p>
                     </div>
@@ -63,16 +67,19 @@ const FinalizedLeads = ({ user }) => {
                     </div>
                 </header>
 
-
-
-                <div style={{ position: 'relative', marginBottom: '24px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="search-input"
-                        placeholder="Search finalized leads..."
-                        value={search}
-                        onChange={e => setSearch(stripEmojis(e.target.value))}
-                    />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            type="text"
+                            className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Search finalized leads..."
+                            value={search}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
+                        />
+                    </div>
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
@@ -120,7 +127,7 @@ const FinalizedLeads = ({ user }) => {
                                         </td>
                                         <td style={{ padding: '16px 20px', textAlign: 'center' }}>
                                             <button
-                                                onClick={() => navigate(`/leads/${lead.LeadID}`)}
+                                                onClick={() => navigate(`/leads/${lead.LeadID}`, { state: { from: '/leads/finalized', label: 'Finalized Leads' } })}
                                                 style={{
                                                     display: 'inline-flex',
                                                     alignItems: 'center',

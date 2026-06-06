@@ -98,6 +98,26 @@ h4 {
     box-shadow: 0 6px 16px rgba(148, 163, 184, 0.15);
 }
 
+.logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #ef4444;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 12px 15px;
+    font-weight: 600;
+    width: 100%;
+    transition: all 0.3s ease;
+    border-radius: 8px;
+}
+
+.logout-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+    transform: translateX(5px);
+}
+
 .input-field {
     width: 100%;
     padding: 14px;
@@ -123,6 +143,12 @@ h4 {
     outline: none;
     transition: 0.3s;
     box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    font-size: 16px; /* Prevents iOS WebView auto-zoom on focus */
+    -webkit-appearance: none; /* Removes native browser input styling */
+    appearance: none;
+    -webkit-user-select: text; /* Ensures text input works in WebView */
+    user-select: text;
+    touch-action: manipulation; /* Prevents double-tap zoom on mobile */
 }
 
 .search-input:focus {
@@ -171,12 +197,43 @@ h4 {
     box-shadow: none;
 }
 
-/* Compact Table Layout globally: trims excessive gaps between columns */
-table {
+/* Prevent root layouts from stretching beyond viewport width */
+body, html, #root {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+div[style*="width: 100vw"],
+div[style*="width: '100vw'"] {
     width: 100% !important;
-    min-width: unset !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+/* Compact Table Layout globally: trims excessive gaps between columns on desktop */
+@media (min-width: 1025px) {
+    table {
+        width: 100% !important;
+        min-width: unset !important;
+        border-collapse: collapse !important;
+        table-layout: auto !important;
+    }
+
+    /* Keep data columns compact and push extra space to the last column */
+    table th:not(:last-child),
+    table td:not(:last-child) {
+        width: 1% !important;
+    }
+
+    table th:last-child,
+    table td:last-child {
+        width: auto !important;
+    }
+}
+
+/* Global table rules for all viewport sizes */
+table {
     border-collapse: collapse !important;
-    table-layout: auto !important;
 }
 
 table th,
@@ -185,21 +242,67 @@ table td {
     white-space: nowrap !important; /* Prevents text wrapping */
 }
 
-/* Keep data columns compact and push extra space to the last column */
-table th:not(:last-child),
-table td:not(:last-child) {
-    width: 1% !important;
-}
-
-table th:last-child,
-table td:last-child {
-    width: auto !important;
-}
-
 /* ----------------------------------------------------
    Responsive Mobile Overrides (WebView, Small Screens)
    ---------------------------------------------------- */
-@media (max-width: 768px) {
+.responsive-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+    gap: 16px;
+    width: 100%;
+}
+
+.responsive-form-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 24px !important;
+}
+
+.responsive-table-container {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 15px;
+}
+
+.responsive-filter-bar {
+    display: flex !important;
+    gap: 20px !important;
+    align-items: center !important;
+}
+
+.page-main-container, .client-list-container {
+    padding: 40px !important;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.table-container,
+div:has(> table) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.table-container > table,
+div:has(> table) > table {
+    height: fit-content;
+}
+
+@media (max-width: 1024px) {
+    table th,
+    table td {
+        padding: 10px 14px !important; /* Balanced padding on mobile */
+    }
+
+    .page-main-container, .client-list-container {
+        padding: 16px !important;
+    }
+
     /* Dynamic padding adjustment for main pages to prevent content squeezing */
     div[style*="padding: '40px'"],
     div[style*="padding: 40px"],
@@ -210,7 +313,46 @@ table td:last-child {
         padding: 16px !important;
     }
 
-    /* Convert 1fr 1fr grids (2 columns) to single column layout on mobile to prevent overlapping */
+    /* Responsive header column layout */
+    .responsive-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        margin-bottom: 24px !important;
+        gap: 16px !important;
+        position: relative !important;
+    }
+
+    .responsive-header h1,
+    .responsive-header > h1 {
+        font-size: 1.6rem !important;
+        line-height: 1.25 !important;
+        margin-bottom: 4px !important;
+    }
+
+    .responsive-header > h1,
+    .responsive-header > div,
+    .responsive-header > button {
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: left !important;
+    }
+
+    .responsive-header > div {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+    }
+
+    /* Convert form grids to single column */
+    .responsive-form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+        padding: 20px !important;
+    }
+
+    /* Convert 1fr 1fr grids to single column layout on mobile */
     div[style*="grid-template-columns: 1fr 1fr"],
     div[style*="gridTemplateColumns: '1fr 1fr'"],
     div[style*="gridTemplateColumns: '1fr  1fr'"],
@@ -218,6 +360,20 @@ table td:last-child {
     form[style*="grid-template-columns: 1fr 1fr"] {
         grid-template-columns: 1fr !important;
         gap: 16px !important;
+    }
+
+    /* Flex filter bar stacking */
+    .responsive-filter-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+
+    .responsive-filter-bar > div,
+    .responsive-filter-bar > select,
+    .responsive-filter-bar > input {
+        width: 100% !important;
+        min-width: 0 !important;
     }
 
     /* Override padding for forms or cards */
@@ -252,11 +408,11 @@ table td:last-child {
 
     /* Keep heading styles responsive */
     h1 {
-        font-size: 2rem !important;
+        font-size: 1.8rem !important;
     }
     
     h2 {
-        font-size: 1.5rem !important;
+        font-size: 1.4rem !important;
     }
 
     /* Fix slide-over panels width */
@@ -267,4 +423,123 @@ table td:last-child {
         width: 100% !important;
         max-width: 100% !important;
     }
+}
+
+/* UserHeader Global Styling overrides */
+.main-user-header {
+    height: 75px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    border-bottom: 1px solid #f1f5f9;
+    background: white;
+    position: relative;
+    z-index: 100;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.main-user-header img {
+    height: 60px;
+    object-fit: contain;
+    transition: height 0.2s ease;
+}
+
+@media (max-width: 1024px) {
+    .main-user-header {
+        padding: 0 16px !important;
+        height: 65px !important;
+    }
+
+    .main-user-header img {
+        height: 48px !important;
+    }
+
+    .header-title {
+        font-size: 0.95rem !important;
+    }
+}
+/* Dashboard Mobile Grid Fix */
+.dashboard-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 32px; }
+@media (max-width: 600px) { .dashboard-stats-grid { grid-template-columns: 1fr; } }
+
+
+/* Global Mobile Layout Fixes Phase 2 */
+@media (max-width: 768px) {
+    .responsive-header, .client-list-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 16px !important;
+        height: auto !important;
+    }
+    
+    .responsive-header > div,
+    .responsive-header > button,
+    .client-list-header > div,
+    .client-list-header > button {
+        width: 100% !important;
+        max-width: 100% !important;
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+        box-sizing: border-box !important;
+    }
+
+    .responsive-header h1, .client-list-header h1 {
+        white-space: normal !important;
+        word-wrap: break-word !important;
+        word-break: break-word !important;
+    }
+
+    div[style*='padding: \'40px\''], div[style*='padding: 40px'] {
+        padding: 16px !important;
+    }
+
+    .page-main-container {
+        padding: 16px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    
+    .glass-card {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .search-input {
+        max-width: 100% !important;
+    }
+}
+
+
+/* Notification Row Mobile Padding Fix */
+@media (max-width: 768px) {
+    .notif-row {
+        padding: 16px !important;
+        gap: 12px !important;
+    }
+}
+
+
+.floating-chat-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: white;
+    border: none;
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 999;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.floating-chat-btn:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 10px 25px rgba(99, 102, 241, 0.6);
 }

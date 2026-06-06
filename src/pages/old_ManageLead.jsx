@@ -170,7 +170,7 @@ const ManageLead = ({ user }) => {
             <UserHeader user={user} title="Manage Lead" />
 
             <div style={{ padding: '40px', maxWidth: '1100px', margin: '0 auto', flex: 1, width: '100%' }}>
-                <header style={{ marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <header className="responsive-header">
                     <div>
                         <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontWeight: '600', marginBottom: '10px' }}>G�� Back to Leads</button>
                         <h1 style={{ margin: 0 }}>Lead Strategy & Actions</h1>

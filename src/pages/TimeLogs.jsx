@@ -41,7 +41,13 @@ const TimeLogs = ({ user }) => {
         window.history.pushState(null, null, window.location.pathname);
         const handlePopState = () => {
             if (user?.role === 'Admin') {
-                navigate('/admin', { replace: true });
+                if (employee?.Role === 'Field Executive') {
+                    navigate('/admin/field-executives', { replace: true });
+                } else if (employee?.Role === 'Call Executive') {
+                    navigate('/admin/call-executives', { replace: true });
+                } else {
+                    navigate('/admin', { replace: true });
+                }
             } else if (user?.role === 'Team Lead') {
                 const role = employee?.Role;
                 if (role === 'Field Executive') {
@@ -101,11 +107,17 @@ const TimeLogs = ({ user }) => {
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
             <UserHeader user={user} title="Availability Logs" />
-            <div style={{ maxWidth: '900px', margin: '0 auto', padding: '40px' }} className="fade-in">
+            <div className="page-main-container fade-in" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1 }}>
                 <button
                     onClick={() => {
                         if (user?.role === 'Admin') {
-                            navigate('/admin', { replace: true });
+                            if (employee?.Role === 'Field Executive') {
+                                navigate('/admin/field-executives', { replace: true });
+                            } else if (employee?.Role === 'Call Executive') {
+                                navigate('/admin/call-executives', { replace: true });
+                            } else {
+                                navigate('/admin', { replace: true });
+                            }
                         } else if (user?.role === 'Team Lead') {
                             if (employee?.Role === 'Field Executive') {
                                 navigate('/admin/field-executives', { replace: true });
@@ -124,7 +136,7 @@ const TimeLogs = ({ user }) => {
                     <ArrowLeft size={20} /> Back
                 </button>
 
-                <div className="glass-card" style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '30px' }}>
+                <div className="glass-card" style={{ marginBottom: '30px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '30px', flexWrap: 'wrap', gap: '20px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                         <div style={{ width: '60px', height: '60px', background: '#6366f110', color: '#6366f1', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <User size={30} />
@@ -172,12 +184,15 @@ const TimeLogs = ({ user }) => {
                                 </tr>
                             ) : (
                                 logs.map((log, i) => {
-                                    // Treat as local time by removing 'Z' if present
-                                    const dateObj = new Date((log.date || '').replace('Z', ''));
+                                    const getUtcDate = (d) => {
+                                        if (!d) return new Date();
+                                        // Strip 'Z' if present so the browser parses it as local time
+                                        return new Date(d.replace('Z', ''));
+                                    };
+                                    const dateObj = getUtcDate(log.date);
                                     const formatTime = (dateStr) => {
                                         if (!dateStr) return <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>Active / Pending</span>;
-                                        // Treat as local time
-                                        const t = new Date(dateStr.replace('Z', ''));
+                                        const t = getUtcDate(dateStr);
                                         return t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
                                     };
                                     return (

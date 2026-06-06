@@ -2,7 +2,12 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter, HashRouter } from 'react-router-dom'
+
+// Determine router type dynamically (HashRouter for Electron/Capacitor file:// protocols, BrowserRouter for standard Web)
+const isElectron = window.navigator.userAgent.toLowerCase().includes('electron');
+const isCapacitor = !!window.Capacitor;
+const Router = (isElectron || isCapacitor) ? HashRouter : BrowserRouter;
 
 // Global interceptors to bypass ngrok warning pages and avoid CORS errors
 const originalFetch = window.fetch;
@@ -49,9 +54,9 @@ XMLHttpRequest.prototype.send = function () {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-        <BrowserRouter>
+        <Router>
             <App />
-        </BrowserRouter>
+        </Router>
     </React.StrictMode>,
 )
 

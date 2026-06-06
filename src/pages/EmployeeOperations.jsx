@@ -39,7 +39,13 @@ const EmployeeOperations = ({ user }) => {
         if (user?.role === 'Admin') {
             window.history.pushState(null, null, window.location.pathname);
             const handlePopState = (e) => {
-                navigate('/admin', { replace: true });
+                if (employee?.Role === 'Field Executive') {
+                    navigate('/admin/field-executives', { replace: true });
+                } else if (employee?.Role === 'Call Executive') {
+                    navigate('/admin/call-executives', { replace: true });
+                } else {
+                    navigate('/admin', { replace: true });
+                }
             };
             window.addEventListener('popstate', handlePopState);
             return () => {
@@ -78,12 +84,17 @@ const EmployeeOperations = ({ user }) => {
     return (
         <div style={{ background: '#f8fafc', minHeight: '100vh' }}>
             <UserHeader user={user} title="Performance Analysis" />
-            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1 }}>
                 <button 
                     onClick={() => {
                         if (user?.role === 'Admin') {
-                            // Navigate back to /admin — it will auto-restore the role list via localStorage
-                            navigate('/admin', { replace: true });
+                            if (employee.Role === 'Field Executive') {
+                                navigate('/admin/field-executives', { replace: true });
+                            } else if (employee.Role === 'Call Executive') {
+                                navigate('/admin/call-executives', { replace: true });
+                            } else {
+                                navigate('/admin', { replace: true });
+                            }
                         } else if (user?.role === 'Team Lead') {
                             if (employee.Role === 'Field Executive') {
                                 navigate('/admin/field-executives', { replace: true });
@@ -99,9 +110,12 @@ const EmployeeOperations = ({ user }) => {
                     className="btn-secondary" 
                     style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                 >
-                    <ArrowLeft size={18} /> Back
+                    <ArrowLeft size={18} /> 
+                    {employee.Role === 'Field Executive' ? 'Back to Field Executive List' : 
+                     employee.Role === 'Call Executive' ? 'Back to Call Executive List' : 
+                     'Back'}
                 </button>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '30px' }}>
+                <div className="responsive-header" style={{ marginBottom: '30px' }}>
                     <div>
                         <h1 style={{ margin: 0 }}>{employee.EmployeeName}</h1>
                         <p style={{ margin: '5px 0 0', color: '#64748b' }}>{employee.Role} • {employee.EmployeeID}</p>
@@ -175,26 +189,28 @@ const EmployeeOperations = ({ user }) => {
                 </div>
 
                 <div className="glass-card" style={{ marginTop: '40px', padding: '0' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                        <thead style={{ background: '#f8fafc' }}>
-                            <tr>
-                                <th style={{ padding: '16px' }}>Action</th>
-                                <th style={{ padding: '16px' }}>Subject</th>
-                                <th style={{ padding: '16px' }}>Status</th>
-                                <th style={{ padding: '16px' }}>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredHistory.map((h, i) => (
-                                <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
-                                    <td style={{ padding: '16px' }}>{h.ActivityType}</td>
-                                    <td style={{ padding: '16px' }}>{h.Subject}</td>
-                                    <td style={{ padding: '16px' }}>{h.Status}</td>
-                                    <td style={{ padding: '16px' }}>{new Date(h.Date).toLocaleString()}</td>
+                    <div className="responsive-table-container">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                            <thead style={{ background: '#f8fafc' }}>
+                                <tr>
+                                    <th style={{ padding: '16px' }}>Action</th>
+                                    <th style={{ padding: '16px' }}>Subject</th>
+                                    <th style={{ padding: '16px' }}>Status</th>
+                                    <th style={{ padding: '16px' }}>Date</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {filteredHistory.map((h, i) => (
+                                    <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
+                                        <td style={{ padding: '16px' }}>{h.ActivityType}</td>
+                                        <td style={{ padding: '16px' }}>{h.Subject}</td>
+                                        <td style={{ padding: '16px' }}>{h.Status}</td>
+                                        <td style={{ padding: '16px' }}>{new Date(h.Date.replace('Z', '')).toLocaleString()}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

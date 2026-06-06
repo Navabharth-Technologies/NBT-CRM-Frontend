@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus } from 'lucide-react';
+import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import AssignModal from '../components/AssignModal';
+import { stripEmojis } from '../utils/stringUtils';
 
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
@@ -67,11 +68,18 @@ const MeetingFollowupLeads = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', overflowX: 'hidden' }}>
             <UserHeader user={user} title="Post-Meeting Management" />
 
-            <div style={{ padding: '40px', maxWidth: '100%', boxSizing: 'border-box' }}>
-                <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+            <div className="page-main-container">
+                <button
+                    onClick={() => navigate('/dashboard')}
+                    className="btn-secondary"
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to Dashboard
+                </button>
+                <header className="responsive-header">
                     <div>
-                        <h1 style={{ color: '#1e293b', marginBottom: '4px' }}>Meeting Follow-ups</h1>
-                        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Leads requiring follow-up after a successful meeting.</p>
+                        <h1 style={{ color: '#1e293b', marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Meeting Follow-ups</h1>
+                        <p style={{ color: '#64748b', fontSize: '0.9rem', paddingLeft: '26px' }}>Leads requiring follow-up after a successful meeting.</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <span style={{ background: 'white', padding: '10px 20px', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '600', color: '#6366f1' }}>
@@ -83,14 +91,19 @@ const MeetingFollowupLeads = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ position: 'relative', marginBottom: '24px' }}>
-                    <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-                    <input
-                        className="search-input"
-                        placeholder="Search by name, company, or service..."
-                        value={search}
-                        onChange={e => setSearch(stripEmojis(e.target.value))}
-                    />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                        <input
+                            type="text"
+                            className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                            placeholder="Search by name, company, or service..."
+                            value={search}
+                            onChange={e => setSearch(stripEmojis(e.target.value))}
+                            autoComplete="off"
+                        />
+                    </div>
                 </div>
 
                 <div className="glass-card" style={{ padding: '0', overflowX: 'auto', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>

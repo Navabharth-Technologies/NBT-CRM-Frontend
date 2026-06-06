@@ -43,43 +43,43 @@ const ClientList = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Client Management" />
 
-            <div style={{ padding: '40px', maxWidth: '1200px', margin: '0 auto', flex: 1, width: '100%' }}>
-                <header style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <div className="client-list-container">
+                <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}><ArrowLeft size={18} /> Back to Dashboard</button>
+                <header className="client-list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
                     <div>
-                        <button onClick={() => navigate('/dashboard')} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '15px', width: 'fit-content' }}><ArrowLeft size={18} /> Back to Dashboard</button>
-                        <h1 style={{ fontSize: '2.5rem', color: '#1e293b', margin: 0, borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Client List</h1>
-                        <p style={{ color: '#64748b', marginTop: '5px', paddingLeft: '26px' }}>Manage all successfully converted and partially paid leads (Clients).</p>
+                        <h1 className="client-list-title" style={{ color: '#1e293b', margin: 0, marginBottom: '4px', borderLeft: '6px solid #6366f1', paddingLeft: '20px' }}>Client List</h1>
+                        <p className="client-list-subtitle" style={{ color: '#64748b', marginTop: '0', paddingLeft: '26px', margin: 0, fontSize: '0.9rem' }}>Manage all successfully converted and partially paid leads (Clients).</p>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                        <div style={{ padding: '12px 24px', background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'inline-block', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
-                            <p style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase', marginBottom: '4px' }}>Total Clients</p>
-                            <h2 style={{ color: '#10b981', margin: 0, fontWeight: '800' }}>{clients.length}</h2>
-                        </div>
+                    <div className="total-clients-card">
+                        <p style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase', marginBottom: '4px', margin: 0 }}>Total Clients</p>
+                        <h2 style={{ color: '#10b981', margin: 0, fontWeight: '800', lineHeight: 1.2 }}>{clients.length}</h2>
                     </div>
                 </header>
 
-                <div style={{ marginBottom: '30px' }}>
-                    <div style={{ position: 'relative' }}>
+                <div className="responsive-filter-bar" style={{ display: 'flex', gap: '15px', marginBottom: '30px' }}>
+                    <div style={{ position: 'relative', flex: 1, minWidth: '250px' }}>
                         <Search size={18} style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
                         <input
                             type="text"
                             className="search-input"
+                            style={{ width: '100%', boxSizing: 'border-box' }}
                             placeholder="Search by name, company, or phone..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(stripEmojis(e.target.value))}
                         />
                     </div>
+
                 </div>
 
                 <div className="table-container" style={{ overflowX: 'auto', background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <table style={{ width: '100%', minWidth: '900px', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead>
                             <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                                <th style={{ padding: '16px 24px' }}>Client</th>
-                                <th style={{ padding: '16px 24px' }}>Contact</th>
-                                <th style={{ padding: '16px 24px' }}>Joined</th>
-                                <th style={{ padding: '16px 24px' }}>Status</th>
-                                <th style={{ padding: '16px 24px', textAlign: 'center' }}>Actions</th>
+                                <th style={{ padding: '16px 24px', width: '35%' }}>Client</th>
+                                <th style={{ padding: '16px 24px', width: '30%' }}>Contact</th>
+                                <th style={{ padding: '16px 24px', width: '15%' }}>Joined</th>
+                                <th style={{ padding: '16px 24px', width: '10%' }}>Status</th>
+                                <th style={{ padding: '16px 24px', textAlign: 'center', width: '10%' }}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -124,8 +124,8 @@ const ClientList = ({ user }) => {
                                     </td>
                                     <td style={{ padding: '20px 24px', textAlign: 'center' }}>
                                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                                            <button onClick={() => navigate(`/leads/${client.LeadID}`)} className="action-btn secondary" style={{ padding: '8px 16px' }}>Profile</button>
-                                            <button onClick={() => navigate(`/leads/manage/${client.LeadID}`)} className="action-btn primary" style={{ padding: '8px 16px' }}>Manage</button>
+                                            <button onClick={() => navigate(`/leads/${client.LeadID}`, { state: { from: '/admin/clients', label: 'Client List' } })} className="action-btn secondary" style={{ padding: '8px 16px' }}>Profile</button>
+                                            <button onClick={() => navigate(`/leads/manage/${client.LeadID}`, { state: { from: '/admin/clients', label: 'Client List' } })} className="action-btn primary" style={{ padding: '8px 16px' }}>Manage</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -143,6 +143,34 @@ const ClientList = ({ user }) => {
             </div>
 
             <style>{`
+                .client-list-container {
+                    padding: 40px;
+                    padding-top: 30px;
+                    max-width: 100%;
+                    margin: 0;
+                    flex: 1;
+                    width: 100%;
+                    box-sizing: border-box;
+                    position: relative;
+                }
+                .client-list-header {
+                    margin-bottom: 30px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    position: relative;
+                    gap: 16px;
+                }
+                .total-clients-card {
+                    padding: 12px 24px;
+                    background: white;
+                    border-radius: 16px;
+                    border: 1px solid #e2e8f0;
+                    display: inline-block;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+                    text-align: right;
+                    flex-shrink: 0;
+                }
                 .glass-card { background: white; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; transition: 0.3s; }
                 .table-row:hover { background: #f8fafc; }
                 .table-container { animation: fadeUp 0.4s ease-out forwards; }
@@ -156,6 +184,38 @@ const ClientList = ({ user }) => {
                 .action-btn.secondary:hover { background: #e2e8f0; }
                 .spin { animation: spin 1s linear infinite; }
                 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                .client-list-title { font-size: 2.5rem; }
+                
+                @media (max-width: 768px) {
+                    .client-list-container {
+                        padding: 16px;
+                        padding-top: 16px;
+                    }
+                    .client-list-header {
+                        flex-direction: column;
+                        gap: 8px;
+                        margin-bottom: 20px;
+                    }
+                    .client-list-title {
+                        font-size: 1.8rem !important;
+                    }
+                    .client-list-subtitle {
+                        display: none; /* Hide subtitle on mobile to save vertical screen space */
+                    }
+                    .total-clients-card {
+                        position: absolute;
+                        top: 0;
+                        right: 0;
+                        padding: 8px 16px;
+                        border-radius: 12px;
+                    }
+                    .total-clients-card p {
+                        font-size: 0.65rem !important;
+                    }
+                    .total-clients-card h2 {
+                        font-size: 1.2rem !important;
+                    }
+                }
             `}</style>
         </div>
     );

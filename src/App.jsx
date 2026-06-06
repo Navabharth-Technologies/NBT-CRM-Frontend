@@ -2,6 +2,7 @@ import { App as CapApp } from '@capacitor/app';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { Toaster, toast } from 'react-hot-toast';
+import { MessageSquare } from 'lucide-react';
 import io from 'socket.io-client';
 import useLocationTracker from './utils/useLocationTracker';
 import EntryScreen from './pages/EntryScreen';
@@ -32,6 +33,7 @@ import ChatBox from './components/ChatBox';
 import FinalizedLeads from './pages/FinalizedLeads';
 import AssignedLeads from './pages/AssignedLeads';
 import CallHistory from './pages/CallHistory';
+import GlobalModal from './components/GlobalModal';
 
 // Load persisted session
 const savedUser = (() => {
@@ -44,6 +46,7 @@ function App() {
     const [user, setUser] = useState(savedUser);
     const [selectedRole, setSelectedRole] = useState(localStorage.getItem('selected_role'));
     const [chatPartner, setChatPartner] = useState(null);
+    const [unreadChatCount, setUnreadChatCount] = useState(0);
 
     // Keep navigate in a ref so the listener doesn't need to re-register on location change
     const navigateRef = useRef(navigate);
@@ -56,6 +59,14 @@ function App() {
     useEffect(() => {
         locationRef.current = location;
     }, [location]);
+
+    useEffect(() => {
+        const handleUpdateChatBadge = (e) => {
+            setUnreadChatCount(e.detail);
+        };
+        window.addEventListener('update_chat_badge', handleUpdateChatBadge);
+        return () => window.removeEventListener('update_chat_badge', handleUpdateChatBadge);
+    }, []);
 
     // Physical back button navigation for Android (registered once on mount)
     useEffect(() => {
@@ -80,12 +91,8 @@ function App() {
         };
         initBackButton();
         return () => {
-            if (backListener) {
-                backListener.then(listener => {
-                    if (listener && typeof listener.remove === 'function') {
-                        listener.remove();
-                    }
-                }).catch(() => {});
+            if (backListener && typeof backListener.remove === 'function') {
+                backListener.remove();
             }
         };
     }, []);
@@ -113,6 +120,40 @@ function App() {
         };
         window.addEventListener('user_updated', handleStorageUpdate);
         return () => window.removeEventListener('user_updated', handleStorageUpdate);
+    }, []);
+
+    // Sync latest user profile on mount (updates stale localStorage sessions with Nickname)
+    useEffect(() => {
+        const syncProfile = async () => {
+            const token = localStorage.getItem('crm_token');
+            if (!token || !user) return;
+            try {
+                const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+                const res = await fetch(`${API_URL}/api/auth/me`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data) {
+                        const updatedUser = {
+                            id: data.UserID,
+                            name: data.EmployeeName,
+                            email: data.Email,
+                            role: data.Role,
+                            isFirstLogin: data.IsFirstLogin,
+                            IsOnline: data.IsOnline,
+                            nickName: data.NickName || data.EmployeeName,
+                            NickName: data.NickName || data.EmployeeName
+                        };
+                        localStorage.setItem('crm_user', JSON.stringify(updatedUser));
+                        setUser(updatedUser);
+                    }
+                }
+            } catch (err) {
+                console.error('[APP] Profile sync failed:', err);
+            }
+        };
+        syncProfile();
     }, []);
 
     // Real-time Notifications
@@ -189,7 +230,7 @@ function App() {
                 {
                     id: data.message,
                     duration: 6000,
-                    position: 'top-right'
+                    position: 'bottom-right'
                 }
             );
             
@@ -282,7 +323,7 @@ function App() {
                                 {
                                     id: `unread_notif_${n.NotificationID}`,
                                     duration: 4000,
-                                    position: 'top-right'
+                                    position: 'bottom-right'
                                 }
                             );
                         }, idx * 400);
@@ -329,7 +370,8 @@ function App() {
 
     return (
         <>
-            <Toaster />
+            <Toaster position="top-right" />
+            <GlobalModal />
             <Routes>
                 <Route path="/" element={<EntryScreen onSelectRole={handleSetRole} />} />
                 <Route path="/login" element={<LoginScreen role={selectedRole} onLogin={handleLogin} />} />
@@ -371,6 +413,39 @@ function App() {
             )}
             {/* Global Chat Listener */}
             <ChatTrigger onOpenChat={openChat} />
+
+            {user && location.pathname !== '/chat' && !chatPartner && (
+                <button
+                    onClick={() => navigate('/chat')}
+                    className="floating-chat-btn"
+                    title="Open Internal Chat"
+                    style={{ position: 'fixed' /* just to ensure relative positioning context for absolute span if not in CSS */ }}
+                >
+                    <MessageSquare size={26} />
+                    {unreadChatCount > 0 && (
+                        <span style={{
+                            position: 'absolute',
+                            top: '-2px',
+                            right: '-2px',
+                            background: '#ef4444',
+                            color: 'white',
+                            borderRadius: '50%',
+                            width: '20px',
+                            height: '20px',
+                            fontSize: '11px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            border: '2px solid white',
+                            fontWeight: 'bold',
+                            boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
+                        }}>
+                            {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                        </span>
+                    )}
+                </button>
+            )}
+
         </>
     );
 }

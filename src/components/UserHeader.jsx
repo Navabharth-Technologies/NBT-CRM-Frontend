@@ -22,11 +22,20 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
             });
             if (res.ok) {
                 const data = await res.json();
-                const unread = data.filter(n => !n.IsRead);
+                
+                // Separate System vs Chat
+                const systemNotifs = data.filter(n => n.Type !== 'Chat');
+                const chatNotifs = data.filter(n => n.Type === 'Chat');
+                
+                const unreadSystem = systemNotifs.filter(n => !n.IsRead);
+                const unreadChats = chatNotifs.filter(n => !n.IsRead);
 
-                const sorted = Array.isArray(data) ? data.sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt)) : [];
-                setNotifications(sorted);
-                setUnreadCount(unread.length);
+                const sortedSystem = Array.isArray(systemNotifs) ? systemNotifs.sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt)) : [];
+                setNotifications(sortedSystem);
+                setUnreadCount(unreadSystem.length);
+                
+                // Tell App.jsx about unread chats
+                window.dispatchEvent(new CustomEvent('update_chat_badge', { detail: unreadChats.length }));
             }
         } catch (err) {
             // console.error('Failed to fetch notifications:', err);
@@ -90,7 +99,7 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
     };
 
     return (
-        <header style={{ height: '75px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', borderBottom: '1px solid #f1f5f9', background: 'white', position: 'relative', zIndex: 100 }}>
+        <header className="main-user-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {onToggleSidebar && (
                     <button
@@ -118,7 +127,7 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                     onClick={() => navigate('/dashboard')}
                     title="Go to Dashboard"
                 >
-                    <img src={logo} alt="Navabharath Logo" style={{ height: '70px', objectFit: 'contain' }} />
+                    <img src={logo} alt="Navabharath Logo" />
                     <h3 className="header-title" style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1e293b', margin: 0 }}>{title || 'Overview'}</h3>
                 </div>
             </div>
@@ -154,7 +163,7 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                         </div>
 
                         {showNotifications && (
-                            <div style={{
+                            <div className="notification-dropdown" style={{
                                 position: 'absolute',
                                 top: '45px',
                                 right: '0',
@@ -303,7 +312,7 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                     onClick={() => navigate('/profile')}
                 >
                     <div className="header-user-info" style={{ textAlign: 'right' }}>
-                        <p style={{ fontWeight: '700', fontSize: '0.9rem', color: '#1e293b', margin: 0, lineHeight: 1 }}>{user.name || user.EmployeeName}</p>
+                        <p style={{ fontWeight: '700', fontSize: '0.9rem', color: '#1e293b', margin: 0, lineHeight: 1 }}>{user.NickName || user.nickName || user.name || user.EmployeeName}</p>
                         <p style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', margin: '4px 0 0 0', letterSpacing: '0.5px' }}>{user.role}</p>
                     </div>
                     <div style={{
@@ -328,19 +337,27 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                     from { transform: translateX(100%); opacity: 0; }
                     to { transform: translateX(0); opacity: 1; }
                 }
-                @media (max-width: 768px) {
+                @media (max-width: 1024px) {
                     .header-user-info {
                         display: none !important;
                     }
-                    header {
+                    .main-user-header {
                         padding: 0 16px !important;
                         height: 65px !important;
                     }
-                    header img {
+                    .main-user-header img {
                         height: 48px !important;
                     }
                     .header-title {
                         font-size: 0.95rem !important;
+                    }
+                    .notification-dropdown {
+                        position: fixed !important;
+                        top: 70px !important;
+                        right: 16px !important;
+                        left: 16px !important;
+                        width: auto !important;
+                        z-index: 9999 !important;
                     }
                 }
             `}</style>

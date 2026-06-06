@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, Save, Clock, Calendar } from 'lucide-react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Loader, AlertCircle, Phone, Mail, Building, Save, Clock, Calendar, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -18,6 +18,10 @@ const formatTo12Hr = (time24) => {
 const CallFollowupManage = ({ user }) => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    const backPath = location.state?.from || '/leads';
+    const backLabel = location.state?.label || 'Leads';
     const [lead, setLead] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -97,7 +101,7 @@ const CallFollowupManage = ({ user }) => {
             if (!res.ok) throw new Error('Failed to update lead');
 
             alert('Lead updated successfully');
-            navigate('/leads/lead-gen-followup', { replace: true });
+            navigate(backPath, { replace: true });
         } catch (err) {
             alert(err.message);
         } finally {
@@ -115,7 +119,7 @@ const CallFollowupManage = ({ user }) => {
         <div style={{ padding: '40px', textAlign: 'center' }}>
             <AlertCircle size={48} color="#ef4444" />
             <p>{error || 'Lead not found'}</p>
-            <button className="btn-secondary" onClick={() => navigate('/leads/lead-gen-followup')}>Back to list</button>
+            <button className="btn-secondary" onClick={() => navigate(backPath)}>Back to {backLabel}</button>
         </div>
     );
 
@@ -123,9 +127,16 @@ const CallFollowupManage = ({ user }) => {
         <div style={{ background: '#f8fafc', minHeight: '100vh', width: '100vw', display: 'flex', flexDirection: 'column' }}>
             <UserHeader user={user} title="Manage Follow-up" />
 
-            <div style={{ padding: '40px', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
+            <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, width: '100%' }}>
+                <button 
+                    onClick={() => navigate(backPath)} 
+                    className="btn-secondary" 
+                    style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', width: 'fit-content' }}
+                >
+                    <ArrowLeft size={18} /> Back to {backLabel}
+                </button>
                 <div style={{ marginBottom: '30px' }}>
-                    <h1 style={{ fontSize: '1.8rem', color: '#1e293b' }}>Update Follow-up: {lead.FullName}</h1>
+                    <h1 style={{ fontSize: '1.8rem', color: '#1e293b', marginBottom: '10px' }}>Update Follow-up: {lead.FullName}</h1>
                     <p style={{ color: '#64748b' }}>{lead.CompanyName} • {lead.Phone}</p>
                 </div>
 
