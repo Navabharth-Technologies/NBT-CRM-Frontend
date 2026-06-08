@@ -107,7 +107,7 @@ const ClientList = ({ user }) => {
                                         </p>
                                     </td>
                                     <td style={{ padding: '20px 24px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '700' }}>
-                                        {new Date(client.UpdatedAt).toLocaleDateString()}
+                                        {new Date(client.UpdatedAt).toLocaleDateString('en-GB')}
                                     </td>
                                     <td style={{ padding: '20px 24px' }}>
                                         <span style={{

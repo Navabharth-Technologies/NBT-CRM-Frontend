@@ -231,7 +231,11 @@ const Profile = ({ user }) => {
                             <input 
                                 type="text" 
                                 value={editName}
-                                onChange={e => setEditName(e.target.value)}
+                                onChange={e => {
+                                    let val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                                    if (val.startsWith(' ')) val = val.trimStart();
+                                    setEditName(val);
+                                }}
                                 style={inputStyle}
                                 placeholder="Full Name"
                                 required
@@ -242,7 +246,11 @@ const Profile = ({ user }) => {
                             <input 
                                 type="text" 
                                 value={editNickName}
-                                onChange={e => setEditNickName(e.target.value)}
+                                onChange={e => {
+                                    let val = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+                                    if (val.startsWith(' ')) val = val.trimStart();
+                                    setEditNickName(val);
+                                }}
                                 style={inputStyle}
                                 placeholder="Short Name"
                             />

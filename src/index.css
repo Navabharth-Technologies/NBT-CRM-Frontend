@@ -543,3 +543,9 @@ div:has(> table) > table {
     transform: translateY(-5px) scale(1.05);
     box-shadow: 0 10px 25px rgba(99, 102, 241, 0.6);
 }
+/* Sleek Custom Scrollbar instead of completely hiding it */
+.hide-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+.hide-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.hide-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.hide-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+.hide-scrollbar { -ms-overflow-style: auto; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }

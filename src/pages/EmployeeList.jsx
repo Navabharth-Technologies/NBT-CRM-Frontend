@@ -75,7 +75,7 @@ const EmployeeList = ({ user, type }) => {
                     </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '25px', width: '100%' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '25px', width: '100%' }}>
                     {filtered.map(emp => (
                         <div 
                             key={emp.UserID} 
@@ -108,7 +108,8 @@ const EmployeeList = ({ user, type }) => {
                                     justifyContent: 'center',
                                     color: 'white',
                                     fontSize: '1.2rem',
-                                    fontWeight: '700'
+                                    fontWeight: '700',
+                                    flexShrink: 0
                                 }}>
                                     {emp.EmployeeName.charAt(0)}
                                 </div>
@@ -121,14 +122,14 @@ const EmployeeList = ({ user, type }) => {
                              </div>
 
                              <div style={{ display: 'grid', gap: '12px', marginBottom: '10px' }}>
-                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>
-                                     <Mail size={16} color="#94a3b8" /> {emp.Email || 'No Email Registered'}
+                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800', wordBreak: 'break-word' }}>
+                                     <Mail size={16} color="#94a3b8" style={{ flexShrink: 0 }} /> {emp.Email || 'No Email Registered'}
                                  </div>
                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>
-                                     <Phone size={16} color="#94a3b8" /> {emp.ContactNumber || 'No Contact Number'}
+                                     <Phone size={16} color="#94a3b8" style={{ flexShrink: 0 }} /> {emp.ContactNumber || 'No Contact Number'}
                                  </div>
                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#1e293b', fontSize: '0.9rem', fontWeight: '800' }}>
-                                     <Calendar size={16} color="#94a3b8" /> Joined: {new Date(emp.CreatedAt).toLocaleDateString()}
+                                     <Calendar size={16} color="#94a3b8" style={{ flexShrink: 0 }} /> Joined: {new Date(emp.CreatedAt).toLocaleDateString('en-GB')}
                                  </div>
                              </div>
 

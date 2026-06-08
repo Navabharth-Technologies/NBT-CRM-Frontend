@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader, Users, CheckCircle, XCircle, Calendar, History, TrendingUp, Briefcase, RefreshCw } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
@@ -14,6 +14,27 @@ const EmployeeOperations = ({ user }) => {
     const [activeFilter, setActiveFilter] = useState('All');
     const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+
+    // Drag to scroll refs
+    const tableContainerRef = useRef(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [startX, setStartX] = useState(0);
+    const [scrollLeft, setScrollLeft] = useState(0);
+
+    const handleMouseDown = (e) => {
+        setIsDragging(true);
+        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
+        setScrollLeft(tableContainerRef.current.scrollLeft);
+    };
+    const handleMouseLeave = () => setIsDragging(false);
+    const handleMouseUp = () => setIsDragging(false);
+    const handleMouseMove = (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - tableContainerRef.current.offsetLeft;
+        const walk = (x - startX) * 1.5;
+        tableContainerRef.current.scrollLeft = scrollLeft - walk;
+    };
 
     const fetchStats = async () => {
         setLoading(true);
@@ -61,7 +82,7 @@ const EmployeeOperations = ({ user }) => {
     const employee = data.employee || {};
     const historyData = data.history || [];
 
-    const successStatuses = ['Quotation', 'quotation', 'Quotation Needed', 'Paid', 'Converted', 'Due Payment', 'Quotation Done'];
+    const successStatuses = ['Paid', 'paid', 'Unpaid', 'unpaid', 'Due Payment', 'due payment'];
     const canceledStatuses = ['Canceled', 'canceled', 'Rejected', 'rejected', 'Not Interested'];
 
     const filteredHistory = historyData.filter(h => {
@@ -189,9 +210,20 @@ const EmployeeOperations = ({ user }) => {
                 </div>
 
                 <div className="glass-card" style={{ marginTop: '40px', padding: '0' }}>
-                    <div className="responsive-table-container">
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                            <thead style={{ background: '#f8fafc' }}>
+                    <div 
+                        ref={tableContainerRef}
+                        className="responsive-table-container hide-scrollbar"
+                        style={{ 
+                            overflowX: 'auto',
+                            cursor: isDragging ? 'grabbing' : 'grab' 
+                        }}
+                        onMouseDown={handleMouseDown}
+                        onMouseLeave={handleMouseLeave}
+                        onMouseUp={handleMouseUp}
+                        onMouseMove={handleMouseMove}
+                    >
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto', minWidth: '800px' }}>
+                            <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                                 <tr>
                                     <th style={{ padding: '16px' }}>Action</th>
                                     <th style={{ padding: '16px' }}>Subject</th>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader, Search, Calendar, CheckCircle2, XCircle, User, Filter, ArrowLeft, Download } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
@@ -14,6 +14,27 @@ const LeadHistory = ({ user }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('All');
     const [selectedDate, setSelectedDate] = useState('');
+
+    // Drag to scroll refs
+    const tableContainerRef = useRef(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [startX, setStartX] = useState(0);
+    const [scrollLeft, setScrollLeft] = useState(0);
+
+    const handleMouseDown = (e) => {
+        setIsDragging(true);
+        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
+        setScrollLeft(tableContainerRef.current.scrollLeft);
+    };
+    const handleMouseLeave = () => setIsDragging(false);
+    const handleMouseUp = () => setIsDragging(false);
+    const handleMouseMove = (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - tableContainerRef.current.offsetLeft;
+        const walk = (x - startX) * 1.5;
+        tableContainerRef.current.scrollLeft = scrollLeft - walk;
+    };
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -84,7 +105,7 @@ const LeadHistory = ({ user }) => {
                 l.Phone,
                 invoiceNumbers || 'N/A',
                 l.AssignedToName || 'Unassigned',
-                new Date(l.UpdatedAt).toLocaleDateString()
+                new Date(l.UpdatedAt).toLocaleDateString('en-GB')
             ];
             tableRows.push(leadData);
         });
@@ -191,10 +212,22 @@ const LeadHistory = ({ user }) => {
                     </div>
                 </div>
 
-                <div className="glass-card responsive-table-container" style={{ padding: 0, overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead>
-                            <tr style={{ background: '#f1f5f9', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card responsive-table-container hide-scrollbar" 
+                    style={{ 
+                        padding: 0, 
+                        overflowX: 'auto',
+                        cursor: isDragging ? 'grabbing' : 'grab' 
+                    }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
+                    <table style={{ width: '100%', borderCollapse: 'collapse', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
+                        <thead style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
+                            <tr style={{ textAlign: 'left' }}>
                                 <th style={thStyle}>S.No</th>
                                 <th style={thStyle}>Lead Name</th>
                                 <th style={thStyle}>Company</th>
@@ -259,7 +292,7 @@ const LeadHistory = ({ user }) => {
                                     </td>
                                     <td style={tdStyle}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.85rem', color: '#1e293b', fontWeight: '800' }}>
-                                            <Calendar size={14} /> {new Date(l.UpdatedAt).toLocaleDateString()}
+                                            <Calendar size={14} /> {new Date(l.UpdatedAt).toLocaleDateString('en-GB')}
                                         </div>
                                     </td>
                                 </tr>

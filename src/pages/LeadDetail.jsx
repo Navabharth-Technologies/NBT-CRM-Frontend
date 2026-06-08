@@ -165,7 +165,7 @@ const LeadDetail = ({ user }) => {
                                     </div>
                                     <div>
                                         <label style={LBL}>Date</label>
-                                        <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>{new Date(lead.CreatedAt).toLocaleDateString()}</span>
+                                        <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>{new Date(lead.CreatedAt).toLocaleDateString('en-GB')}</span>
                                     </div>
                                 </div>
                             </div>
@@ -196,7 +196,7 @@ const LeadDetail = ({ user }) => {
                                             <div key={i} style={{ padding: '14px', background: '#f8fafc', borderRadius: '12px', borderLeft: '4px solid #6366f1' }}>
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
                                                     <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                                                        <span style={IR}><Calendar size={13} /> {new Date(m.MeetingDate).toLocaleDateString()}</span>
+                                                        <span style={IR}><Calendar size={13} /> {new Date(m.MeetingDate).toLocaleDateString('en-GB')}</span>
                                                         <span style={IR}><Clock size={13} /> {m.MeetingTime?.substring(0, 5)}</span>
                                                     </div>
                                                     <span style={{ fontSize: '0.78rem', fontWeight: '700', color: '#6366f1' }}>{m.InterestLevel}</span>

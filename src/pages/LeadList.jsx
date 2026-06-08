@@ -328,14 +328,12 @@ const LeadList = ({ user, isMyCreated }) => {
 
                 <div 
                     ref={tableContainerRef}
-                    className="glass-card responsive-table-container" 
+                    className="glass-card responsive-table-container hide-scrollbar" 
                     style={{ 
                         padding: '0', 
                         overflowX: 'auto', 
-                        overflowY: 'auto',
                         width: '100%', 
                         maxWidth: '100%', 
-                        maxHeight: 'calc(100vh - 250px)',
                         cursor: isDragging ? 'grabbing' : 'grab' 
                     }}
                     onMouseDown={handleMouseDown}
@@ -353,7 +351,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         </div>
                     ) : (
                         <table style={{ width: '100%', minWidth: user?.role === 'Admin' ? '1500px' : '1000px', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto' }}>
-                            <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: '#f1f5f9', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
+                            <thead style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
                                 <tr style={{ color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>S.No</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Name</th>
@@ -400,7 +398,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                 </span>
                                             </td>
                                             <td style={{ padding: '16px 20px', color: '#334155', fontWeight: '700', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
-                                                {lead.CreatedAt ? new Date(lead.CreatedAt).toLocaleDateString() : 'N/A'}
+                                                {lead.CreatedAt ? new Date(lead.CreatedAt).toLocaleDateString('en-GB') : 'N/A'}
                                             </td>
                                             <td style={{ padding: '16px 20px', whiteSpace: 'nowrap', textAlign: 'center' }}>
                                                 <div style={{ display: 'inline-flex', gap: '12px', alignItems: 'center', justifyContent: 'center' }}>
@@ -441,7 +439,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                                 <Edit
                                                                     size={17}
                                                                     style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                                    onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads', label: 'Leads' } })}
+                                                                    onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: isMyCreated ? '/leads/my-created' : '/leads', label: isMyCreated ? 'My Created Leads' : 'Leads' } })}
                                                                     title="Repeat Call Action"
                                                                 />
                                                             )
@@ -451,7 +449,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                                         <Edit
                                                             size={17}
                                                             style={{ cursor: 'pointer', color: '#f59e0b' }}
-                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads', label: 'Leads' } })}
+                                                            onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: isMyCreated ? '/leads/my-created' : '/leads', label: isMyCreated ? 'My Created Leads' : 'Leads' } })}
                                                             title="Repeat Call Action"
                                                         />
                                                     )}
@@ -555,7 +553,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                     </div>
 
                                     <button
-                                        onClick={() => navigate(`/leads/${selectedLeadId}`)}
+                                        onClick={() => navigate(`/leads/${selectedLeadId}`, { state: { from: isMyCreated ? '/leads/my-created' : '/leads', label: isMyCreated ? 'My Created Leads' : 'Leads' } })}
                                         style={{ width: '100%', marginTop: '30px', padding: '14px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '12px', fontWeight: '600', cursor: 'pointer' }}
                                     >
                                         View Full Timeline & History

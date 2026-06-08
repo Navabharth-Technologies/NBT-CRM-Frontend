@@ -228,7 +228,7 @@ const ManageLead = ({ user }) => {
             alert('Payment recorded successfully!');
             setShowPaymentModal(false);
             setBillingItems([]);
-            navigate('/leads', { replace: true });
+            navigate('/leads/payment-pending', { replace: true });
         } catch (err) {
             alert(err.message);
         } finally {
@@ -850,7 +850,7 @@ const ManageLead = ({ user }) => {
                             <p style={labelStyle}>Initial Call Note</p>
                             <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.5' }}>{lead.CallNote || 'No notes available.'}</p>
                         </div>
-                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Date</p><p style={{ fontWeight: '600' }}>{lead.MeetingDate ? new Date(lead.MeetingDate).toLocaleDateString() : 'N/A'}</p></div>
+                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Date</p><p style={{ fontWeight: '600' }}>{lead.MeetingDate ? new Date(lead.MeetingDate).toLocaleDateString('en-GB') : 'N/A'}</p></div>
                         <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Time</p><p style={{ fontWeight: '600' }}>{lead.MeetingTime || 'N/A'}</p></div>
                         <div style={{ gridColumn: 'span 2', marginTop: '10px' }}>
                             <p style={labelStyle}>Services Interested</p>
@@ -966,7 +966,7 @@ const ManageLead = ({ user }) => {
                                             <p style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '2px' }}>Meeting Date</p>
                                             <p style={{ fontSize: '0.9rem', fontWeight: '600' }}>
                                                 {lead.meetings?.find(m => m.MeetingOutcome === 'quotation')?.MeetingDate
-                                                    ? new Date(lead.meetings.find(m => m.MeetingOutcome === 'quotation').MeetingDate).toLocaleDateString()
+                                                    ? new Date(lead.meetings.find(m => m.MeetingOutcome === 'quotation').MeetingDate).toLocaleDateString('en-GB')
                                                     : 'Recent'}
                                             </p>
                                         </div>
@@ -1090,14 +1090,40 @@ const ManageLead = ({ user }) => {
                                             {!isEditingServices ? (
                                                 <p style={{ margin: 0, fontWeight: '800', color: '#1e1b4b', fontSize: '1rem' }}>{lead.ServiceInterested || 'None specified'}</p>
                                             ) : (
-                                                <input 
-                                                    type="text" 
-                                                    className="input-field" 
-                                                    value={editedServices} 
-                                                    onChange={(e) => setEditedServices(stripEmojis(e.target.value))} 
-                                                    style={{ padding: '8px', marginTop: '5px', width: '100%' }}
-                                                    placeholder="e.g. Web Development, SEO"
-                                                />
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '5px' }}>
+                                                    <select 
+                                                        className="input-field" 
+                                                        style={{ padding: '8px', width: '100%' }}
+                                                        value={['Web site/page development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service'].includes(editedServices) ? editedServices : (editedServices ? 'Other' : '')} 
+                                                        onChange={(e) => {
+                                                            if (e.target.value !== 'Other') {
+                                                                setEditedServices(e.target.value);
+                                                            } else {
+                                                                setEditedServices('');
+                                                            }
+                                                        }}
+                                                    >
+                                                        <option value="" disabled>Select Service</option>
+                                                        <option value="Web site/page development">Web site/page development</option>
+                                                        <option value="Web Application development">Web Application development</option>
+                                                        <option value="Digital Marketing">Digital Marketing</option>
+                                                        <option value="Android/ios Application development">Android/ios Application development</option>
+                                                        <option value="SEO">SEO</option>
+                                                        <option value="Graphic Design">Graphic Design</option>
+                                                        <option value="IVR service">IVR service</option>
+                                                        <option value="Other">Other</option>
+                                                    </select>
+                                                    {(!['Web site/page development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service', ''].includes(editedServices) || (editedServices && !['Web site/page development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service'].includes(editedServices))) && (
+                                                        <input 
+                                                            type="text" 
+                                                            className="input-field" 
+                                                            value={editedServices} 
+                                                            onChange={(e) => setEditedServices(stripEmojis(e.target.value))} 
+                                                            style={{ padding: '8px', width: '100%' }}
+                                                            placeholder="Enter custom service"
+                                                        />
+                                                    )}
+                                                </div>
                                             )}
                                         </div>
 

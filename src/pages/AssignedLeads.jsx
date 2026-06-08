@@ -124,7 +124,7 @@ const AssignedLeads = ({ user }) => {
                                         <td style={{ padding: '20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontWeight: '800' }}>
                                                 <Calendar size={14} />
-                                                {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : 'N/A'}
+                                                {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString('en-GB') : 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '20px' }}>

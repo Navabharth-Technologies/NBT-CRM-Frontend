@@ -54,16 +54,16 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
-        // Email: Basic validation
+        // Email: Mandatory basic validation
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (formData.email && !emailRegex.test(formData.email)) {
+        if (!formData.email || !emailRegex.test(formData.email)) {
             setSubmitError('Please enter a valid email address.');
             return false;
         }
 
         const shouldHideExtra = ['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other', 'Invalid'].includes(formData.status);
 
-        if (!formData.fullName || !formData.phone || !formData.address || !formData.company || !formData.callDate) {
+        if (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.company || !formData.callDate) {
             setSubmitError('Please fill all mandatory fields (marked with *).');
             return false;
         }
@@ -220,8 +220,8 @@ const LeadForm = ({ user }) => {
                         <input name="phone" className="input-field" placeholder="10 Digit Number (starts with 6-9)" value={formData.phone} onChange={handleChange} required />
                     </div>
                     <div>
-                        <label style={labelStyle}>Email</label>
-                        <input name="email" className="input-field" placeholder="email@example.com" value={formData.email} onChange={handleChange} />
+                        <label style={labelStyle}>Email *</label>
+                        <input name="email" type="email" className="input-field" placeholder="email@example.com" value={formData.email} onChange={handleChange} required />
                     </div>
                     <div>
                         <label style={labelStyle}>Company *</label>

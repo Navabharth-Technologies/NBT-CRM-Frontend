@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare, Eye, EyeOff, AlertTriangle, Edit2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -28,6 +28,27 @@ const AdminPanel = ({ user }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [editingUserId, setEditingUserId] = useState(null);
     const [showPassword, setShowPassword] = useState(false);
+
+    // Drag to scroll refs
+    const tableContainerRef = useRef(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [startX, setStartX] = useState(0);
+    const [scrollLeft, setScrollLeft] = useState(0);
+
+    const handleMouseDown = (e) => {
+        setIsDragging(true);
+        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
+        setScrollLeft(tableContainerRef.current.scrollLeft);
+    };
+    const handleMouseLeave = () => setIsDragging(false);
+    const handleMouseUp = () => setIsDragging(false);
+    const handleMouseMove = (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - tableContainerRef.current.offsetLeft;
+        const walk = (x - startX) * 1.5;
+        tableContainerRef.current.scrollLeft = scrollLeft - walk;
+    };
 
     const roles = [
         { name: 'Call Executive', icon: '📞', color: '#6366f1' },
@@ -132,9 +153,12 @@ const AdminPanel = ({ user }) => {
             return;
         }
 
-        // Restriction for Name
-        if (name === 'name') {
-            const onlyLetters = cleanedValue.replace(/[^A-Za-z\s]/g, '');
+        // Restriction for Name and Nick Name
+        if (name === 'name' || name === 'nickName') {
+            let onlyLetters = cleanedValue.replace(/[^A-Za-z\s]/g, '');
+            if (onlyLetters.startsWith(' ')) {
+                onlyLetters = onlyLetters.trimStart();
+            }
             setNewEmployee(prev => ({ ...prev, [name]: onlyLetters }));
             return;
         }
@@ -433,10 +457,21 @@ const AdminPanel = ({ user }) => {
                                 <p style={{ fontWeight: '800' }}>No {selectedRole}s found in the system.</p>
                             </div>
                         ) : (
-                            <div className="responsive-table-container">
-                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                                    <thead>
-                                        <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase', textAlign: 'left' }}>
+                            <div 
+                                ref={tableContainerRef}
+                                className="responsive-table-container hide-scrollbar"
+                                style={{ 
+                                    overflowX: 'auto',
+                                    cursor: isDragging ? 'grabbing' : 'grab' 
+                                }}
+                                onMouseDown={handleMouseDown}
+                                onMouseLeave={handleMouseLeave}
+                                onMouseUp={handleMouseUp}
+                                onMouseMove={handleMouseMove}
+                            >
+                                <table style={{ width: '100%', borderCollapse: 'collapse', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
+                                    <thead style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
+                                        <tr style={{ color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase', textAlign: 'left' }}>
                                             <th style={{ padding: '15px 20px' }}>Employee Name</th>
                                             <th style={{ padding: '15px 20px' }}>Employee ID</th>
                                             <th style={{ padding: '15px 20px' }}>Email</th>
@@ -454,7 +489,7 @@ const AdminPanel = ({ user }) => {
                                                 <td style={{ padding: '15px 20px', color: '#4f46e5', fontWeight: '800' }}>{u.Email}</td>
                                                 <td style={{ padding: '15px 20px', color: '#1e293b', fontWeight: '800' }}>{u.ContactNumber || 'N/A'}</td>
                                                 <td style={{ padding: '15px 20px', color: '#334155', fontSize: '0.85rem', fontWeight: '800' }}>
-                                                    {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString() : 'N/A'}
+                                                    {u.CreatedAt ? new Date(u.CreatedAt).toLocaleDateString('en-GB') : 'N/A'}
                                                 </td>                    
                                                 <td style={{ padding: '15px 20px' }}>
                                                     <button
@@ -473,13 +508,13 @@ const AdminPanel = ({ user }) => {
                                                     )}
                                                 </td>
                                                 <td style={{ padding: '15px 20px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                                                    <button onClick={() => handleEditClick(u)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}>
-                                                        <RefreshCw size={13} /> Edit
+                                                    <button onClick={() => handleEditClick(u)} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', minWidth: 'max-content', whiteSpace: 'nowrap' }}>
+                                                        <Edit2 size={13} /> Edit
                                                     </button>
                                                     <button 
                                                         className="btn-danger"
                                                         onClick={() => handleDeleteUser(u.UserID)} 
-                                                        style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '5px' }}
+                                                        style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '5px', minWidth: 'max-content', whiteSpace: 'nowrap' }}
                                                     >
                                                         <Trash2 size={14} style={{ strokeWidth: 2.5 }} /> Remove
                                                     </button>

@@ -209,7 +209,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                                         <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '700' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                 <Calendar size={14} color="#10b981" />
-                                                {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString() : 'N/A'}
+                                                {lead.FollowupDate ? new Date(lead.FollowupDate).toLocaleDateString('en-GB') : 'N/A'}
                                             </div>
                                         </td>
                                         <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '700' }}>

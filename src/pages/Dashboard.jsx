@@ -322,8 +322,6 @@ const Dashboard = ({ user, onLogout }) => {
                     {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
                         <>
                             <NavItem to="/admin/clients" active={location.pathname === '/admin/clients'}><Users size={20} /> Clients</NavItem>
-                            <NavItem to="/admin/field-executives" active={location.pathname === '/admin/field-executives'}><Users size={20} /> Field Executive Lists</NavItem>
-                            <NavItem to="/admin/call-executives" active={location.pathname === '/admin/call-executives'}><Users size={20} /> Call Executive Lists</NavItem>
                         </>
                     )}
                 </nav>
