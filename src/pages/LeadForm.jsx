@@ -237,7 +237,7 @@ const LeadForm = ({ user }) => {
                         <label style={labelStyle}>Call Date *</label>
                         <div style={{ position: 'relative' }}>
                             <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                            <input type="date" name="callDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.callDate} onChange={handleChange} required />
+                            <input type="date" name="callDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.callDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required />
                         </div>
                     </div>
 
@@ -351,12 +351,23 @@ const LeadForm = ({ user }) => {
                                 <label style={labelStyle}>Meeting Date *</label>
                                 <div style={{ position: 'relative' }}>
                                     <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                    <input type="date" name="meetingDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.meetingDate} onChange={handleChange} required />
+                                    <input type="date" name="meetingDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.meetingDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required />
                                 </div>
                             </div>
                             <div className="fade-in">
                                 <label style={labelStyle}>Meeting Time *</label>
-                                <input type="time" name="meetingTime" className="input-field" value={formData.meetingTime} onChange={handleChange} required />
+                                <select name="meetingTime" className="input-field" value={formData.meetingTime} onChange={handleChange} required>
+                                    <option value="" disabled hidden>--:--</option>
+                                    {Array.from({ length: 24 }).map((_, h) => (
+                                        Array.from({ length: 4 }).map((_, m) => {
+                                            const hour12 = h % 12 || 12;
+                                            const ampm = h < 12 ? 'AM' : 'PM';
+                                            const min = m === 0 ? '00' : m * 15;
+                                            const val24 = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+                                            return <option key={val24} value={val24}>{`${hour12}:${min} ${ampm}`}</option>
+                                        })
+                                    ))}
+                                </select>
                             </div>
                         </>
                     )}
@@ -367,12 +378,23 @@ const LeadForm = ({ user }) => {
                                 <label style={labelStyle}>Next Date and Time *</label>
                                 <div style={{ position: 'relative' }}>
                                     <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                    <input type="date" name="followupDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.followupDate} onChange={handleChange} required />
+                                    <input type="date" name="followupDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.followupDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required />
                                 </div>
                             </div>
                             <div className="fade-in">
                                 <label style={labelStyle}>PREF. Time *</label>
-                                <input type="time" name="followupTime" className="input-field" value={formData.followupTime} onChange={handleChange} required />
+                                <select name="followupTime" className="input-field" value={formData.followupTime} onChange={handleChange} required>
+                                    <option value="" disabled hidden>--:--</option>
+                                    {Array.from({ length: 24 }).map((_, h) => (
+                                        Array.from({ length: 4 }).map((_, m) => {
+                                            const hour12 = h % 12 || 12;
+                                            const ampm = h < 12 ? 'AM' : 'PM';
+                                            const min = m === 0 ? '00' : m * 15;
+                                            const val24 = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+                                            return <option key={val24} value={val24}>{`${hour12}:${min} ${ampm}`}</option>
+                                        })
+                                    ))}
+                                </select>
                             </div>
                         </>
                     )}

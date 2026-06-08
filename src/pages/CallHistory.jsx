@@ -140,7 +140,7 @@ const CallHistory = ({ user }) => {
                                             <td style={{ padding: '20px', width: '200px' }}>
                                                 {(() => {
                                                     // Fix for IST double-offset: treat server time as local
-                                                    const date = new Date(log.CreatedAt.replace('Z', ''));
+                                                    const date = new Date(log.CreatedAt.endsWith('Z') ? log.CreatedAt : log.CreatedAt + 'Z');
                                                     return (
                                                         <>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: '600' }}>

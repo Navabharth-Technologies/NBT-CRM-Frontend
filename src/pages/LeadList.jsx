@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, ArrowLeft, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
@@ -41,6 +41,27 @@ const LeadList = ({ user, isMyCreated }) => {
     const [detailLoading, setDetailLoading] = useState(false);
     const [leadDetails, setLeadDetails] = useState(null);
     const [importing, setImporting] = useState(false);
+
+    // Drag to scroll refs
+    const tableContainerRef = useRef(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [startX, setStartX] = useState(0);
+    const [scrollLeft, setScrollLeft] = useState(0);
+
+    const handleMouseDown = (e) => {
+        setIsDragging(true);
+        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
+        setScrollLeft(tableContainerRef.current.scrollLeft);
+    };
+    const handleMouseLeave = () => setIsDragging(false);
+    const handleMouseUp = () => setIsDragging(false);
+    const handleMouseMove = (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - tableContainerRef.current.offsetLeft;
+        const walk = (x - startX) * 1.5; // Scroll speed
+        tableContainerRef.current.scrollLeft = scrollLeft - walk;
+    };
 
     const fetchLeads = async () => {
         setLoading(true);
@@ -305,7 +326,23 @@ const LeadList = ({ user, isMyCreated }) => {
                     </div>
                 )}
 
-                <div className="glass-card responsive-table-container" style={{ padding: '0', overflowX: 'auto', width: '100%', maxWidth: '100%' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card responsive-table-container" 
+                    style={{ 
+                        padding: '0', 
+                        overflowX: 'auto', 
+                        overflowY: 'auto',
+                        width: '100%', 
+                        maxWidth: '100%', 
+                        maxHeight: 'calc(100vh - 250px)',
+                        cursor: isDragging ? 'grabbing' : 'grab' 
+                    }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
                     {loading ? (
                         <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                             <Loader size={20} style={{ animation: 'spin 1s linear infinite' }} /> Loading leads...
@@ -315,9 +352,9 @@ const LeadList = ({ user, isMyCreated }) => {
                             {search ? `No leads matching "${search}"` : 'No leads yet. Create your first lead!'}
                         </div>
                     ) : (
-                        <table style={{ width: '100%', minWidth: user?.role === 'Admin' ? '1500px' : '1000px', borderCollapse: 'collapse', textAlign: 'left' }}>
-                            <thead>
-                                <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                        <table style={{ width: '100%', minWidth: user?.role === 'Admin' ? '1500px' : '1000px', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto' }}>
+                            <thead style={{ position: 'sticky', top: 0, zIndex: 10, background: '#f1f5f9', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
+                                <tr style={{ color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>S.No</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Name</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Company</th>

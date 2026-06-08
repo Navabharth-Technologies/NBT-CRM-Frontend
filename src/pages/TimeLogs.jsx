@@ -186,8 +186,8 @@ const TimeLogs = ({ user }) => {
                                 logs.map((log, i) => {
                                     const getUtcDate = (d) => {
                                         if (!d) return new Date();
-                                        // Strip 'Z' if present so the browser parses it as local time
-                                        return new Date(d.replace('Z', ''));
+                                        // Ensure 'Z' is present so browser parses it as UTC and converts to local
+                                        return new Date(d.endsWith('Z') ? d : d + 'Z');
                                     };
                                     const dateObj = getUtcDate(log.date);
                                     const formatTime = (dateStr) => {

@@ -205,7 +205,7 @@ const EmployeeOperations = ({ user }) => {
                                         <td style={{ padding: '16px' }}>{h.ActivityType}</td>
                                         <td style={{ padding: '16px' }}>{h.Subject}</td>
                                         <td style={{ padding: '16px' }}>{h.Status}</td>
-                                        <td style={{ padding: '16px' }}>{new Date(h.Date.replace('Z', '')).toLocaleString()}</td>
+                                        <td style={{ padding: '16px' }}>{new Date(h.Date.endsWith('Z') ? h.Date : h.Date + 'Z').toLocaleString()}</td>
                                     </tr>
                                 ))}
                             </tbody>
