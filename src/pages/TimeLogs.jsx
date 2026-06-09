@@ -44,22 +44,7 @@ const TimeLogs = ({ user }) => {
         window.history.pushState(null, null, window.location.pathname);
         const handlePopState = () => {
             if (user?.role === 'Admin') {
-                if (employee?.Role === 'Field Executive') {
-                    navigate('/admin/field-executives', { replace: true });
-                } else if (employee?.Role === 'Call Executive') {
-                    navigate('/admin/call-executives', { replace: true });
-                } else {
-                    navigate('/admin', { replace: true });
-                }
-            } else if (user?.role === 'Team Lead') {
-                const role = employee?.Role;
-                if (role === 'Field Executive') {
-                    navigate('/admin/field-executives', { replace: true });
-                } else if (role === 'Call Executive') {
-                    navigate('/admin/call-executives', { replace: true });
-                } else {
-                    navigate('/dashboard', { replace: true });
-                }
+                navigate('/admin', { replace: true });
             } else {
                 navigate('/dashboard', { replace: true });
             }
@@ -114,21 +99,7 @@ const TimeLogs = ({ user }) => {
                 <button
                     onClick={() => {
                         if (user?.role === 'Admin') {
-                            if (employee?.Role === 'Field Executive') {
-                                navigate('/admin/field-executives', { replace: true });
-                            } else if (employee?.Role === 'Call Executive') {
-                                navigate('/admin/call-executives', { replace: true });
-                            } else {
-                                navigate('/admin', { replace: true });
-                            }
-                        } else if (user?.role === 'Team Lead') {
-                            if (employee?.Role === 'Field Executive') {
-                                navigate('/admin/field-executives', { replace: true });
-                            } else if (employee?.Role === 'Call Executive') {
-                                navigate('/admin/call-executives', { replace: true });
-                            } else {
-                                navigate('/dashboard', { replace: true });
-                            }
+                            navigate('/admin', { replace: true });
                         } else {
                             navigate('/dashboard', { replace: true });
                         }

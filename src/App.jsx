@@ -27,7 +27,7 @@ import LeadHistory from './pages/LeadHistory';
 import Notifications from './pages/Notifications';
 import ClientList from './pages/ClientList';
 import TimeLogs from './pages/TimeLogs';
-import EmployeeList from './pages/EmployeeList';
+
 import Chat from './pages/Chat';
 import ChatBox from './components/ChatBox';
 import FinalizedLeads from './pages/FinalizedLeads';
@@ -397,8 +397,7 @@ function App() {
                 <Route path="/tracking" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <LiveTracking user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/admin/history" element={<ProtectedRoute element={user?.role === 'Admin' ? <LeadHistory user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/admin/clients" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <ClientList user={user} /> : <Navigate to="/dashboard" />} />} />
-                <Route path="/admin/field-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <EmployeeList user={user} type="field" /> : <Navigate to="/dashboard" />} />} />
-                <Route path="/admin/call-executives" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <EmployeeList user={user} type="call" /> : <Navigate to="/dashboard" />} />} />
+
                 <Route path="/admin/time-logs/:id" element={<ProtectedRoute element={(user?.role === 'Admin' || user?.role === 'Team Lead') ? <TimeLogs user={user} /> : <Navigate to="/dashboard" />} />} />
                 <Route path="/chat" element={<ProtectedRoute element={<Chat user={user} />} />} />
                 <Route path="/leads/finalized" element={<ProtectedRoute element={<FinalizedLeads user={user} />} />} />

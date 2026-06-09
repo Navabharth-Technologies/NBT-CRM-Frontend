@@ -92,21 +92,7 @@ const EmployeeOperations = ({ user }) => {
                 <button 
                     onClick={() => {
                         if (user?.role === 'Admin') {
-                            if (employee.Role === 'Field Executive') {
-                                navigate('/admin/field-executives', { replace: true });
-                            } else if (employee.Role === 'Call Executive') {
-                                navigate('/admin/call-executives', { replace: true });
-                            } else {
-                                navigate('/admin', { replace: true });
-                            }
-                        } else if (user?.role === 'Team Lead') {
-                            if (employee.Role === 'Field Executive') {
-                                navigate('/admin/field-executives', { replace: true });
-                            } else if (employee.Role === 'Call Executive') {
-                                navigate('/admin/call-executives', { replace: true });
-                            } else {
-                                navigate('/dashboard', { replace: true });
-                            }
+                            navigate('/admin', { replace: true });
                         } else {
                             navigate('/dashboard', { replace: true });
                         }
@@ -115,9 +101,7 @@ const EmployeeOperations = ({ user }) => {
                     style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px', width: 'fit-content' }}
                 >
                     <ArrowLeft size={18} /> 
-                    {employee.Role === 'Field Executive' ? 'Back to Field Executive List' : 
-                     employee.Role === 'Call Executive' ? 'Back to Call Executive List' : 
-                     'Back'}
+                    Back
                 </button>
                 <div className="responsive-header" style={{ marginBottom: '30px' }}>
                     <div>
