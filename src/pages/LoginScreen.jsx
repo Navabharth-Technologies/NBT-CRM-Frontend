@@ -27,7 +27,7 @@ const LoginScreen = ({ role, onLogin }) => {
         setError('');
         setSuccess('');
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
         if (!emailRegex.test(email)) {
             setError('Please enter a valid email address.');
             return;
@@ -70,7 +70,7 @@ const LoginScreen = ({ role, onLogin }) => {
         setError('');
         setSuccess('');
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
         if (!emailRegex.test(resetEmail)) {
             setError('Please enter a valid email address.');
             return;
@@ -210,7 +210,7 @@ const LoginScreen = ({ role, onLogin }) => {
                                     className="premium-input"
                                     placeholder="admin@company.com"
                                     value={resetEmail}
-                                    onChange={e => setResetEmail(stripEmojis(e.target.value).toLowerCase())}
+                                    onChange={e => setResetEmail(stripEmojis(e.target.value).toLowerCase().replace(/\s/g, ''))}
                                     required
                                 />
                             </div>
@@ -282,7 +282,7 @@ const LoginScreen = ({ role, onLogin }) => {
                                     className="premium-input"
                                     placeholder="name@company.com"
                                     value={email}
-                                    onChange={e => setEmail(stripEmojis(e.target.value).toLowerCase())}
+                                    onChange={e => setEmail(stripEmojis(e.target.value).toLowerCase().replace(/\s/g, ''))}
                                     required
                                 />
                             </div>

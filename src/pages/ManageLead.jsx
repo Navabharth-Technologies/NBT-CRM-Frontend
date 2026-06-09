@@ -255,6 +255,23 @@ const ManageLead = ({ user }) => {
         if (field === 'service' || field === 'invoiceNumber') {
             cleanedValue = stripEmojis(value);
         }
+        
+        if (field === 'paid') {
+            const total = parseFloat(newItems[index].total || 0);
+            const paid = parseFloat(cleanedValue || 0);
+            if (paid > total) {
+                cleanedValue = total.toString();
+            }
+        }
+        
+        if (field === 'total') {
+            const paid = parseFloat(newItems[index].paid || 0);
+            const total = parseFloat(cleanedValue || 0);
+            if (paid > total) {
+                newItems[index].paid = total.toString();
+            }
+        }
+
         newItems[index][field] = cleanedValue;
 
         if (field === 'tenure' || field === 'customTenure' || field === 'total' || field === 'paid') {
@@ -789,23 +806,23 @@ const ManageLead = ({ user }) => {
                                     backPath = '/leads';
                                     backLabel = 'Assigned Meetings Leads';
                                 }
-                            }
 
-                            if (user?.role !== 'Field Executive') {
-                                if (lead.Status === 'Interested') {
-                                    backPath = '/leads/interested';
-                                    backLabel = 'Interested Leads';
-                                } else if (lead.Status === 'Paid') {
-                                    if (user?.role === 'Admin' || user?.role === 'Team Lead') {
-                                        backPath = '/admin/clients';
-                                        backLabel = 'Client List';
-                                    } else {
+                                if (user?.role !== 'Field Executive') {
+                                    if (lead.Status === 'Interested') {
+                                        backPath = '/leads/interested';
+                                        backLabel = 'Interested Leads';
+                                    } else if (lead.Status === 'Paid' || lead.Status === 'Due Payment') {
+                                        if (user?.role === 'Admin' || user?.role === 'Team Lead') {
+                                            backPath = '/admin/clients';
+                                            backLabel = 'Client List';
+                                        } else {
+                                            backPath = '/leads/payment-pending';
+                                            backLabel = 'Payments';
+                                        }
+                                    } else if (lead.Status === 'Quotation' || lead.Status === 'Quotation Done') {
                                         backPath = '/leads/payment-pending';
                                         backLabel = 'Payments';
                                     }
-                                } else if (lead.Status === 'Quotation' || lead.Status === 'Due Payment') {
-                                    backPath = '/leads/payment-pending';
-                                    backLabel = 'Payments';
                                 }
                             }
 
@@ -954,7 +971,7 @@ const ManageLead = ({ user }) => {
             {/* Finalize Modal */}
             {showModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
+                    <div className="modal-content" style={{ width: '100vw', height: '100vh', maxWidth: '100vw', maxHeight: '100vh', borderRadius: 0, padding: '40px', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
                         <h2 style={{ marginBottom: '10px' }}>Meeting Outcome</h2>
                         {/* Hide standard fields if FM is uploading quotation for already requested lead */}
                         {user?.role === 'Team Lead' && lead.Status === 'Quotation Needed' && outcome === 'quotation' ? (
@@ -1104,7 +1121,7 @@ const ManageLead = ({ user }) => {
                                                         }}
                                                     >
                                                         <option value="" disabled>Select Service</option>
-                                                        <option value="Web site/page development">Web site/page development</option>
+                                                        <option value="Website Development">Website Development</option>
                                                         <option value="Web Application development">Web Application development</option>
                                                         <option value="Digital Marketing">Digital Marketing</option>
                                                         <option value="Android/ios Application development">Android/ios Application development</option>
@@ -1113,7 +1130,7 @@ const ManageLead = ({ user }) => {
                                                         <option value="IVR service">IVR service</option>
                                                         <option value="Other">Other</option>
                                                     </select>
-                                                    {(!['Web site/page development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service', ''].includes(editedServices) || (editedServices && !['Web site/page development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service'].includes(editedServices))) && (
+                                                    {(!['Website Development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service', ''].includes(editedServices) || (editedServices && !['Website Development', 'Web Application development', 'Digital Marketing', 'Android/ios Application development', 'SEO', 'Graphic Design', 'IVR service'].includes(editedServices))) && (
                                                         <input 
                                                             type="text" 
                                                             className="input-field" 
@@ -1255,7 +1272,7 @@ const ManageLead = ({ user }) => {
             {/* Payment Modal */}
             {showPaymentModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content" style={{ width: '800px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto' }}>
+                    <div className="modal-content" style={{ width: '100vw', height: '100vh', maxWidth: '100vw', maxHeight: '100vh', borderRadius: 0, padding: '40px', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                             <div>
                                 <h2 style={{ margin: 0 }}>{isBalancePayment ? 'Collect Balance Payment' : 'Receive Initial Payment'}</h2>
@@ -1482,7 +1499,7 @@ const ManageLead = ({ user }) => {
             {/* Edit Client Details Modal */}
             {showEditClientModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content" style={{ maxWidth: '450px' }}>
+                    <div className="modal-content" style={{ width: '100vw', height: '100vh', maxWidth: '100vw', maxHeight: '100vh', borderRadius: 0, padding: '40px', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
                         <h2 style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}><Edit size={22} color="#6366f1" /> Edit Client Details</h2>
                         
                         <label style={labelStyle}>Full Name *</label>
@@ -1495,7 +1512,7 @@ const ManageLead = ({ user }) => {
                         <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.phone} onChange={e => setEditFormData({...editFormData, phone: e.target.value.replace(/[^0-9]/g, '').substring(0,10)})} placeholder="10 Digit Number" />
                         
                         <label style={labelStyle}>Email Address</label>
-                        <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.email} onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value)})} placeholder="Email Address" />
+                        <input type="email" className="input-field" style={{ marginBottom: '15px' }} value={editFormData.email} onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '')})} placeholder="Email Address" />
 
                         <label style={labelStyle}>Address</label>
                         <textarea className="input-field" style={{ height: '80px', marginBottom: '20px' }} value={editFormData.address} onChange={e => setEditFormData({...editFormData, address: stripEmojis(e.target.value)})} placeholder="Full Address" />

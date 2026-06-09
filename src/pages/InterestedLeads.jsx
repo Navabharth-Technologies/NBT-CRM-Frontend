@@ -4,6 +4,7 @@ import { Loader, RefreshCw, UserPlus, Eye, Search, ArrowLeft } from 'lucide-reac
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 import AssignModal from '../components/AssignModal';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -15,6 +16,8 @@ const InterestedLeads = ({ user }) => {
     const [search, setSearch] = useState('');
     const [selectingLead, setSelectingLead] = useState(null);
     const [filterType, setFilterType] = useState('all');
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const fetchInterestedLeads = async () => {
         setLoading(true);
@@ -120,7 +123,15 @@ const InterestedLeads = ({ user }) => {
                     )}
                 </div>
 
-                <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card hide-scrollbar" 
+                    style={{ padding: '0', overflowX: 'auto', cursor: isDragging ? 'grabbing' : 'grab' }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
                     {loading ? (
                         <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
                             <Loader size={24} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
@@ -130,7 +141,7 @@ const InterestedLeads = ({ user }) => {
                             No interested leads found.
                         </div>
                     ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
                             <thead>
                                 <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '20px' }}>Lead Name</th>

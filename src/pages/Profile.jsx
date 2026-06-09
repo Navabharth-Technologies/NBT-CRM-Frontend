@@ -51,7 +51,7 @@ const Profile = ({ user }) => {
     const performLogout = () => {
         localStorage.removeItem('crm_token');
         localStorage.removeItem('crm_user');
-        window.location.href = '/';
+        window.location.reload();
     };
 
     const handleLogoutClick = () => {

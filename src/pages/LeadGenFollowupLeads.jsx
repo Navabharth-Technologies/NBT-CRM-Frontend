@@ -4,6 +4,7 @@ import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, Phone, Arrow
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 import AssignModal from '../components/AssignModal';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
@@ -32,6 +33,8 @@ const LeadGenFollowupLeads = ({ user }) => {
     const [search, setSearch] = useState('');
     const [dateFilter, setDateFilter] = useState('');
     const [selectingLead, setSelectingLead] = useState(null);
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
     
     // History Modal states
     const [showHistory, setShowHistory] = useState(false);
@@ -180,7 +183,15 @@ const LeadGenFollowupLeads = ({ user }) => {
                     </div>
                 </div>
 
-                <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card hide-scrollbar" 
+                    style={{ padding: '0', overflowX: 'auto', cursor: isDragging ? 'grabbing' : 'grab' }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
                     {loading ? (
                         <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
                             <Loader size={24} style={{ animation: 'spin 1s linear infinite' }} /> Loading...
@@ -190,7 +201,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                             <p style={{ color: '#94a3b8' }}>No initial follow-up leads found.</p>
                         </div>
                     ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
                             <thead>
                                 <tr style={{ background: '#f1f5f9', color: '#1e293b', fontSize: '0.85rem', textTransform: 'uppercase', fontWeight: '800', borderBottom: '2px solid #e2e8f0' }}>
                                     <th style={{ padding: '16px 20px' }}>Lead Name</th>

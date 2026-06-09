@@ -4,6 +4,7 @@ import { Loader, RefreshCw, Eye, Search, Calendar, Clock, UserPlus, ArrowLeft } 
 import UserHeader from '../components/UserHeader';
 import AssignModal from '../components/AssignModal';
 import { stripEmojis } from '../utils/stringUtils';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const statusColors = {
     'Interested': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
@@ -32,6 +33,8 @@ const MeetingFollowupLeads = ({ user }) => {
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
     const [selectingLead, setSelectingLead] = useState(null);
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const onAssign = (leadId, execId, execName, execRole) => {
         setLeads(prev => prev.map(l => l.LeadID === leadId ? { ...l, AssignedTo: execId, AssignedToName: execName, AssignedToRole: execRole } : l));
@@ -106,7 +109,15 @@ const MeetingFollowupLeads = ({ user }) => {
                     </div>
                 </div>
 
-                <div className="glass-card" style={{ padding: '0', overflowX: 'auto', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.05)' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card hide-scrollbar" 
+                    style={{ padding: '0', overflowX: 'auto', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.05)', cursor: isDragging ? 'grabbing' : 'grab' }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
                     {loading ? (
                         <div style={{ padding: '80px', textAlign: 'center', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
                             <Loader size={24} style={{ animation: 'spin 1s linear infinite' }} /> Loading post-meeting leads...
@@ -120,7 +131,7 @@ const MeetingFollowupLeads = ({ user }) => {
                             <p style={{ color: '#94a3b8' }}>Either no leads are in "Followup" status or they don't match your search.</p>
                         </div>
                     ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
                             <thead>
                                 <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '20px' }}>Client / Company</th>

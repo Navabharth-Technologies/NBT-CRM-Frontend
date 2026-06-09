@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loader, RefreshCw, Search, Phone, Calendar, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -23,6 +24,8 @@ const CallHistory = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [dateFilter, setDateFilter] = useState('');
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const fetchLogs = async () => {
         setLoading(true);
@@ -111,7 +114,15 @@ const CallHistory = ({ user }) => {
                     </div>
                 </div>
 
-                <div className="glass-card" style={{ padding: '0', overflow: 'hidden' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card hide-scrollbar" 
+                    style={{ padding: '0', overflowX: 'auto', cursor: isDragging ? 'grabbing' : 'grab' }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
                     {loading ? (
                         <div style={{ padding: '100px', textAlign: 'center', color: '#94a3b8' }}>
                             <Loader size={32} className="spin" style={{ marginBottom: '16px' }} />
@@ -122,7 +133,7 @@ const CallHistory = ({ user }) => {
                             <p>No call logs found for this period.</p>
                         </div>
                     ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
                             <thead>
                                 <tr style={{ background: '#f1f5f9', color: '#1e293b', fontSize: '0.85rem', textTransform: 'uppercase', fontWeight: '800', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
                                     <th style={{ padding: '20px', width: '200px' }}>Date & Time</th>

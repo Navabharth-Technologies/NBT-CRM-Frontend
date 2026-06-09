@@ -211,7 +211,7 @@ const CallFollowupManage = ({ user }) => {
                                                 value={service.type}
                                                 onChange={(e) => handleServiceChange(index, 'type', e.target.value)}
                                             >
-                                                <option value="Web site/page development">Web site/page development</option>
+                                                <option value="Website Development">Website Development</option>
                                                 <option value="Web Application development">Web Application development</option>
                                                 <option value="Digital Marketing">Digital Marketing</option>
                                                 <option value="Android/ios Application development">Android/ios Application development</option>

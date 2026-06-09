@@ -4,6 +4,7 @@ import { Loader, Search, Calendar, CheckCircle2, XCircle, User, Filter, ArrowLef
 import UserHeader from '../components/UserHeader';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -15,26 +16,8 @@ const LeadHistory = ({ user }) => {
     const [filterStatus, setFilterStatus] = useState('All');
     const [selectedDate, setSelectedDate] = useState('');
 
-    // Drag to scroll refs
-    const tableContainerRef = useRef(null);
-    const [isDragging, setIsDragging] = useState(false);
-    const [startX, setStartX] = useState(0);
-    const [scrollLeft, setScrollLeft] = useState(0);
-
-    const handleMouseDown = (e) => {
-        setIsDragging(true);
-        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
-        setScrollLeft(tableContainerRef.current.scrollLeft);
-    };
-    const handleMouseLeave = () => setIsDragging(false);
-    const handleMouseUp = () => setIsDragging(false);
-    const handleMouseMove = (e) => {
-        if (!isDragging) return;
-        e.preventDefault();
-        const x = e.pageX - tableContainerRef.current.offsetLeft;
-        const walk = (x - startX) * 1.5;
-        tableContainerRef.current.scrollLeft = scrollLeft - walk;
-    };
+    // Drag to scroll hook
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -189,14 +172,6 @@ const LeadHistory = ({ user }) => {
                             value={selectedDate}
                             onChange={e => setSelectedDate(e.target.value)}
                         />
-                        {selectedDate && (
-                            <button
-                                onClick={() => setSelectedDate('')}
-                                style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#ef4444', fontSize: '0.8rem', fontWeight: '700', cursor: 'pointer' }}
-                            >
-                                Clear
-                            </button>
-                        )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '180px' }}>
                         <Filter size={18} color="#94a3b8" />

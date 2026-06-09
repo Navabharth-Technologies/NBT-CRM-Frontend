@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare, Eye, EyeOff, AlertTriangle, Edit2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
 
@@ -29,26 +30,8 @@ const AdminPanel = ({ user }) => {
     const [editingUserId, setEditingUserId] = useState(null);
     const [showPassword, setShowPassword] = useState(false);
 
-    // Drag to scroll refs
-    const tableContainerRef = useRef(null);
-    const [isDragging, setIsDragging] = useState(false);
-    const [startX, setStartX] = useState(0);
-    const [scrollLeft, setScrollLeft] = useState(0);
-
-    const handleMouseDown = (e) => {
-        setIsDragging(true);
-        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
-        setScrollLeft(tableContainerRef.current.scrollLeft);
-    };
-    const handleMouseLeave = () => setIsDragging(false);
-    const handleMouseUp = () => setIsDragging(false);
-    const handleMouseMove = (e) => {
-        if (!isDragging) return;
-        e.preventDefault();
-        const x = e.pageX - tableContainerRef.current.offsetLeft;
-        const walk = (x - startX) * 1.5;
-        tableContainerRef.current.scrollLeft = scrollLeft - walk;
-    };
+    // Drag to scroll hook
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const roles = [
         { name: 'Call Executive', icon: '📞', color: '#6366f1' },
@@ -130,7 +113,11 @@ const AdminPanel = ({ user }) => {
     };
 
     const goBackToList = () => {
-        window.history.back();
+        setIsCreating(false);
+        setIsEditing(false);
+        setNewEmployee({ name: '', empId: '', email: '', phone: '', password: '', nickName: '' });
+        setFormError('');
+        window.history.replaceState({ adminView: 'list', role: selectedRole }, '', '/admin');
     };
 
     const goBackToHome = () => {
@@ -265,7 +252,7 @@ const AdminPanel = ({ user }) => {
             return;
         }
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
         if (!emailRegex.test(newEmployee.email)) {
             setFormError('Please enter a valid email address.');
             return;
@@ -273,6 +260,11 @@ const AdminPanel = ({ user }) => {
 
         if (!newEmployee.name || !newEmployee.email || !newEmployee.empId || !newEmployee.nickName || (!isEditing && !newEmployee.password)) {
             setFormError('Name, email, Employee ID, Nick Name, and password are required.');
+            return;
+        }
+
+        if (newEmployee.password && !/^\d{6}$/.test(newEmployee.password)) {
+            setFormError('Password must be exactly 6 digits.');
             return;
         }
         setSubmitting(true);
@@ -351,7 +343,7 @@ const AdminPanel = ({ user }) => {
                             </div>
                             <div>
                                 <label style={labelStyle}>Email *</label>
-                                <input name="email" type="email" className="input-field" placeholder="email@company.com" value={newEmployee.email} onChange={handleEmployeeChange} required />
+                                <input name="email" type="email" className="input-field" placeholder="email@company.com" value={newEmployee.email} onChange={(e) => handleEmployeeChange({ target: { name: 'email', value: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '') }})} required />
                             </div>
                             <div>
                                 <label style={labelStyle}>Contact Number</label>
@@ -365,10 +357,14 @@ const AdminPanel = ({ user }) => {
                                         type={showPassword ? 'text' : 'password'} 
                                         className="input-field" 
                                         style={{ paddingRight: '44px', position: 'relative', zIndex: 1 }}
-                                        placeholder={isEditing ? '••••••••' : 'Set a password'} 
+                                        placeholder={isEditing ? '••••••••' : 'Set a 6-digit password'} 
                                         value={newEmployee.password} 
                                         onChange={handleEmployeeChange} 
-                                        required={!isEditing} 
+                                        required={!isEditing}
+                                        minLength={6}
+                                        maxLength={6}
+                                        pattern="\d{6}"
+                                        title="Password must be exactly 6 digits"
                                     />
                                     <button
                                         type="button"

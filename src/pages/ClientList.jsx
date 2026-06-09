@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loader, Search, Calendar, CheckCircle2, User, ArrowLeft, Building, Mail, Phone } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -11,6 +12,8 @@ const ClientList = ({ user }) => {
     const [clients, setClients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     useEffect(() => {
         const fetchClients = async () => {
@@ -71,8 +74,16 @@ const ClientList = ({ user }) => {
 
                 </div>
 
-                <div className="table-container" style={{ overflowX: 'auto', background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0' }}>
-                    <table style={{ width: '100%', minWidth: '900px', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="table-container hide-scrollbar" 
+                    style={{ overflowX: 'auto', background: 'white', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', border: '1px solid #e2e8f0', cursor: isDragging ? 'grabbing' : 'grab' }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
+                    <table style={{ width: '100%', minWidth: '900px', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto' }}>
                         <thead>
                             <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                 <th style={{ padding: '16px 24px', width: '35%' }}>Client</th>

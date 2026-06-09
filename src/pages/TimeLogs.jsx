@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader, Clock, Calendar, User } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -13,6 +14,8 @@ const TimeLogs = ({ user }) => {
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const fetchLogs = async () => {
         setLoading(true);
@@ -169,8 +172,17 @@ const TimeLogs = ({ user }) => {
                         <Clock size={20} color="#6366f1" />
                         <h3 style={{ margin: 0, fontWeight: '800', color: '#1e293b' }}>Session Activity History</h3>
                     </div>
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead>
+                    <div 
+                        ref={tableContainerRef}
+                        className="hide-scrollbar"
+                        style={{ overflowX: 'auto', cursor: isDragging ? 'grabbing' : 'grab' }}
+                        onMouseDown={handleMouseDown}
+                        onMouseLeave={handleMouseLeave}
+                        onMouseUp={handleMouseUp}
+                        onMouseMove={handleMouseMove}
+                    >
+                        <table style={{ width: '100%', borderCollapse: 'collapse', userSelect: isDragging ? 'none' : 'auto', minWidth: '600px' }}>
+                            <thead>
                             <tr style={{ textAlign: 'left', background: '#f1f5f9', fontSize: '0.85rem', color: '#1e293b', fontWeight: '800', textTransform: 'uppercase', borderBottom: '1px solid #e2e8f0' }}>
                                 <th style={{ padding: '15px 24px' }}>Date</th>
                                 <th style={{ padding: '15px 24px' }}>Login Time</th>
@@ -214,6 +226,7 @@ const TimeLogs = ({ user }) => {
                             )}
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
             <style>{`

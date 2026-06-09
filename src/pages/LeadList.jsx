@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, ArrowLeft, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
 
@@ -37,31 +38,10 @@ const LeadList = ({ user, isMyCreated }) => {
     const [viewFilter, setViewFilter] = useState('All');
     const [dateFilter, setDateFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
-    const [selectedLeadId, setSelectedLeadId] = useState(null);
-    const [detailLoading, setDetailLoading] = useState(false);
-    const [leadDetails, setLeadDetails] = useState(null);
     const [importing, setImporting] = useState(false);
 
     // Drag to scroll refs
-    const tableContainerRef = useRef(null);
-    const [isDragging, setIsDragging] = useState(false);
-    const [startX, setStartX] = useState(0);
-    const [scrollLeft, setScrollLeft] = useState(0);
-
-    const handleMouseDown = (e) => {
-        setIsDragging(true);
-        setStartX(e.pageX - tableContainerRef.current.offsetLeft);
-        setScrollLeft(tableContainerRef.current.scrollLeft);
-    };
-    const handleMouseLeave = () => setIsDragging(false);
-    const handleMouseUp = () => setIsDragging(false);
-    const handleMouseMove = (e) => {
-        if (!isDragging) return;
-        e.preventDefault();
-        const x = e.pageX - tableContainerRef.current.offsetLeft;
-        const walk = (x - startX) * 1.5; // Scroll speed
-        tableContainerRef.current.scrollLeft = scrollLeft - walk;
-    };
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const fetchLeads = async () => {
         setLoading(true);
@@ -79,21 +59,6 @@ const LeadList = ({ user, isMyCreated }) => {
             setError(err.message);
         } finally {
             setLoading(false);
-        }
-    };
-
-    const fetchLeadDetails = async (id) => {
-        setSelectedLeadId(id);
-        setDetailLoading(true);
-        try {
-            const res = await fetch(`${API_URL}/api/leads/${id}`, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
-            });
-            if (res.ok) setLeadDetails(await res.json());
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setDetailLoading(false);
         }
     };
 
@@ -194,7 +159,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         <button onClick={fetchLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />
                         </button>
-                        <button className="btn-primary" onClick={() => navigate('/leads/new')}>+ New Lead</button>
+                        <button className="btn-primary" onClick={() => navigate('/leads/new', { state: { from: '/leads' } })}>+ New Lead</button>
                         {user?.role === 'Call Executive' && (
                             <>
                                 <input
@@ -405,8 +370,13 @@ const LeadList = ({ user, isMyCreated }) => {
                                                     <Eye
                                                         size={17}
                                                         style={{ cursor: 'pointer', color: '#6366f1' }}
-                                                        onClick={() => fetchLeadDetails(lead.LeadID)}
-                                                        title="Quick View"
+                                                        onClick={() => navigate(`/leads/${lead.LeadID}`, { 
+                                                            state: { 
+                                                                from: isMyCreated ? '/leads/my-created' : '/leads', 
+                                                                label: isMyCreated ? 'My Created Leads' : 'Leads'
+                                                            } 
+                                                        })}
+                                                        title="View Details"
                                                     />
                                                     {user?.role === 'Admin' && (
                                                         <FileText
@@ -463,109 +433,6 @@ const LeadList = ({ user, isMyCreated }) => {
                     )}
                 </div>
             </div>
-
-            {/* Slide-over Detail Panel */}
-            {selectedLeadId && (
-                <div
-                    style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', justifyContent: 'flex-end', pointerEvents: 'none' }}
-                >
-                    <div
-                        style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)', pointerEvents: 'auto' }}
-                        onClick={() => setSelectedLeadId(null)}
-                    ></div>
-
-                    <div
-                        className="fade-in-right"
-                        style={{
-                            width: '450px',
-                            maxWidth: '100%',
-                            height: '100%',
-                            background: 'white',
-                            boxShadow: '-10px 0 30px rgba(0,0,0,0.1)',
-                            zIndex: 1001,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            pointerEvents: 'auto',
-                            position: 'relative'
-                        }}
-                    >
-                        <UserHeader user={user} title="Lead Details" />
-                        <div style={{ padding: '25px', borderBottom: '1px solid #f1f5f9' }}>
-                            <h2 style={{ fontSize: '1.4rem', color: '#1e293b', margin: 0, marginBottom: '15px' }}>Lead Details</h2>
-                            <button onClick={() => setSelectedLeadId(null)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', width: 'fit-content' }}>
-                                ← Back to Lead Database
-                            </button>
-                        </div>
-
-                        <div style={{ flex: 1, overflowY: 'auto', padding: '25px' }}>
-                            {detailLoading ? (
-                                <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '50px' }}>
-                                    <Loader size={30} style={{ animation: 'spin 1s linear infinite', color: '#6366f1' }} />
-                                </div>
-                            ) : leadDetails ? (
-                                <div className="fade-in">
-                                    <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-                                        <div style={{ width: '60px', height: '60px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 15px', color: '#6366f1' }}>
-                                            <Search size={28} />
-                                        </div>
-                                        <h2 style={{ fontSize: '1.4rem', marginBottom: '5px' }}>{leadDetails.FullName}</h2>
-                                        <span style={{ padding: '4px 12px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>
-                                            {leadDetails.Status}
-                                        </span>
-                                    </div>
-
-                                    <div style={{ display: 'grid', gap: '20px' }}>
-                                        <div>
-                                            <label style={detailLabel}>Company</label>
-                                            <div style={{ ...detailValue, color: '#1e293b', fontWeight: '800', fontSize: '1.1rem' }}>{leadDetails.CompanyName || 'N/A'}</div>
-                                        </div>
-                                        <div>
-                                            <label style={detailLabel}>Email</label>
-                                            <div style={detailValue}>{leadDetails.Email || 'N/A'}</div>
-                                        </div>
-                                        <div>
-                                            <label style={detailLabel}>Phone</label>
-                                            <div style={detailValue}>{leadDetails.Phone || 'N/A'}</div>
-                                        </div>
-                                        <div>
-                                            <label style={detailLabel}>Services Interested</label>
-                                            <div style={{ ...detailValue, color: '#6366f1', fontWeight: '600' }}>{leadDetails.ServiceInterested || 'N/A'}</div>
-                                        </div>
-                                        <div style={{ background: '#f8fafc', padding: '15px', borderRadius: '12px' }}>
-                                            <label style={detailLabel}>Discussion Summary</label>
-                                            <div style={{ fontSize: '0.9rem', color: '#475569', marginTop: '5px', lineHeight: '1.5' }}>
-                                                {leadDetails.CallNote || 'No notes available.'}
-                                            </div>
-                                        </div>
-
-                                        <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '20px' }}>
-                                            <label style={detailLabel}>Created By</label>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
-                                                <div style={{ width: '32px', height: '32px', background: '#6366f1', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.8rem' }}>
-                                                    {leadDetails.CreatorName?.charAt(0)}
-                                                </div>
-                                                <div>
-                                                    <div style={{ fontSize: '0.9rem', fontWeight: '600' }}>{leadDetails.CreatorName}</div>
-                                                    <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{leadDetails.CreatorRole} (ID: {leadDetails.CreatorEmployeeID})</div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        onClick={() => navigate(`/leads/${selectedLeadId}`, { state: { from: isMyCreated ? '/leads/my-created' : '/leads', label: isMyCreated ? 'My Created Leads' : 'Leads' } })}
-                                        style={{ width: '100%', marginTop: '30px', padding: '14px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '12px', fontWeight: '600', cursor: 'pointer' }}
-                                    >
-                                        View Full Timeline & History
-                                    </button>
-                                </div>
-                            ) : (
-                                <p style={{ textAlign: 'center', color: '#94a3b8' }}>Failed to load details.</p>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

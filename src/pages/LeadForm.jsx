@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Save, Loader, AlertCircle, Plus, Trash2, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
@@ -8,6 +8,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boast
 
 const LeadForm = ({ user }) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [formData, setFormData] = useState({
         fullName: '',
         phone: '',
@@ -55,7 +56,7 @@ const LeadForm = ({ user }) => {
         }
 
         // Email: Mandatory basic validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
         if (!formData.email || !emailRegex.test(formData.email)) {
             setSubmitError('Please enter a valid email address.');
             return false;
@@ -187,7 +188,7 @@ const LeadForm = ({ user }) => {
                 return;
             }
             alert('Lead created successfully!');
-            navigate(user?.role === 'Field Executive' ? '/dashboard' : '/leads', { replace: true });
+            navigate(location.state?.from || '/leads', { replace: true });
         } catch (err) {
             setSubmitError('Cannot connect to server. Is the backend running?');
         }
@@ -201,7 +202,7 @@ const LeadForm = ({ user }) => {
             <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, overflowY: 'auto' }}>
                 <header className="responsive-header">
                     <h1>Lead Creation Form</h1>
-                    <button onClick={() => navigate(user?.role === 'Field Executive' ? '/dashboard' : '/leads', { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Cancel & Exit</button>
+                    <button onClick={() => navigate(location.state?.from || '/leads', { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Exit</button>
                 </header>
 
                 {submitError && (
@@ -287,7 +288,7 @@ const LeadForm = ({ user }) => {
                                             required
                                         >
                                             <option value="" disabled hidden>Select Service</option>
-                                            <option value="Web site/page development">Web site/page development</option>
+                                            <option value="Website Development">Website Development</option>
                                             <option value="Web Application development">Web Application development</option>
                                             <option value="Digital Marketing">Digital Marketing</option>
                                             <option value="Android/ios Application development">Android/ios Application development</option>
@@ -413,9 +414,9 @@ const LeadForm = ({ user }) => {
                         <button 
                             type="button" 
                             className="btn-secondary" 
-                            onClick={() => navigate(user?.role === 'Field Executive' ? '/dashboard' : '/leads', { replace: true })}
+                            onClick={() => navigate('/leads', { replace: true })}
                         >
-                            Cancel
+                            Exit
                         </button>
                     </div>
                 </form>

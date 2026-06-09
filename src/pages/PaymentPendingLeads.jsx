@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Loader, RefreshCw, Eye, Search, FileText, CreditCard, ArrowLeft } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
+import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -13,6 +14,8 @@ const PaymentPendingLeads = ({ user }) => {
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
     const [activeTab, setActiveTab] = useState('Due Payments'); // 'Paid' or 'Due Payments'
+
+    const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
 
     const fetchPaymentPending = async () => {
         setLoading(true);
@@ -168,13 +171,21 @@ const PaymentPendingLeads = ({ user }) => {
                     </button>
                 </div>
 
-                <div className="glass-card" style={{ padding: '0', overflowX: 'auto' }}>
+                <div 
+                    ref={tableContainerRef}
+                    className="glass-card hide-scrollbar" 
+                    style={{ padding: '0', overflowX: 'auto', cursor: isDragging ? 'grabbing' : 'grab' }}
+                    onMouseDown={handleMouseDown}
+                    onMouseLeave={handleMouseLeave}
+                    onMouseUp={handleMouseUp}
+                    onMouseMove={handleMouseMove}
+                >
                     {loading ? (
                         <div style={{ padding: '80px', textAlign: 'center' }}><Loader size={24} className="animate-spin" /></div>
                     ) : filtered.length === 0 ? (
                         <div style={{ padding: '80px', textAlign: 'center' }}>No leads found</div>
                     ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', userSelect: isDragging ? 'none' : 'auto', minWidth: '1000px' }}>
                             <thead>
                                 <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0', color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
                                     <th style={{ padding: '16px 20px', textAlign: 'left' }}>S.No</th>
@@ -268,7 +279,7 @@ const PaymentPendingLeads = ({ user }) => {
                                                 )}
                                             </td>
                                             <td style={{ padding: '16px 20px' }}>
-                                                <button onClick={() => navigate(`/leads/manage/${lead.LeadID}`)} className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.8rem', width: 'auto' }}>Manage</button>
+                                                <button onClick={() => navigate(`/leads/manage/${lead.LeadID}`, user?.role === 'Team Lead' ? { state: { from: '/leads/payment-pending', label: 'Payments' } } : { state: { from: '/leads/payment-pending', label: 'Payments' } })} className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.8rem', width: 'auto' }}>Manage</button>
                                             </td>
                                         </tr>
                                     );
