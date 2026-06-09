@@ -11,6 +11,15 @@ export const savePDF = async (doc, filename) => {
   // Check if running inside Electron
   if (window.electronAPI?.isElectron) {
     try {
+      // Prompt user with confirmation dialog (with OK and Cancel buttons)
+      const confirmSave = window.confirmDialog
+        ? await window.confirmDialog(`Do you want to save this PDF to Downloads?\nFile Name: ${filename}`)
+        : window.confirm(`Do you want to save this PDF to Downloads?\nFile Name: ${filename}`);
+
+      if (!confirmSave) {
+        return; // User cancelled, do not save
+      }
+
       // Get PDF as base64 string (no dialog, no blob URL)
       const base64 = doc.output('datauristring').split(',')[1];
       const result = await window.electronAPI.savePDF(filename, base64);
@@ -31,3 +40,4 @@ export const savePDF = async (doc, filename) => {
     doc.save(filename);
   }
 };
+
