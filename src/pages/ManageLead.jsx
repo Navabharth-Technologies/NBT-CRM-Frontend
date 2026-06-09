@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit, AlertTriangle } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit, AlertTriangle, Trash2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 
@@ -900,10 +900,11 @@ const ManageLead = ({ user }) => {
                                     {user?.role === 'Admin' && (
                                         <button
                                             className="btn-danger"
-                                            style={{ width: '100%' }}
+                                            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                                             onClick={requestDeleteLead}
                                             disabled={submitting}
                                         >
+                                            <Trash2 size={18} />
                                             {submitting ? 'Deleting...' : 'Delete Client Permanently'}
                                         </button>
                                     )}
@@ -942,10 +943,11 @@ const ManageLead = ({ user }) => {
                                     {user?.role === 'Admin' && lead.Status !== 'Paid' && (
                                         <button
                                             className="btn-danger"
-                                            style={{ flex: 1 }}
+                                            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
                                             onClick={requestDeleteLead}
                                             disabled={submitting}
                                         >
+                                            <Trash2 size={18} />
                                             Delete Lead
                                         </button>
                                     )}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, ArrowLeft, Calendar } from 'lucide-react';
+import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, ArrowLeft, Calendar, Trash2, AlertTriangle, CheckSquare, Square } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
@@ -39,6 +39,10 @@ const LeadList = ({ user, isMyCreated }) => {
     const [dateFilter, setDateFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
     const [importing, setImporting] = useState(false);
+    const [selectedLeads, setSelectedLeads] = useState([]);
+    const [selectMode, setSelectMode] = useState(false);
+    const [deletingSelected, setDeletingSelected] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
 
     // Drag to scroll refs
     const { ref: tableContainerRef, isDragging, handleMouseDown, handleMouseLeave, handleMouseUp, handleMouseMove } = useDraggableScroll();
@@ -87,6 +91,45 @@ const LeadList = ({ user, isMyCreated }) => {
         } finally {
             setImporting(false);
             e.target.value = '';
+        }
+    };
+
+    const toggleSelectLead = (leadId) => {
+        setSelectedLeads(prev =>
+            prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
+        );
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedLeads.length === filtered.length) {
+            setSelectedLeads([]);
+        } else {
+            setSelectedLeads(filtered.map(l => l.LeadID));
+        }
+    };
+
+    const handleDeleteSelected = async () => {
+        setShowDeleteModal(false);
+        setDeletingSelected(true);
+        try {
+            const res = await fetch(`${API_URL}/api/leads/bulk-delete`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({ leadIds: selectedLeads })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Delete failed');
+            alert(data.message);
+            setSelectedLeads([]);
+            setSelectMode(false);
+            fetchLeads();
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setDeletingSelected(false);
         }
     };
 
@@ -190,6 +233,24 @@ const LeadList = ({ user, isMyCreated }) => {
                                 </button>
                             </>
                         )}
+                        <button
+                            onClick={() => { setSelectMode(!selectMode); setSelectedLeads([]); }}
+                            style={{
+                                background: selectMode ? 'rgba(239,68,68,0.1)' : 'rgba(100,116,139,0.1)',
+                                color: selectMode ? '#ef4444' : '#64748b',
+                                border: `1px solid ${selectMode ? 'rgba(239,68,68,0.3)' : 'rgba(100,116,139,0.2)'}`,
+                                padding: '10px 16px',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                fontWeight: '600',
+                                fontSize: '0.85rem'
+                            }}
+                        >
+                            {selectMode ? <><Square size={16} /> Cancel</> : <><CheckSquare size={16} /> Select</>}
+                        </button>
                     </div>
                 </header>
 
@@ -318,6 +379,16 @@ const LeadList = ({ user, isMyCreated }) => {
                         <table style={{ width: '100%', minWidth: user?.role === 'Admin' ? '1500px' : '1000px', borderCollapse: 'collapse', textAlign: 'left', userSelect: isDragging ? 'none' : 'auto' }}>
                             <thead style={{ background: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
                                 <tr style={{ color: '#1e293b', fontSize: '0.85rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                                    {selectMode && (
+                                        <th style={{ padding: '16px 12px', width: '40px', textAlign: 'center' }}>
+                                            <input
+                                                type="checkbox"
+                                                checked={filtered.length > 0 && selectedLeads.length === filtered.length}
+                                                onChange={toggleSelectAll}
+                                                style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#6366f1' }}
+                                            />
+                                        </th>
+                                    )}
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>S.No</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Name</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Company</th>
@@ -340,10 +411,20 @@ const LeadList = ({ user, isMyCreated }) => {
                                 {filtered.map((lead, i) => {
                                     const sc = statusColors[lead.Status] || { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' };
                                     return (
-                                        <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: '0.15s' }}
-                                            onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
-                                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                        <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: '0.15s', background: selectedLeads.includes(lead.LeadID) ? 'rgba(99,102,241,0.06)' : 'transparent' }}
+                                            onMouseEnter={e => { if (!selectedLeads.includes(lead.LeadID)) e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; }}
+                                            onMouseLeave={e => { if (!selectedLeads.includes(lead.LeadID)) e.currentTarget.style.background = 'transparent'; }}
                                         >
+                                            {selectMode && (
+                                                <td style={{ padding: '16px 12px', textAlign: 'center', width: '40px' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedLeads.includes(lead.LeadID)}
+                                                        onChange={() => toggleSelectLead(lead.LeadID)}
+                                                        style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#6366f1' }}
+                                                    />
+                                                </td>
+                                            )}
                                             <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{i + 1}</td>
                                             <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a', whiteSpace: 'nowrap' }}>{lead.FullName}</td>
                                             <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800', whiteSpace: 'nowrap' }}>{lead.CompanyName || 'N/A'}</td>
@@ -433,6 +514,85 @@ const LeadList = ({ user, isMyCreated }) => {
                     )}
                 </div>
             </div>
+
+            {/* Floating Action Bar for Selected Leads */}
+            {selectMode && selectedLeads.length > 0 && (
+                <div style={{
+                    position: 'fixed', bottom: '30px', left: '50%', transform: 'translateX(-50%)',
+                    background: '#1e293b', color: 'white', padding: '14px 28px', borderRadius: '16px',
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: '20px',
+                    zIndex: 99999, animation: 'slideUp 0.25s ease-out'
+                }}>
+                    <span style={{ fontWeight: '700', fontSize: '0.95rem' }}>
+                        {selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''} selected
+                    </span>
+                    <button
+                        onClick={() => setShowDeleteModal(true)}
+                        disabled={deletingSelected}
+                        style={{
+                            background: '#ef4444', color: 'white', border: 'none', padding: '10px 20px',
+                            borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold', display: 'flex',
+                            alignItems: 'center', gap: '8px', fontSize: '0.9rem'
+                        }}
+                    >
+                        {deletingSelected ? <Loader size={16} className="spin" /> : <Trash2 size={16} />}
+                        {deletingSelected ? 'Deleting...' : 'Delete Selected'}
+                    </button>
+                    <button
+                        onClick={() => { setSelectedLeads([]); setSelectMode(false); }}
+                        style={{
+                            background: 'rgba(255,255,255,0.15)', color: 'white', border: 'none', padding: '10px 16px',
+                            borderRadius: '10px', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem'
+                        }}
+                    >
+                        Cancel
+                    </button>
+                </div>
+            )}
+
+            {/* Delete Selected Confirmation Modal */}
+            {showDeleteModal && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100000
+                }}>
+                    <div style={{
+                        background: 'white', padding: '36px', borderRadius: '24px', width: '90%', maxWidth: '420px',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.3)'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+                            <div style={{ background: '#fee2e2', color: '#ef4444', padding: '12px', borderRadius: '50%', flexShrink: 0 }}>
+                                <AlertTriangle size={26} />
+                            </div>
+                            <h2 style={{ fontSize: '1.3rem', color: '#0f172a', margin: 0 }}>Delete Selected Leads</h2>
+                        </div>
+                        <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px' }}>
+                            Are you sure you want to <strong>permanently delete {selectedLeads.length} lead{selectedLeads.length > 1 ? 's' : ''}</strong>? This action cannot be undone and will remove all associated meetings and payments.
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setShowDeleteModal(false)}
+                                style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: '600', cursor: 'pointer' }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleDeleteSelected}
+                                style={{ background: '#ef4444', color: 'white', border: 'none', padding: '12px 24px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                            >
+                                <Trash2 size={16} /> Yes, Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <style>{`
+                @keyframes slideUp {
+                    from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+                    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+                }
+            `}</style>
         </div>
     );
 };

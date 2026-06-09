@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { savePDF } from '../utils/pdfDownload';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -173,7 +174,7 @@ const Dashboard = ({ user, onLogout }) => {
                 doc.addImage(imgData, 'PNG', 20, y, 170, 85);
             }
 
-            doc.save(`CRM_Report_${startDate}_${endDate}.pdf`);
+            await savePDF(doc, `CRM_Report_${startDate}_${endDate}.pdf`);
         } catch (err) {
             console.error(err);
             alert('Failed to generate PDF');

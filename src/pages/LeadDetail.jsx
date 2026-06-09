@@ -84,7 +84,7 @@ const LeadDetail = ({ user }) => {
             <UserHeader user={user} title="Lead Details" />
 
             {/* Slide-in content wrapper */}
-            <div className="ld-content ld-slide-in">
+            <div className="ld-content ld-slide-in" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
 
                 <button
                     onClick={() => navigate(location.state?.from || '/leads', { replace: true })}
@@ -94,8 +94,8 @@ const LeadDetail = ({ user }) => {
                     <ChevronLeft size={20} /> Back to {location.state?.label || 'list'}
                 </button>
 
-                {/* Two-column grid → single column on mobile */}
-                <div className="ld-grid">
+                {/* Two-column grid for Admin, single-column for others */}
+                <div className={user?.role === 'Admin' ? 'ld-grid' : 'ld-grid-full'}>
 
                     {/* ── LEFT / MAIN COLUMN ── */}
                     <div>
@@ -276,19 +276,29 @@ const LeadDetail = ({ user }) => {
                 /* ── Content wrapper ── */
                 .ld-content {
                     padding: 32px 40px;
-                    max-width: 100%;
+                    max-width: 100vw;
                     margin: 0;
                     flex: 1;
                     width: 100%;
                     box-sizing: border-box;
+                    overflow-x: hidden;
                 }
 
                 /* ── Two-column grid → collapses on mobile ── */
                 .ld-grid {
                     display: grid;
-                    grid-template-columns: 1fr 300px;
+                    grid-template-columns: 1fr minmax(320px, 420px);
+                    gap: 28px;
+                    align-items: start;
+                    width: 100%;
+                }
+                /* Single-column full-width grid for non-Admin roles */
+                .ld-grid-full {
+                    display: grid;
+                    grid-template-columns: 1fr;
                     gap: 24px;
                     align-items: start;
+                    width: 100%;
                 }
 
                 /* ── Lead name ── */

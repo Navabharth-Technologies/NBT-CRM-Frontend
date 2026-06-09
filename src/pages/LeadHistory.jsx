@@ -4,6 +4,7 @@ import { Loader, Search, Calendar, CheckCircle2, XCircle, User, Filter, ArrowLef
 import UserHeader from '../components/UserHeader';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { savePDF } from '../utils/pdfDownload';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -60,7 +61,7 @@ const LeadHistory = ({ user }) => {
         return matchesSearch && matchesFilter && matchesDate;
     });
 
-    const handleDownloadPDF = () => {
+    const handleDownloadPDF = async () => {
         const doc = jsPDF ? new jsPDF() : null;
         if (!doc) return;
 
@@ -104,7 +105,7 @@ const LeadHistory = ({ user }) => {
             margin: { top: 45 }
         });
 
-        doc.save(`Lead_History_${filterStatus}_${new Date().toISOString().split('T')[0]}.pdf`);
+        await savePDF(doc, `Lead_History_${filterStatus}_${new Date().toISOString().split('T')[0]}.pdf`);
     };
 
     if (loading) return <div style={{ height: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="spin" color="#6366f1" /></div>;
