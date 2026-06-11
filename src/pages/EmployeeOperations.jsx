@@ -82,7 +82,7 @@ const EmployeeOperations = ({ user }) => {
 
     const isMeetingStatus = (status, activityType) => {
         const s = (status || '').toLowerCase().trim();
-        return s === 'quotation' || s === 'meeting follow-up' || s === 'meeting followup' || s === 'meetingfollowup' || (activityType === 'Meeting Action' && (s === 'follow-up' || s === 'followup'));
+        return s === 'quotation' || s === 'meeting follow-up' || s === 'meeting followup' || s === 'meetingfollowup';
     };
 
     const filteredHistory = historyData.filter(h => {
