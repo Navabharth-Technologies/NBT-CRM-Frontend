@@ -116,8 +116,13 @@ const Dashboard = ({ user, onLogout }) => {
             doc.text('CRM Performance Report', 20, 25);
             doc.setFontSize(10);
             doc.setFont('helvetica', 'normal');
-            doc.text(`Generated on: ${new Date().toLocaleString()}`, 20, 32);
-            doc.text(`Period: ${startDate} to ${endDate}`, pageWidth - 20, 32, { align: 'right' });
+            const pad = (n) => String(n).padStart(2, '0');
+            const now = new Date();
+            const dateStr = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
+            const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            const fmtPeriod = (dStr) => dStr ? dStr.split('-').reverse().join('-') : '';
+            doc.text(`Generated on: ${dateStr} ${timeStr}`, 20, 32);
+            doc.text(`Period: ${fmtPeriod(startDate)} to ${fmtPeriod(endDate)}`, pageWidth - 20, 32, { align: 'right' });
 
             let y = 55;
 
@@ -466,13 +471,14 @@ const Dashboard = ({ user, onLogout }) => {
                                                           axisLine={false}
                                                           tickLine={false}
                                                           tick={{ fontSize: 11, fill: '#94a3b8' }}
-                                                          tickFormatter={(val) => val ? val.split('-').slice(1).reverse().join('/') : ''}
+                                                          tickFormatter={(val) => val ? val.split('-').reverse().join('-') : ''}
                                                           padding={{ left: 20, right: 20 }}
                                                           interval="preserveStartEnd"
                                                       />
                                                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                                                        labelFormatter={(label) => label ? label.split('-').reverse().join('-') : ''}
                                                     />
                                                     <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
                                                     <Bar dataKey="interested" name="Interested" fill="#6366f1" radius={[4, 4, 0, 0]} />
@@ -513,7 +519,7 @@ const Dashboard = ({ user, onLogout }) => {
                                                           axisLine={false}
                                                           tickLine={false}
                                                           tick={{ fontSize: 11, fill: '#94a3b8' }}
-                                                          tickFormatter={(val) => val ? val.split('-').slice(1).reverse().join('/') : ''}
+                                                          tickFormatter={(val) => val ? val.split('-').reverse().join('-') : ''}
                                                           padding={{ left: 20, right: 20 }}
                                                           interval="preserveStartEnd"
                                                       />
@@ -521,6 +527,7 @@ const Dashboard = ({ user, onLogout }) => {
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                                         formatter={(val) => [`₹${val.toLocaleString()}`, '']}
+                                                        labelFormatter={(label) => label ? label.split('-').reverse().join('-') : ''}
                                                     />
                                                     <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
                                                     <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#10b981" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={3} />

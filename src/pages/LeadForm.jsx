@@ -56,7 +56,7 @@ const LeadForm = ({ user }) => {
         }
 
         // Email: Mandatory basic validation
-        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-]?[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
         if (!formData.email || !emailRegex.test(formData.email)) {
             setSubmitError('Please enter a valid email address.');
             return false;
@@ -357,40 +357,14 @@ const LeadForm = ({ user }) => {
                             </div>
                             <div className="fade-in">
                                 <label style={labelStyle}>Meeting Time *</label>
-                                <div style={{ display: 'flex', gap: '8px' }}>
-                                    <select
-                                        className="input-field"
-                                        style={{ flex: 1 }}
-                                        value={formData.meetingTime ? String(parseInt(formData.meetingTime.split(':')[0])) : ''}
-                                        onChange={e => {
-                                            const h = e.target.value;
-                                            const m = formData.meetingTime ? formData.meetingTime.split(':')[1] || '00' : '00';
-                                            setFormData(prev => ({ ...prev, meetingTime: h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '' }));
-                                        }}
-                                        required
-                                    >
-                                        <option value="" disabled hidden>Hour</option>
-                                        {Array.from({ length: 24 }).map((_, h) => {
-                                            const hour12 = h % 12 || 12;
-                                            const ampm = h < 12 ? 'AM' : 'PM';
-                                            return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
-                                        })}
-                                    </select>
-                                    <select
-                                        className="input-field"
-                                        style={{ flex: 1 }}
-                                        value={formData.meetingTime ? formData.meetingTime.split(':')[1] || '00' : '00'}
-                                        onChange={e => {
-                                            const m = e.target.value;
-                                            const h = formData.meetingTime ? formData.meetingTime.split(':')[0] || '00' : '00';
-                                            setFormData(prev => ({ ...prev, meetingTime: `${h}:${m}` }));
-                                        }}
-                                    >
-                                        {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
-                                            <option key={m} value={m}>{m} min</option>
-                                        ))}
-                                    </select>
-                                </div>
+                                <input
+                                    type="time"
+                                    name="meetingTime"
+                                    className="input-field"
+                                    value={formData.meetingTime}
+                                    onChange={handleChange}
+                                    required
+                                />
                             </div>
                         </>
                     )}

@@ -72,7 +72,11 @@ const LeadHistory = ({ user }) => {
 
         doc.setFontSize(11);
         doc.setTextColor(100, 116, 139);
-        doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
+        const pad = (n) => String(n).padStart(2, '0');
+        const now = new Date();
+        const dateStr = `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
+        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        doc.text(`Generated on: ${dateStr} ${timeStr}`, 14, 30);
         doc.text(`Filter Status: ${filterStatus} | Total Records: ${filteredLeads.length}`, 14, 37);
 
         const tableColumn = ["S.No", "Lead Name", "Company", "ID", "Status", "Contact", "Invoice", "Executive", "Date"];
