@@ -1164,7 +1164,40 @@ const ManageLead = ({ user }) => {
                                                 </div>
                                                 <div>
                                                     <label style={labelStyle}>PREF. Time *</label>
-                                                    <input type="time" className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required />
+                                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                                        <select
+                                                            className="input-field"
+                                                            style={{ flex: 1 }}
+                                                            value={followupTime ? String(parseInt(followupTime.split(':')[0])) : ''}
+                                                            onChange={e => {
+                                                                const h = e.target.value;
+                                                                const m = followupTime ? followupTime.split(':')[1] || '00' : '00';
+                                                                setFollowupTime(h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '');
+                                                            }}
+                                                            required
+                                                        >
+                                                            <option value="" disabled hidden>Hour</option>
+                                                            {Array.from({ length: 24 }).map((_, h) => {
+                                                                const hour12 = h % 12 || 12;
+                                                                const ampm = h < 12 ? 'AM' : 'PM';
+                                                                return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
+                                                            })}
+                                                        </select>
+                                                        <select
+                                                            className="input-field"
+                                                            style={{ flex: 1 }}
+                                                            value={followupTime ? followupTime.split(':')[1] || '00' : '00'}
+                                                            onChange={e => {
+                                                                const m = e.target.value;
+                                                                const h = followupTime ? followupTime.split(':')[0] || '00' : '00';
+                                                                setFollowupTime(`${h}:${m}`);
+                                                            }}
+                                                        >
+                                                            {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
+                                                                <option key={m} value={m}>{m} min</option>
+                                                            ))}
+                                                        </select>
+                                                    </div>
                                                 </div>
                                             </div>
                                         )}

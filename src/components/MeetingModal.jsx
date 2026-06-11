@@ -71,9 +71,40 @@ const MeetingModal = ({ leadId, onClose, onSuccess }) => {
                         </div>
                         <div>
                             <label style={labelStyle}><Clock size={14} /> Time</label>
-                            <input type="time" className="input-field" required
-                                value={formData.meetingTime}
-                                onChange={e => setFormData({ ...formData, meetingTime: e.target.value })} />
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <select
+                                    className="input-field"
+                                    style={{ flex: 1 }}
+                                    value={formData.meetingTime ? String(parseInt(formData.meetingTime.split(':')[0])) : ''}
+                                    onChange={e => {
+                                        const h = e.target.value;
+                                        const m = formData.meetingTime ? formData.meetingTime.split(':')[1] || '00' : '00';
+                                        setFormData(prev => ({ ...prev, meetingTime: h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '' }));
+                                    }}
+                                    required
+                                >
+                                    <option value="" disabled hidden>Hour</option>
+                                    {Array.from({ length: 24 }).map((_, h) => {
+                                        const hour12 = h % 12 || 12;
+                                        const ampm = h < 12 ? 'AM' : 'PM';
+                                        return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
+                                    })}
+                                </select>
+                                <select
+                                    className="input-field"
+                                    style={{ flex: 1 }}
+                                    value={formData.meetingTime ? formData.meetingTime.split(':')[1] || '00' : '00'}
+                                    onChange={e => {
+                                        const m = e.target.value;
+                                        const h = formData.meetingTime ? formData.meetingTime.split(':')[0] || '00' : '00';
+                                        setFormData(prev => ({ ...prev, meetingTime: `${h}:${m}` }));
+                                    }}
+                                >
+                                    {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
+                                        <option key={m} value={m}>{m} min</option>
+                                    ))}
+                                </select>
+                            </div>
                         </div>
                     </div>
 
