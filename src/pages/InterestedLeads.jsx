@@ -115,6 +115,12 @@ const InterestedLeads = ({ user }) => {
                             >
                                 CE Leads
                             </button>
+                            <button
+                                onClick={() => setFilterType('team_lead')}
+                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '800', fontSize: '0.85rem', background: filterType === 'team_lead' ? '#e0e7ff' : 'transparent', color: filterType === 'team_lead' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
+                            >
+                                TL Leads
+                            </button>
                         </div>
                     )}
                 </div>
