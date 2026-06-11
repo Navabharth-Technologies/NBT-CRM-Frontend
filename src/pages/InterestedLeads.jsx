@@ -51,7 +51,9 @@ const InterestedLeads = ({ user }) => {
 
         let matchesFilter = true;
         if (filterType === 'call_executive') {
-            matchesFilter = l.CreatorRole === 'Call Executive';
+            matchesFilter = l.CreatorRole === 'Call Executive' && l.AssignedToRole === 'Field Executive';
+        } else if (filterType === 'team_lead') {
+            matchesFilter = l.CreatorRole === 'Team Lead';
         } else if (filterType === 'self') {
             matchesFilter = String(l.CreatedBy) === String(user?.id || user?.UserID);
         }
@@ -86,8 +88,8 @@ const InterestedLeads = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                <div className="responsive-filter-bar" style={{ marginBottom: '24px' }}>
+                    <div style={{ position: 'relative', flex: 1, minWidth: '300px' }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
                             type="text"
@@ -99,7 +101,7 @@ const InterestedLeads = ({ user }) => {
                             autoComplete="off"
                         />
                     </div>
-                    {user?.role === 'Team Lead' && (
+                    {(user?.role === 'Team Lead' || user?.role === 'Admin') && (
                         <div style={{ display: 'flex', gap: '5px', background: 'white', padding: '5px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                             <button
                                 onClick={() => setFilterType('all')}
@@ -112,12 +114,6 @@ const InterestedLeads = ({ user }) => {
                                 style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '800', fontSize: '0.85rem', background: filterType === 'call_executive' ? '#e0e7ff' : 'transparent', color: filterType === 'call_executive' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
                             >
                                 CE Leads
-                            </button>
-                            <button
-                                onClick={() => setFilterType('team_lead')}
-                                style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '800', fontSize: '0.85rem', background: filterType === 'team_lead' ? '#e0e7ff' : 'transparent', color: filterType === 'team_lead' ? '#4f46e5' : '#64748b', transition: '0.2s' }}
-                            >
-                                TL Leads
                             </button>
                         </div>
                     )}
@@ -171,7 +167,6 @@ const InterestedLeads = ({ user }) => {
                                          <td style={{ padding: '16px 20px', display: 'flex', gap: '12px', justifyContent: 'center' }}>
                                             <button
                                                 onClick={() => setSelectingLead(lead)}
-                                                disabled={lead.AssignedToRole === 'Field Executive'}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -183,15 +178,13 @@ const InterestedLeads = ({ user }) => {
                                                     borderRadius: '8px',
                                                     fontSize: '0.8rem',
                                                     fontWeight: '600',
-                                                    cursor: lead.AssignedToRole === 'Field Executive' ? 'not-allowed' : 'pointer',
-                                                    opacity: lead.AssignedToRole === 'Field Executive' ? 0.5 : 1
+                                                    cursor: 'pointer'
                                                 }}
                                             >
                                                 <UserPlus size={14} /> Assign
                                             </button>
                                             <button
                                                 onClick={() => navigate(`/leads/manage/${lead.LeadID}`)}
-                                                disabled={lead.AssignedToRole === 'Field Executive'}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -203,8 +196,7 @@ const InterestedLeads = ({ user }) => {
                                                     borderRadius: '8px',
                                                     fontSize: '0.8rem',
                                                     fontWeight: '600',
-                                                    cursor: lead.AssignedToRole === 'Field Executive' ? 'not-allowed' : 'pointer',
-                                                    opacity: lead.AssignedToRole === 'Field Executive' ? 0.5 : 1
+                                                    cursor: 'pointer'
                                                 }}
                                             >
                                                 <Eye size={14} /> Manage

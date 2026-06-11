@@ -249,15 +249,12 @@ const CallFollowupManage = ({ user }) => {
                                         <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Meeting Time *</label>
                                         <select className="input-field" value={meetingTime} onChange={e => setMeetingTime(e.target.value)} required={status === 'Interested'}>
                                             <option value="" disabled hidden>--:--</option>
-                                            {Array.from({ length: 24 }).map((_, h) => (
-                                                Array.from({ length: 4 }).map((_, m) => {
-                                                    const hour12 = h % 12 || 12;
-                                                    const ampm = h < 12 ? 'AM' : 'PM';
-                                                    const min = m === 0 ? '00' : m * 15;
-                                                    const val24 = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-                                                    return <option key={val24} value={val24}>{`${hour12}:${min} ${ampm}`}</option>
-                                                })
-                                            ))}
+                                            {Array.from({ length: 24 }).map((_, h) => {
+                                                const hour12 = h % 12 || 12;
+                                                const ampm = h < 12 ? 'AM' : 'PM';
+                                                const val24 = `${String(h).padStart(2, '0')}:00`;
+                                                return <option key={val24} value={val24}>{`${hour12}:00 ${ampm}`}</option>;
+                                            })}
                                         </select>
                                     </div>
                                 </div>
@@ -277,15 +274,12 @@ const CallFollowupManage = ({ user }) => {
                                     <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> PREF. Time *</label>
                                     <select className="input-field" value={followupTime} onChange={e => setFollowupTime(e.target.value)} required>
                                         <option value="" disabled hidden>--:--</option>
-                                        {Array.from({ length: 24 }).map((_, h) => (
-                                            Array.from({ length: 4 }).map((_, m) => {
-                                                const hour12 = h % 12 || 12;
-                                                const ampm = h < 12 ? 'AM' : 'PM';
-                                                const min = m === 0 ? '00' : m * 15;
-                                                const val24 = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
-                                                return <option key={val24} value={val24}>{`${hour12}:${min} ${ampm}`}</option>
-                                            })
-                                        ))}
+                                        {Array.from({ length: 24 }).map((_, h) => {
+                                            const hour12 = h % 12 || 12;
+                                            const ampm = h < 12 ? 'AM' : 'PM';
+                                            const val24 = `${String(h).padStart(2, '0')}:00`;
+                                            return <option key={val24} value={val24}>{`${hour12}:00 ${ampm}`}</option>;
+                                        })}
                                     </select>
                                 </div>
                             </div>

@@ -1399,7 +1399,7 @@ const ManageLead = ({ user }) => {
                                         </div>
                                         <div>
                                             <label style={{ ...labelStyle, fontSize: '0.7rem', color: '#64748b' }}>Resume Date</label>
-                                            <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#6366f1' }}>{item.resumeDate || 'N/A'}</div>
+                                            <div style={{ fontSize: '0.9rem', fontWeight: '700', color: '#6366f1' }}>{item.resumeDate && item.resumeDate !== 'N/A' ? item.resumeDate.split('-').reverse().join('-') : 'N/A'}</div>
                                         </div>
                                     </div>
 

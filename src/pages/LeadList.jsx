@@ -70,6 +70,15 @@ const LeadList = ({ user, isMyCreated }) => {
         const file = e.target.files[0];
         if (!file) return;
 
+        const confirm = window.confirmDialog
+            ? await window.confirmDialog(`Are you sure you want to import leads from "${file.name}"?`, 'Import', 'Cancel')
+            : window.confirm(`Are you sure you want to import leads from "${file.name}"?`);
+
+        if (!confirm) {
+            e.target.value = '';
+            return;
+        }
+
         setImporting(true);
         const formData = new FormData();
         formData.append('file', file);

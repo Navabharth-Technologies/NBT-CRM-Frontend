@@ -6,6 +6,8 @@ const GlobalModal = () => {
         isOpen: false,
         message: '',
         isConfirm: false,
+        confirmText: 'OK',
+        cancelText: 'Cancel',
         onConfirm: null,
         onCancel: null
     });
@@ -17,24 +19,28 @@ const GlobalModal = () => {
                 isOpen: true,
                 message: String(message),
                 isConfirm: false,
+                confirmText: 'OK',
+                cancelText: 'Cancel',
                 onConfirm: null,
                 onCancel: null
             });
         };
 
         // Custom promise-based confirm dialog globally available
-        window.confirmDialog = (message) => {
+        window.confirmDialog = (message, confirmText = 'OK', cancelText = 'Cancel') => {
             return new Promise((resolve) => {
                 setModal({
                     isOpen: true,
                     message: String(message),
                     isConfirm: true,
+                    confirmText,
+                    cancelText,
                     onConfirm: () => {
-                        setModal({ isOpen: false, message: '', isConfirm: false, onConfirm: null, onCancel: null });
+                        setModal({ isOpen: false, message: '', isConfirm: false, confirmText: 'OK', cancelText: 'Cancel', onConfirm: null, onCancel: null });
                         resolve(true);
                     },
                     onCancel: () => {
-                        setModal({ isOpen: false, message: '', isConfirm: false, onConfirm: null, onCancel: null });
+                        setModal({ isOpen: false, message: '', isConfirm: false, confirmText: 'OK', cancelText: 'Cancel', onConfirm: null, onCancel: null });
                         resolve(false);
                     }
                 });
@@ -147,7 +153,7 @@ const GlobalModal = () => {
                                 onMouseEnter={(e) => e.target.style.background = '#e2e8f0'}
                                 onMouseLeave={(e) => e.target.style.background = '#f1f5f9'}
                             >
-                                Cancel
+                                {modal.cancelText || 'Cancel'}
                             </button>
                             <button
                                 onClick={modal.onConfirm}
@@ -166,12 +172,12 @@ const GlobalModal = () => {
                                 onMouseEnter={(e) => e.target.style.background = '#4f46e5'}
                                 onMouseLeave={(e) => e.target.style.background = '#6366f1'}
                             >
-                                Download
+                                {modal.confirmText || 'OK'}
                             </button>
                         </>
                     ) : (
                         <button
-                            onClick={() => setModal({ isOpen: false, message: '', isConfirm: false, onConfirm: null, onCancel: null })}
+                            onClick={() => setModal({ isOpen: false, message: '', isConfirm: false, confirmText: 'OK', cancelText: 'Cancel', onConfirm: null, onCancel: null })}
                             style={{
                                 background: '#6366f1',
                                 color: 'white',

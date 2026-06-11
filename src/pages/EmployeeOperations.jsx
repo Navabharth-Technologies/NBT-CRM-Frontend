@@ -65,23 +65,40 @@ const EmployeeOperations = ({ user }) => {
     const employee = data.employee || {};
     const historyData = data.history || [];
 
-    const successStatuses = ['Paid', 'paid', 'Unpaid', 'unpaid', 'Due Payment', 'due payment'];
-    const canceledStatuses = ['Canceled', 'canceled', 'Rejected', 'rejected', 'Not Interested'];
+    const isCreatedStatus = (status, activityType) => {
+        const s = (status || '').toLowerCase().trim();
+        return (s === 'busy' || s === 'follow-up' || s === 'followup' || s === 'call follow-up' || s === 'call followup') && activityType !== 'Meeting Action';
+    };
+
+    const isSuccessStatus = (status) => {
+        const s = (status || '').toLowerCase().trim();
+        return s === 'paid' || s === 'unpaid' || s === 'un paid' || s === 'due payment' || s === 'duepayment';
+    };
+
+    const isCanceledStatus = (status) => {
+        const s = (status || '').toLowerCase().trim();
+        return s === 'rejected';
+    };
+
+    const isMeetingStatus = (status, activityType) => {
+        const s = (status || '').toLowerCase().trim();
+        return s === 'quotation' || s === 'meeting follow-up' || s === 'meeting followup' || s === 'meetingfollowup' || (activityType === 'Meeting Action' && (s === 'follow-up' || s === 'followup'));
+    };
 
     const filteredHistory = historyData.filter(h => {
         if (activeFilter === 'All') return true;
-        if (activeFilter === 'Created') return h.ActivityType === 'Lead Creation';
-        if (activeFilter === 'Success') return successStatuses.includes(h.Status);
-        if (activeFilter === 'Canceled') return canceledStatuses.includes(h.Status);
-        if (activeFilter === 'Meetings') return h.ActivityType === 'Meeting Action';
+        if (activeFilter === 'Created') return isCreatedStatus(h.Status, h.ActivityType);
+        if (activeFilter === 'Success') return isSuccessStatus(h.Status);
+        if (activeFilter === 'Canceled') return isCanceledStatus(h.Status);
+        if (activeFilter === 'Meetings') return isMeetingStatus(h.Status, h.ActivityType);
         return true;
     });
 
     const allCount = historyData.length;
-    const leadsCreatedCount = historyData.filter(h => h.ActivityType === 'Lead Creation').length;
-    const successesCount = historyData.filter(h => successStatuses.includes(h.Status)).length;
-    const canceledCount = historyData.filter(h => canceledStatuses.includes(h.Status)).length;
-    const meetingsCount = historyData.filter(h => h.ActivityType === 'Meeting Action').length;
+    const leadsCreatedCount = historyData.filter(h => isCreatedStatus(h.Status, h.ActivityType)).length;
+    const successesCount = historyData.filter(h => isSuccessStatus(h.Status)).length;
+    const canceledCount = historyData.filter(h => isCanceledStatus(h.Status)).length;
+    const meetingsCount = historyData.filter(h => isMeetingStatus(h.Status, h.ActivityType)).length;
 
     const toggleFilter = (f) => setActiveFilter(activeFilter === f ? 'All' : f);
 
@@ -145,7 +162,7 @@ const EmployeeOperations = ({ user }) => {
                 </div>
 
                 <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
-                    {['All', 'Created', 'Success', 'Canceled', 'Meetings'].map(f => (
+                    {['All', 'Success', 'Canceled', 'Meetings'].map(f => (
                         <button
                             key={f}
                             onClick={() => toggleFilter(f)}
@@ -168,10 +185,9 @@ const EmployeeOperations = ({ user }) => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginTop: '30px' }}>
                     <StatCard label="All Count" value={allCount} color="#64748b" />
-                    <StatCard label="Leads Created" value={leadsCreatedCount} color="#6366f1" />
                     <StatCard label="Successes" value={successesCount} color="#10b981" />
                     <StatCard label="Canceled" value={canceledCount} color="#ef4444" />
-                    {employee.Role === 'Team Lead' && (
+                    {['Team Lead', 'Call Executive', 'Field Executive'].includes(employee.Role) && (
                         <StatCard label="Meetings" value={meetingsCount} color="#a855f7" />
                     )}
                 </div>
@@ -204,7 +220,14 @@ const EmployeeOperations = ({ user }) => {
                                         <td style={{ padding: '16px' }}>{h.ActivityType}</td>
                                         <td style={{ padding: '16px' }}>{h.Subject}</td>
                                         <td style={{ padding: '16px' }}>{h.Status}</td>
-                                        <td style={{ padding: '16px' }}>{new Date(h.Date.endsWith('Z') ? h.Date : h.Date + 'Z').toLocaleString()}</td>
+                                        <td style={{ padding: '16px' }}>
+                                            {(() => {
+                                                const d = new Date(h.Date.endsWith('Z') ? h.Date : h.Date + 'Z');
+                                                const datePart = d.toLocaleDateString('en-GB');
+                                                const timePart = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+                                                return `${datePart} ${timePart}`;
+                                            })()}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

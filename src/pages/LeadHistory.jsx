@@ -62,7 +62,7 @@ const LeadHistory = ({ user }) => {
     });
 
     const handleDownloadPDF = async () => {
-        const doc = jsPDF ? new jsPDF() : null;
+        const doc = jsPDF ? new jsPDF('l', 'mm', 'a4') : null;
         if (!doc) return;
 
         // Add Title
@@ -102,6 +102,14 @@ const LeadHistory = ({ user }) => {
             headStyles: { fillColor: [99, 102, 241], fontSize: 10, fontStyle: 'bold' },
             bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
             alternateRowStyles: { fillColor: [248, 250, 252] },
+            columnStyles: {
+                0: { cellWidth: 15 }, // S.No
+                3: { cellWidth: 15 }, // ID
+                4: { cellWidth: 25 }, // Status
+                5: { cellWidth: 30 }, // Contact
+                7: { cellWidth: 30 }, // Executive
+                8: { cellWidth: 28 }  // Date
+            },
             margin: { top: 45 }
         });
 
@@ -115,7 +123,7 @@ const LeadHistory = ({ user }) => {
             <UserHeader user={user} title="Lead Archives & History" />
 
             <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, width: '100%' }}>
-                <header style={{ marginBottom: '40px' }}>
+                <header style={{ marginBottom: '10px' }}>
                     <button
                         onClick={() => navigate('/dashboard')}
                         className="btn-secondary"
@@ -174,9 +182,14 @@ const LeadHistory = ({ user }) => {
                             onChange={e => setSelectedDate(e.target.value)}
                         />
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '180px' }}>
-                        <Filter size={18} color="#94a3b8" />
-                        <select className="input-field borderless-field" style={{ width: '100%', cursor: 'pointer' }} value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+                    <div style={{ position: 'relative', minWidth: '180px' }}>
+                        <Filter size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                        <select 
+                            className="input-field" 
+                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '44px', cursor: 'pointer', background: 'white' }} 
+                            value={filterStatus} 
+                            onChange={e => setFilterStatus(e.target.value)}
+                        >
                             <option value="All">All Statuses</option>
                             <option value="Paid">Paid / Joined</option>
                             <option value="Due Payment">Due Payment</option>

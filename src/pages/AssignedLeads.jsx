@@ -84,8 +84,8 @@ const AssignedLeads = ({ user }) => {
                     </div>
                 </header>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginBottom: '24px', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ position: 'relative', flex: '1', minWidth: '300px', maxWidth: '500px' }}>
+                <div className="responsive-filter-bar" style={{ marginBottom: '24px' }}>
+                    <div style={{ position: 'relative', flex: 1, minWidth: '300px' }}>
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
                             type="text"

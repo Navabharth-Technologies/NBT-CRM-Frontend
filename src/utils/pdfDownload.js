@@ -13,7 +13,7 @@ export const savePDF = async (doc, filename) => {
     try {
       // Prompt user with confirmation dialog (with OK and Cancel buttons)
       const confirmSave = window.confirmDialog
-        ? await window.confirmDialog(`Do you want to save this PDF to Downloads?\nFile Name: ${filename}`)
+        ? await window.confirmDialog(`Do you want to save this PDF to Downloads?\nFile Name: ${filename}`, 'Download', 'Cancel')
         : window.confirm(`Do you want to save this PDF to Downloads?\nFile Name: ${filename}`);
 
       if (!confirmSave) {

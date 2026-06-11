@@ -284,6 +284,7 @@ table td {
     display: flex !important;
     gap: 20px !important;
     align-items: center !important;
+    width: 100% !important;
 }
 
 .page-main-container, .client-list-container {

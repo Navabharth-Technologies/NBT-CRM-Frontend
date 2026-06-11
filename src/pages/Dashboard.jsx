@@ -466,9 +466,9 @@ const Dashboard = ({ user, onLogout }) => {
                                                           axisLine={false}
                                                           tickLine={false}
                                                           tick={{ fontSize: 11, fill: '#94a3b8' }}
-                                                          tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                          tickFormatter={(val) => val ? val.split('-').slice(1).reverse().join('/') : ''}
                                                           padding={{ left: 20, right: 20 }}
-                                                          interval={0}
+                                                          interval="preserveStartEnd"
                                                       />
                                                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
@@ -513,9 +513,9 @@ const Dashboard = ({ user, onLogout }) => {
                                                           axisLine={false}
                                                           tickLine={false}
                                                           tick={{ fontSize: 11, fill: '#94a3b8' }}
-                                                          tickFormatter={(val) => val ? val.split('-').slice(1).join('/') : ''}
+                                                          tickFormatter={(val) => val ? val.split('-').slice(1).reverse().join('/') : ''}
                                                           padding={{ left: 20, right: 20 }}
-                                                          interval={0}
+                                                          interval="preserveStartEnd"
                                                       />
                                                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
