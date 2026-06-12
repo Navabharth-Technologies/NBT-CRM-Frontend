@@ -179,7 +179,7 @@ const Dashboard = ({ user, onLogout }) => {
                 doc.addImage(imgData, 'PNG', 20, y, 170, 85);
             }
 
-            await savePDF(doc, `CRM_Report_${startDate}_${endDate}.pdf`);
+            await savePDF(doc, `CRM_Report_${fmtPeriod(startDate)}_${fmtPeriod(endDate)}.pdf`);
         } catch (err) {
             console.error(err);
             alert('Failed to generate PDF');
