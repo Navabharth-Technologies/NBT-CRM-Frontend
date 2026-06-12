@@ -129,8 +129,18 @@ const ManageLead = ({ user }) => {
 
     const updateQuoteOption = (index, field, value) => {
         const newQuotes = [...selectedQuotes];
-        newQuotes[index] = { ...newQuotes[index], [field]: value };
+        let sanitizedValue = value;
+        if (['devPrice', 'maintenancePrice', 'monthlyPrice', 'price'].includes(field)) {
+            sanitizedValue = value.replace(/\D/g, '');
+        }
+        newQuotes[index] = { ...newQuotes[index], [field]: sanitizedValue };
         setSelectedQuotes(newQuotes);
+    };
+
+    const handleNumberKeyDown = (e) => {
+        if (['e', 'E', '-', '+', '.', ','].includes(e.key)) {
+            e.preventDefault();
+        }
     };
 
     const fetchLead = async () => {
@@ -158,6 +168,17 @@ const ManageLead = ({ user }) => {
     useEffect(() => {
         fetchLead();
     }, [id]);
+
+    useEffect(() => {
+        if (showModal) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [showModal]);
 
     const handleAmountChange = (e, setter) => {
         const val = e.target.value.replace(/[^0-9]/g, '');
@@ -605,7 +626,11 @@ const ManageLead = ({ user }) => {
             });
 
             if (!res.ok) throw new Error('Failed to update status');
-            alert('Lead finalized successfully!');
+            if (outcome === 'rejected') {
+                alert('Lead rejected successfully!');
+            } else {
+                alert('Lead finalized successfully!');
+            }
             setShowModal(false);
             navigate('/leads', { replace: true });
         } catch (err) {
@@ -1124,23 +1149,23 @@ const ManageLead = ({ user }) => {
                                                         {(q.type === 'personalized' || q.type === 'website') && (
                                                             <>
                                                                 <label style={labelStyle}>Development Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
                                                                 <label style={labelStyle}>Maintenance Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
                                                             </>
                                                         )}
 
                                                         {q.type === 'digitalMarketing' && (
                                                             <>
                                                                 <label style={labelStyle}>Monthly Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
                                                             </>
                                                         )}
 
                                                         {q.type === 'tokensBoy' && (
                                                             <>
                                                                 <label style={labelStyle}>Application Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
                                                             </>
                                                         )}
                                                     </div>
@@ -1343,23 +1368,23 @@ const ManageLead = ({ user }) => {
                                                                             {(q.type === 'personalized' || q.type === 'website') && (
                                                                                 <>
                                                                                     <label style={labelStyle}>Development Price (₹)</label>
-                                                                                    <input type="number" className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
+                                                                                    <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
                                                                                     <label style={labelStyle}>Maintenance Price (₹)</label>
-                                                                                    <input type="number" className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
+                                                                                    <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
                                                                                 </>
                                                                             )}
 
                                                                             {q.type === 'digitalMarketing' && (
                                                                                 <>
                                                                                     <label style={labelStyle}>Monthly Price (₹)</label>
-                                                                                    <input type="number" className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
+                                                                                    <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
                                                                                 </>
                                                                             )}
 
                                                                             {q.type === 'tokensBoy' && (
                                                                                 <>
                                                                                     <label style={labelStyle}>Application Price (₹)</label>
-                                                                                    <input type="number" className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
+                                                                                    <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
                                                                                 </>
                                                                             )}
                                                                         </div>
@@ -1785,23 +1810,23 @@ const ManageLead = ({ user }) => {
                                                         {(q.type === 'personalized' || q.type === 'website') && (
                                                             <>
                                                                 <label style={labelStyle}>Development Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.devPrice} onChange={e => updateQuoteOption(idx, 'devPrice', e.target.value)} placeholder="e.g. 50000" style={{ marginBottom: '10px' }} />
                                                                 <label style={labelStyle}>Maintenance Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.maintenancePrice} onChange={e => updateQuoteOption(idx, 'maintenancePrice', e.target.value)} placeholder="e.g. 2000" style={{ marginBottom: '10px' }} />
                                                             </>
                                                         )}
 
                                                         {q.type === 'digitalMarketing' && (
                                                             <>
                                                                 <label style={labelStyle}>Monthly Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.monthlyPrice} onChange={e => updateQuoteOption(idx, 'monthlyPrice', e.target.value)} placeholder="e.g. 15000" style={{ marginBottom: '10px' }} />
                                                             </>
                                                         )}
 
                                                         {q.type === 'tokensBoy' && (
                                                             <>
                                                                 <label style={labelStyle}>Application Price (₹)</label>
-                                                                <input type="number" className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
+                                                                <input type="number" min="0" onKeyDown={handleNumberKeyDown} className="input-field" value={q.price} onChange={e => updateQuoteOption(idx, 'price', e.target.value)} placeholder="e.g. 10000" />
                                                             </>
                                                         )}
                                                     </div>
@@ -1835,7 +1860,8 @@ const ManageLead = ({ user }) => {
 
             <style>{`
                 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; alignItems: center; justifyContent: center; backdrop-filter: blur(4px); }
-                .modal-content { background: white; width: 500px; padding: 40px; borderRadius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+                .modal-content { background: white; width: 500px; padding: 40px; borderRadius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); -ms-overflow-style: none; scrollbar-width: none; }
+                .modal-content::-webkit-scrollbar { display: none; }
                 .toggle-btn { width: 54px; height: 28px; border-radius: 14px; background: #cbd5e1; border: none; cursor: pointer; position: relative; transition: 0.3s; }
                 .toggle-btn.active { background: #10b981; }
                 .toggle-handle { width: 22px; height: 22px; background: white; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: 0.3s; }

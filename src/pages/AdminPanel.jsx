@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare, Eye, EyeOff, AlertTriangle, Edit2 } from 'lucide-react';
+import { Shield, ArrowLeft, Loader, AlertCircle, UserCheck, User, RefreshCw, Trash2, BarChart2, Activity, MessageSquare, Eye, EyeOff, AlertTriangle, Edit2, CheckCircle2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
@@ -242,6 +242,40 @@ const AdminPanel = ({ user }) => {
         );
     };
 
+    const renderSuccessPopup = () => {
+        if (!showPopup) return null;
+        return (
+            <div style={{
+                position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10001,
+                animation: 'fadeIn 0.2s ease-out'
+            }}>
+                <div style={{
+                    background: 'white', padding: '40px', borderRadius: '24px', width: '90%', maxWidth: '400px',
+                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15)', display: 'flex', flexDirection: 'column',
+                    alignItems: 'center', textAlign: 'center', animation: 'scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                }}>
+                    <div style={{
+                        background: '#dcfce7', color: '#22c55e', padding: '16px', borderRadius: '50%',
+                        marginBottom: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        boxShadow: '0 0 20px rgba(34, 197, 94, 0.2)', animation: 'pulseGreen 2s infinite'
+                    }}>
+                        <CheckCircle2 size={48} strokeWidth={2.5} />
+                    </div>
+                    <h2 style={{ fontSize: '1.5rem', color: '#0f172a', margin: '0 0 10px 0', fontWeight: '800' }}>
+                        {isEditing ? 'Updated successfully' : 'Registered successfully'}
+                    </h2>
+                    <p style={{ color: '#64748b', fontSize: '1rem', lineHeight: '1.5', margin: 0, fontWeight: '500' }}>
+                        {isEditing 
+                            ? `${selectedRole} updated successfully.`
+                            : `${selectedRole} registered successfully.`
+                        }
+                    </p>
+                </div>
+            </div>
+        );
+    };
+
     const handleSubmitRegistration = async (e) => {
         e.preventDefault();
         setFormError('');
@@ -407,6 +441,7 @@ const AdminPanel = ({ user }) => {
                     </form>
                 </div>
                 {renderConfirmModal()}
+                {renderSuccessPopup()}
             </div>
         );
     }
@@ -524,6 +559,7 @@ const AdminPanel = ({ user }) => {
                     </div>
                 </div>
                 {renderConfirmModal()}
+                {renderSuccessPopup()}
             </div >
         );
     }
@@ -571,6 +607,7 @@ const AdminPanel = ({ user }) => {
             </div>
 
             {renderConfirmModal()}
+            {renderSuccessPopup()}
         </div>
     );
 };
