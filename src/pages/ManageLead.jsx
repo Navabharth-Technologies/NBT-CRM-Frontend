@@ -903,7 +903,7 @@ const ManageLead = ({ user }) => {
                             <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
                                 <Building size={20} color="#6366f1" /> Customer Details
                             </h3>
-                            <button 
+                             <button 
                                 onClick={() => {
                                     setEditFormData({
                                         fullName: lead.FullName || '',
@@ -911,6 +911,7 @@ const ManageLead = ({ user }) => {
                                         email: lead.Email || '',
                                         phone: lead.Phone || '',
                                         address: lead.Address || '',
+                                        serviceInterested: lead.ServiceInterested || '',
                                         meetingDate: lead.MeetingDate ? new Date(lead.MeetingDate).toISOString().split('T')[0] : '',
                                         meetingTime: lead.MeetingTime || '',
                                         meetingFollowupDate: lead.MeetingFollowupDate ? new Date(lead.MeetingFollowupDate).toISOString().split('T')[0] : '',
@@ -1647,6 +1648,9 @@ const ManageLead = ({ user }) => {
                         
                         <label style={labelStyle}>Email Address *</label>
                         <input type="email" className="input-field" style={{ marginBottom: '15px' }} value={editFormData.email} onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '')})} placeholder="Email Address" />
+
+                        <label style={labelStyle}>Services Interested</label>
+                        <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.serviceInterested || ''} onChange={e => setEditFormData({...editFormData, serviceInterested: stripEmojis(e.target.value)})} placeholder="e.g. Website Development, SEO" />
 
                         <label style={labelStyle}>Address *</label>
                         <textarea className="input-field" style={{ height: '80px', marginBottom: '20px' }} value={editFormData.address} onChange={e => setEditFormData({...editFormData, address: stripEmojis(e.target.value)})} placeholder="Full Address" />
