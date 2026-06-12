@@ -910,7 +910,11 @@ const ManageLead = ({ user }) => {
                                         companyName: lead.CompanyName || '',
                                         email: lead.Email || '',
                                         phone: lead.Phone || '',
-                                        address: lead.Address || ''
+                                        address: lead.Address || '',
+                                        meetingDate: lead.MeetingDate ? new Date(lead.MeetingDate).toISOString().split('T')[0] : '',
+                                        meetingTime: lead.MeetingTime || '',
+                                        meetingFollowupDate: lead.MeetingFollowupDate ? new Date(lead.MeetingFollowupDate).toISOString().split('T')[0] : '',
+                                        meetingFollowupTime: lead.MeetingFollowupTime || ''
                                     });
                                     setShowEditClientModal(true);
                                 }}
@@ -928,8 +932,27 @@ const ManageLead = ({ user }) => {
                             <p style={labelStyle}>Initial Call Note</p>
                             <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: '1.5' }}>{lead.CallNote || 'No notes available.'}</p>
                         </div>
-                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Date</p><p style={{ fontWeight: '600' }}>{lead.MeetingDate ? new Date(lead.MeetingDate).toLocaleDateString('en-GB') : 'N/A'}</p></div>
-                        <div style={{ marginTop: '10px' }}><p style={labelStyle}>Meeting Time</p><p style={{ fontWeight: '600' }}>{lead.MeetingTime || 'N/A'}</p></div>
+                        <div style={{ marginTop: '10px' }}>
+                            <p style={labelStyle}>Meeting Date</p>
+                            <p style={{ fontWeight: '600' }}>
+                                {(() => {
+                                    const mDate = (lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup')
+                                        ? (lead.MeetingFollowupDate || lead.MeetingDate)
+                                        : (lead.MeetingDate || lead.MeetingFollowupDate);
+                                    return mDate ? new Date(mDate).toLocaleDateString('en-GB') : 'N/A';
+                                })()}
+                            </p>
+                        </div>
+                        <div style={{ marginTop: '10px' }}>
+                            <p style={labelStyle}>Meeting Time</p>
+                            <p style={{ fontWeight: '600' }}>
+                                {(() => {
+                                    return (lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup')
+                                        ? (lead.MeetingFollowupTime || lead.MeetingTime || 'N/A')
+                                        : (lead.MeetingTime || lead.MeetingFollowupTime || 'N/A');
+                                })()}
+                            </p>
+                        </div>
                         <div style={{ gridColumn: 'span 2', marginTop: '10px' }}>
                             <p style={labelStyle}>Services Interested</p>
                             <p style={{ fontWeight: '800', color: '#6366f1', fontSize: '1.1rem' }}>{lead.ServiceInterested || 'N/A'}</p>
@@ -1627,6 +1650,50 @@ const ManageLead = ({ user }) => {
 
                         <label style={labelStyle}>Address *</label>
                         <textarea className="input-field" style={{ height: '80px', marginBottom: '20px' }} value={editFormData.address} onChange={e => setEditFormData({...editFormData, address: stripEmojis(e.target.value)})} placeholder="Full Address" />
+                        
+                        {(lead.Status === 'Interested' || lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') && (
+                            <>
+                                <label style={labelStyle}>Meeting Date</label>
+                                {(lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') ? (
+                                    <input 
+                                        type="date" 
+                                        className="input-field" 
+                                        style={{ marginBottom: '15px' }} 
+                                        value={editFormData.meetingFollowupDate} 
+                                        onChange={e => setEditFormData({...editFormData, meetingFollowupDate: e.target.value})} 
+                                    />
+                                ) : (
+                                    <input 
+                                        type="date" 
+                                        className="input-field" 
+                                        style={{ marginBottom: '15px' }} 
+                                        value={editFormData.meetingDate} 
+                                        onChange={e => setEditFormData({...editFormData, meetingDate: e.target.value})} 
+                                    />
+                                )}
+
+                                <label style={labelStyle}>Meeting Time</label>
+                                {(lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') ? (
+                                    <input 
+                                        type="text" 
+                                        className="input-field" 
+                                        style={{ marginBottom: '15px' }} 
+                                        value={editFormData.meetingFollowupTime} 
+                                        onChange={e => setEditFormData({...editFormData, meetingFollowupTime: e.target.value})} 
+                                        placeholder="e.g. 10:30 AM" 
+                                    />
+                                ) : (
+                                    <input 
+                                        type="text" 
+                                        className="input-field" 
+                                        style={{ marginBottom: '15px' }} 
+                                        value={editFormData.meetingTime} 
+                                        onChange={e => setEditFormData({...editFormData, meetingTime: e.target.value})} 
+                                        placeholder="e.g. 10:30 AM" 
+                                    />
+                                )}
+                            </>
+                        )}
                         
                         <div style={{ display: 'flex', gap: '10px' }}>
                             <button className="btn-primary" style={{ flex: 1 }} onClick={handleSaveClientDetails} disabled={submitting}>

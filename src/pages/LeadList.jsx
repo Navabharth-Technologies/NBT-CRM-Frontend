@@ -411,6 +411,12 @@ const LeadList = ({ user, isMyCreated }) => {
                                             <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Finalized By (TL)</th>
                                         </>
                                     )}
+                                    {user?.role === 'Field Executive' && (
+                                        <>
+                                            <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Meeting Date</th>
+                                            <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Meeting Time</th>
+                                        </>
+                                    )}
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Status</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Created At</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap', textAlign: 'center' }}>Action</th>
@@ -445,6 +451,25 @@ const LeadList = ({ user, isMyCreated }) => {
                                                     <td style={{ padding: '16px 20px', color: '#10b981', fontWeight: '500', whiteSpace: 'nowrap' }}>{lead.AssignedToName ? `${lead.AssignedToName} ${lead.AssignedToEmpID ? `(${lead.AssignedToEmpID})` : ''}` : 'N/A'}</td>
                                                     <td style={{ padding: '16px 20px', color: '#6366f1', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{lead.MeetingDoneByName || 'N/A'}</td>
                                                     <td style={{ padding: '16px 20px', color: '#f59e0b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{lead.QuotationUploadedByName || 'N/A'}</td>
+                                                </>
+                                            )}
+                                            {user?.role === 'Field Executive' && (
+                                                <>
+                                                    <td style={{ padding: '16px 20px', color: '#0f172a', fontWeight: '700', whiteSpace: 'nowrap' }}>
+                                                        {(() => {
+                                                            const mDate = (lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup')
+                                                                ? (lead.MeetingFollowupDate || lead.MeetingDate)
+                                                                : (lead.MeetingDate || lead.MeetingFollowupDate);
+                                                            return mDate ? new Date(mDate).toLocaleDateString('en-GB') : 'N/A';
+                                                        })()}
+                                                    </td>
+                                                    <td style={{ padding: '16px 20px', color: '#0f172a', fontWeight: '700', whiteSpace: 'nowrap' }}>
+                                                        {(() => {
+                                                            return (lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup')
+                                                                ? (lead.MeetingFollowupTime || lead.MeetingTime || 'N/A')
+                                                                : (lead.MeetingTime || lead.MeetingFollowupTime || 'N/A');
+                                                        })()}
+                                                    </td>
                                                 </>
                                             )}
                                             <td style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>
