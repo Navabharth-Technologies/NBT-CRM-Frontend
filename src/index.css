@@ -147,7 +147,8 @@ h4 {
 
 .search-input {
     width: 100%;
-    padding: 14px 14px 14px 44px;
+    padding: 14px !important;
+    text-align: center;
     background: white;
     border: 1px solid var(--border-color) !important;
     border-radius: 12px;
@@ -597,4 +598,13 @@ div:has(> table) > table {
 
 textarea {
     resize: none;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE 10+ */
+}
+textarea::-webkit-scrollbar {
+    display: none !important; /* Chrome, Safari, Edge */
+}
+
+.responsive-filter-bar svg.lucide-search {
+    display: none !important;
 }
