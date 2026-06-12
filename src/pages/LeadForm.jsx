@@ -6,6 +6,31 @@ import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
+const parseTime24 = (time24) => {
+    if (!time24) return { hour12: '', minute: '00', ampm: 'AM' };
+    const [hStr, mStr] = time24.split(':');
+    let h = parseInt(hStr);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return {
+        hour12: String(h),
+        minute: mStr || '00',
+        ampm
+    };
+};
+
+const formatTime24 = (hour12, minute, ampm) => {
+    if (!hour12) return '';
+    let h = parseInt(hour12);
+    if (ampm === 'PM' && h !== 12) {
+        h += 12;
+    } else if (ampm === 'AM' && h === 12) {
+        h = 0;
+    }
+    const hStr = String(h).padStart(2, '0');
+    return `${hStr}:${minute || '00'}`;
+};
+
 const LeadForm = ({ user }) => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -41,6 +66,13 @@ const LeadForm = ({ user }) => {
     };
 
     const validateForm = () => {
+        // 1. Check mandatory fields first
+        if (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.company || !formData.callDate) {
+            setSubmitError('Please fill all mandatory fields (marked with *).');
+            return false;
+        }
+
+        // 2. Format checks for mandatory fields
         // Phone: 10 digits, starts with 6-9
         const phoneRegex = /^[6-9][0-9]{9}$/;
         if (!phoneRegex.test(formData.phone)) {
@@ -55,27 +87,15 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
-        // Email: Mandatory basic validation
-        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-]?[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
-        if (!formData.email || !emailRegex.test(formData.email)) {
-            setSubmitError('Please enter a valid email address.');
-            return false;
-        }
-
-        const shouldHideExtra = ['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other', 'Invalid'].includes(formData.status);
-
-        if (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.company || !formData.callDate) {
-            setSubmitError('Please fill all mandatory fields (marked with *).');
-            return false;
-        }
-
-        if (!shouldHideExtra && !formData.callNote) {
-            setSubmitError('Call Note is required.');
+        // Email: Mandatory basic validation (lowercase, must contain exactly one @ and end with .com)
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
+        if (!emailRegex.test(formData.email)) {
+            setSubmitError('Please enter a valid email address (lowercase ending in .com).');
             return false;
         }
 
         if (formData.company.trim().length < 3) {
-            alert('Company Name must be at least 3 characters long.');
+            setSubmitError('Company Name must be at least 3 characters long.');
             return false;
         }
         const companyRegex = /^[A-Za-z0-9\s.,&()'-]+$/;
@@ -87,10 +107,62 @@ const LeadForm = ({ user }) => {
             setSubmitError('Company Name cannot be solely numeric.');
             return false;
         }
+
         if (formData.address.trim().length < 10) {
-            alert('Address must be at least 10 characters long.');
+            setSubmitError('Address must be at least 10 characters long.');
             return false;
         }
+
+        // 3. Status-specific validation
+        const shouldHideExtra = ['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other', 'Invalid'].includes(formData.status);
+        if (!shouldHideExtra && !formData.callNote) {
+            setSubmitError('Call Note is required.');
+            return false;
+        }
+
+        if (formData.status === 'other' && !formData.customStatus.trim()) {
+            setSubmitError('Specific Lead Status is required.');
+            return false;
+        }
+
+        if (formData.status === 'Interested') {
+            if (!formData.meetingDate) {
+                setSubmitError('Meeting Date is required.');
+                return false;
+            }
+            if (!formData.meetingTime) {
+                setSubmitError('Meeting Time is required.');
+                return false;
+            }
+            // Validate services interested
+            const hasEmptyType = formData.services.some(s => !s.type);
+            if (hasEmptyType) {
+                setSubmitError('Please select a service type for all services.');
+                return false;
+            }
+            const hasEmptyCustom = formData.services.some(s => s.type === 'Other' && !s.custom.trim());
+            if (hasEmptyCustom) {
+                setSubmitError('Please specify the service name for "Other" services.');
+                return false;
+            }
+        }
+
+        if (formData.status === 'Call Follow-up') {
+            if (!formData.followupDate) {
+                setSubmitError('Next Date is required.');
+                return false;
+            }
+            if (!formData.followupTime) {
+                setSubmitError('PREF. Time is required.');
+                return false;
+            }
+        }
+
+        if (formData.status === 'Not Interested' && !formData.reason.trim()) {
+            setSubmitError('Reason is required.');
+            return false;
+        }
+
         return true;
     };
 
@@ -118,6 +190,13 @@ const LeadForm = ({ user }) => {
         if (name === 'company') {
             const allowedCompanyChars = cleanedValue.replace(/[^A-Za-z0-9\s.,&()'-]/g, '');
             setFormData(prev => ({ ...prev, [name]: allowedCompanyChars }));
+            return;
+        }
+
+        // Real-time restriction for email (strip spaces and convert to lowercase)
+        if (name === 'email') {
+            const cleanedEmail = cleanedValue.toLowerCase().replace(/\s/g, '');
+            setFormData(prev => ({ ...prev, [name]: cleanedEmail }));
             return;
         }
 
@@ -357,14 +436,55 @@ const LeadForm = ({ user }) => {
                             </div>
                             <div className="fade-in">
                                 <label style={labelStyle}>Meeting Time *</label>
-                                <input
-                                    type="time"
-                                    name="meetingTime"
-                                    className="input-field"
-                                    value={formData.meetingTime}
-                                    onChange={handleChange}
-                                    required
-                                />
+                                {(() => {
+                                    const { hour12, minute, ampm } = parseTime24(formData.meetingTime);
+                                    return (
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={hour12}
+                                                onChange={e => {
+                                                    const newTime = formatTime24(e.target.value, minute, ampm);
+                                                    setFormData(prev => ({ ...prev, meetingTime: newTime }));
+                                                }}
+                                                required
+                                            >
+                                                <option value="" disabled hidden>Hour</option>
+                                                {Array.from({ length: 12 }).map((_, i) => {
+                                                    const h = i + 1;
+                                                    return <option key={h} value={h}>{String(h).padStart(2, '0')}</option>;
+                                                })}
+                                            </select>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={minute}
+                                                onChange={e => {
+                                                    const newTime = formatTime24(hour12, e.target.value, ampm);
+                                                    setFormData(prev => ({ ...prev, meetingTime: newTime }));
+                                                }}
+                                            >
+                                                {Array.from({ length: 60 }).map((_, i) => {
+                                                    const m = String(i).padStart(2, '0');
+                                                    return <option key={m} value={m}>{m} min</option>;
+                                                })}
+                                            </select>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={ampm}
+                                                onChange={e => {
+                                                    const newTime = formatTime24(hour12, minute, e.target.value);
+                                                    setFormData(prev => ({ ...prev, meetingTime: newTime }));
+                                                }}
+                                            >
+                                                <option value="AM">AM</option>
+                                                <option value="PM">PM</option>
+                                            </select>
+                                        </div>
+                                    );
+                                })()}
                             </div>
                         </>
                     )}
@@ -380,40 +500,55 @@ const LeadForm = ({ user }) => {
                             </div>
                             <div className="fade-in">
                                 <label style={labelStyle}>PREF. Time *</label>
-                                <div style={{ display: 'flex', gap: '8px' }}>
-                                    <select
-                                        className="input-field"
-                                        style={{ flex: 1 }}
-                                        value={formData.followupTime ? String(parseInt(formData.followupTime.split(':')[0])) : ''}
-                                        onChange={e => {
-                                            const h = e.target.value;
-                                            const m = formData.followupTime ? formData.followupTime.split(':')[1] || '00' : '00';
-                                            setFormData(prev => ({ ...prev, followupTime: h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '' }));
-                                        }}
-                                        required
-                                    >
-                                        <option value="" disabled hidden>Hour</option>
-                                        {Array.from({ length: 24 }).map((_, h) => {
-                                            const hour12 = h % 12 || 12;
-                                            const ampm = h < 12 ? 'AM' : 'PM';
-                                            return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
-                                        })}
-                                    </select>
-                                    <select
-                                        className="input-field"
-                                        style={{ flex: 1 }}
-                                        value={formData.followupTime ? formData.followupTime.split(':')[1] || '00' : '00'}
-                                        onChange={e => {
-                                            const m = e.target.value;
-                                            const h = formData.followupTime ? formData.followupTime.split(':')[0] || '00' : '00';
-                                            setFormData(prev => ({ ...prev, followupTime: `${h}:${m}` }));
-                                        }}
-                                    >
-                                        {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
-                                            <option key={m} value={m}>{m} min</option>
-                                        ))}
-                                    </select>
-                                </div>
+                                {(() => {
+                                    const { hour12, minute, ampm } = parseTime24(formData.followupTime);
+                                    return (
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={hour12}
+                                                onChange={e => {
+                                                    const newTime = formatTime24(e.target.value, minute, ampm);
+                                                    setFormData(prev => ({ ...prev, followupTime: newTime }));
+                                                }}
+                                                required
+                                            >
+                                                <option value="" disabled hidden>Hour</option>
+                                                {Array.from({ length: 12 }).map((_, i) => {
+                                                    const h = i + 1;
+                                                    return <option key={h} value={h}>{String(h).padStart(2, '0')}</option>;
+                                                })}
+                                            </select>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={minute}
+                                                onChange={e => {
+                                                    const newTime = formatTime24(hour12, e.target.value, ampm);
+                                                    setFormData(prev => ({ ...prev, followupTime: newTime }));
+                                                }}
+                                            >
+                                                {Array.from({ length: 60 }).map((_, i) => {
+                                                    const m = String(i).padStart(2, '0');
+                                                    return <option key={m} value={m}>{m} min</option>;
+                                                })}
+                                            </select>
+                                            <select
+                                                className="input-field"
+                                                style={{ flex: 1 }}
+                                                value={ampm}
+                                                onChange={e => {
+                                                    const newTime = formatTime24(hour12, minute, e.target.value);
+                                                    setFormData(prev => ({ ...prev, followupTime: newTime }));
+                                                }}
+                                            >
+                                                <option value="AM">AM</option>
+                                                <option value="PM">PM</option>
+                                            </select>
+                                        </div>
+                                    );
+                                })()}
                             </div>
                         </>
                     )}

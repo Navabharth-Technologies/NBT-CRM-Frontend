@@ -252,9 +252,9 @@ const AdminPanel = ({ user }) => {
             return;
         }
 
-        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-]?[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
         if (!emailRegex.test(newEmployee.email)) {
-            setFormError('Please enter a valid email address.');
+            setFormError('Please enter a valid email address (lowercase ending in .com).');
             return;
         }
 

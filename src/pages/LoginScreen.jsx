@@ -27,9 +27,9 @@ const LoginScreen = ({ role, onLogin }) => {
         setError('');
         setSuccess('');
 
-        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-]?[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
         if (!emailRegex.test(email)) {
-            setError('Please enter a valid email address.');
+            setError('Please enter a valid email address (lowercase ending in .com).');
             return;
         }
 
@@ -70,9 +70,9 @@ const LoginScreen = ({ role, onLogin }) => {
         setError('');
         setSuccess('');
 
-        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9]+([.-]?[a-zA-Z0-9]+)*\.[a-zA-Z]{2,}$/;
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
         if (!emailRegex.test(resetEmail)) {
-            setError('Please enter a valid email address.');
+            setError('Please enter a valid email address (lowercase ending in .com).');
             return;
         }
 

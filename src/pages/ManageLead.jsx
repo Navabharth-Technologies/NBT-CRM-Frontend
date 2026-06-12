@@ -16,6 +16,31 @@ const formatTo12Hr = (time24) => {
     return `${hours}:${minutes} ${ampm}`;
 };
 
+const parseTime24 = (time24) => {
+    if (!time24) return { hour12: '', minute: '00', ampm: 'AM' };
+    const [hStr, mStr] = time24.split(':');
+    let h = parseInt(hStr);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return {
+        hour12: String(h),
+        minute: mStr || '00',
+        ampm
+    };
+};
+
+const formatTime24 = (hour12, minute, ampm) => {
+    if (!hour12) return '';
+    let h = parseInt(hour12);
+    if (ampm === 'PM' && h !== 12) {
+        h += 12;
+    } else if (ampm === 'AM' && h === 12) {
+        h = 0;
+    }
+    const hStr = String(h).padStart(2, '0');
+    return `${hStr}:${minute || '00'}`;
+};
+
 const ManageLead = ({ user }) => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -641,7 +666,43 @@ const ManageLead = ({ user }) => {
         }
     };
     const handleSaveClientDetails = async () => {
-        if (!editFormData.fullName || !editFormData.phone) return alert('Name and Phone are required.');
+        if (!editFormData.fullName || !editFormData.phone || !editFormData.email || !editFormData.companyName || !editFormData.address) {
+            return alert('Please fill all mandatory fields (marked with *).');
+        }
+
+        // Phone: 10 digits, starts with 6-9
+        const phoneRegex = /^[6-9][0-9]{9}$/;
+        if (!phoneRegex.test(editFormData.phone)) {
+            return alert('Phone number must be 10 digits and start with 6, 7, 8, or 9.');
+        }
+
+        // Name: Letters and spaces only
+        const nameRegex = /^[A-Za-z\s]+$/;
+        if (!nameRegex.test(editFormData.fullName)) {
+            return alert('Full name should contain only letters and spaces.');
+        }
+
+        // Email validation (lowercase, must contain exactly one @ and end with .com)
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
+        if (!emailRegex.test(editFormData.email)) {
+            return alert('Please enter a valid email address (lowercase ending in .com).');
+        }
+
+        if (editFormData.companyName.trim().length < 3) {
+            return alert('Company Name must be at least 3 characters long.');
+        }
+        const companyRegex = /^[A-Za-z0-9\s.,&()'-]+$/;
+        if (!companyRegex.test(editFormData.companyName)) {
+            return alert('Company Name should contain only letters, numbers, spaces, and standard punctuation (.,&()\'-).');
+        }
+        if (/^\d+$/.test(editFormData.companyName.trim())) {
+            return alert('Company Name cannot be solely numeric.');
+        }
+
+        if (editFormData.address.trim().length < 10) {
+            return alert('Address must be at least 10 characters long.');
+        }
+
         setSubmitting(true);
         try {
             const res = await fetch(`${API_URL}/api/leads/${id}`, {
@@ -1164,40 +1225,55 @@ const ManageLead = ({ user }) => {
                                                 </div>
                                                 <div>
                                                     <label style={labelStyle}>PREF. Time *</label>
-                                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                                        <select
-                                                            className="input-field"
-                                                            style={{ flex: 1 }}
-                                                            value={followupTime ? String(parseInt(followupTime.split(':')[0])) : ''}
-                                                            onChange={e => {
-                                                                const h = e.target.value;
-                                                                const m = followupTime ? followupTime.split(':')[1] || '00' : '00';
-                                                                setFollowupTime(h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '');
-                                                            }}
-                                                            required
-                                                        >
-                                                            <option value="" disabled hidden>Hour</option>
-                                                            {Array.from({ length: 24 }).map((_, h) => {
-                                                                const hour12 = h % 12 || 12;
-                                                                const ampm = h < 12 ? 'AM' : 'PM';
-                                                                return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
-                                                            })}
-                                                        </select>
-                                                        <select
-                                                            className="input-field"
-                                                            style={{ flex: 1 }}
-                                                            value={followupTime ? followupTime.split(':')[1] || '00' : '00'}
-                                                            onChange={e => {
-                                                                const m = e.target.value;
-                                                                const h = followupTime ? followupTime.split(':')[0] || '00' : '00';
-                                                                setFollowupTime(`${h}:${m}`);
-                                                            }}
-                                                        >
-                                                            {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
-                                                                <option key={m} value={m}>{m} min</option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
+                                                    {(() => {
+                                                        const { hour12, minute, ampm } = parseTime24(followupTime);
+                                                        return (
+                                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                                <select
+                                                                    className="input-field"
+                                                                    style={{ flex: 1 }}
+                                                                    value={hour12}
+                                                                    onChange={e => {
+                                                                        const newTime = formatTime24(e.target.value, minute, ampm);
+                                                                        setFollowupTime(newTime);
+                                                                    }}
+                                                                    required
+                                                                >
+                                                                    <option value="" disabled hidden>Hour</option>
+                                                                    {Array.from({ length: 12 }).map((_, i) => {
+                                                                        const h = i + 1;
+                                                                        return <option key={h} value={h}>{String(h).padStart(2, '0')}</option>;
+                                                                    })}
+                                                                </select>
+                                                                <select
+                                                                    className="input-field"
+                                                                    style={{ flex: 1 }}
+                                                                    value={minute}
+                                                                    onChange={e => {
+                                                                        const newTime = formatTime24(hour12, e.target.value, ampm);
+                                                                        setFollowupTime(newTime);
+                                                                    }}
+                                                                >
+                                                                    {Array.from({ length: 60 }).map((_, i) => {
+                                                                        const m = String(i).padStart(2, '0');
+                                                                        return <option key={m} value={m}>{m} min</option>;
+                                                                    })}
+                                                                </select>
+                                                                <select
+                                                                    className="input-field"
+                                                                    style={{ flex: 1 }}
+                                                                    value={ampm}
+                                                                    onChange={e => {
+                                                                        const newTime = formatTime24(hour12, minute, e.target.value);
+                                                                        setFollowupTime(newTime);
+                                                                    }}
+                                                                >
+                                                                    <option value="AM">AM</option>
+                                                                    <option value="PM">PM</option>
+                                                                </select>
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </div>
                                             </div>
                                         )}
@@ -1540,16 +1616,16 @@ const ManageLead = ({ user }) => {
                         <label style={labelStyle}>Full Name *</label>
                         <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.fullName} onChange={e => setEditFormData({...editFormData, fullName: stripEmojis(e.target.value)})} placeholder="Client Name" />
                         
-                        <label style={labelStyle}>Company Name</label>
+                        <label style={labelStyle}>Company Name *</label>
                         <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.companyName} onChange={e => setEditFormData({...editFormData, companyName: stripEmojis(e.target.value)})} placeholder="Company Name" />
                         
                         <label style={labelStyle}>Phone Number *</label>
                         <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.phone} onChange={e => setEditFormData({...editFormData, phone: e.target.value.replace(/[^0-9]/g, '').substring(0,10)})} placeholder="10 Digit Number" />
                         
-                        <label style={labelStyle}>Email Address</label>
+                        <label style={labelStyle}>Email Address *</label>
                         <input type="email" className="input-field" style={{ marginBottom: '15px' }} value={editFormData.email} onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '')})} placeholder="Email Address" />
 
-                        <label style={labelStyle}>Address</label>
+                        <label style={labelStyle}>Address *</label>
                         <textarea className="input-field" style={{ height: '80px', marginBottom: '20px' }} value={editFormData.address} onChange={e => setEditFormData({...editFormData, address: stripEmojis(e.target.value)})} placeholder="Full Address" />
                         
                         <div style={{ display: 'flex', gap: '10px' }}>

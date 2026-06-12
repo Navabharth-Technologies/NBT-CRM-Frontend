@@ -15,6 +15,31 @@ const formatTo12Hr = (time24) => {
     return `${hours}:${minutes} ${ampm}`;
 };
 
+const parseTime24 = (time24) => {
+    if (!time24) return { hour12: '', minute: '00', ampm: 'AM' };
+    const [hStr, mStr] = time24.split(':');
+    let h = parseInt(hStr);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return {
+        hour12: String(h),
+        minute: mStr || '00',
+        ampm
+    };
+};
+
+const formatTime24 = (hour12, minute, ampm) => {
+    if (!hour12) return '';
+    let h = parseInt(hour12);
+    if (ampm === 'PM' && h !== 12) {
+        h += 12;
+    } else if (ampm === 'AM' && h === 12) {
+        h = 0;
+    }
+    const hStr = String(h).padStart(2, '0');
+    return `${hStr}:${minute || '00'}`;
+};
+
 const CallFollowupManage = ({ user }) => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -247,40 +272,55 @@ const CallFollowupManage = ({ user }) => {
                                     </div>
                                     <div>
                                         <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> Meeting Time *</label>
-                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                            <select
-                                                className="input-field"
-                                                style={{ flex: 1 }}
-                                                value={meetingTime ? String(parseInt(meetingTime.split(':')[0])) : ''}
-                                                onChange={e => {
-                                                    const h = e.target.value;
-                                                    const m = meetingTime ? meetingTime.split(':')[1] || '00' : '00';
-                                                    setMeetingTime(h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '');
-                                                }}
-                                                required={status === 'Interested'}
-                                            >
-                                                <option value="" disabled hidden>Hour</option>
-                                                {Array.from({ length: 24 }).map((_, h) => {
-                                                    const hour12 = h % 12 || 12;
-                                                    const ampm = h < 12 ? 'AM' : 'PM';
-                                                    return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
-                                                })}
-                                            </select>
-                                            <select
-                                                className="input-field"
-                                                style={{ flex: 1 }}
-                                                value={meetingTime ? meetingTime.split(':')[1] || '00' : '00'}
-                                                onChange={e => {
-                                                    const m = e.target.value;
-                                                    const h = meetingTime ? meetingTime.split(':')[0] || '00' : '00';
-                                                    setMeetingTime(`${h}:${m}`);
-                                                }}
-                                            >
-                                                {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
-                                                    <option key={m} value={m}>{m} min</option>
-                                                ))}
-                                            </select>
-                                        </div>
+                                        {(() => {
+                                            const { hour12, minute, ampm } = parseTime24(meetingTime);
+                                            return (
+                                                <div style={{ display: 'flex', gap: '8px' }}>
+                                                    <select
+                                                        className="input-field"
+                                                        style={{ flex: 1 }}
+                                                        value={hour12}
+                                                        onChange={e => {
+                                                            const newTime = formatTime24(e.target.value, minute, ampm);
+                                                            setMeetingTime(newTime);
+                                                        }}
+                                                        required={status === 'Interested'}
+                                                    >
+                                                        <option value="" disabled hidden>Hour</option>
+                                                        {Array.from({ length: 12 }).map((_, i) => {
+                                                            const h = i + 1;
+                                                            return <option key={h} value={h}>{String(h).padStart(2, '0')}</option>;
+                                                        })}
+                                                    </select>
+                                                    <select
+                                                        className="input-field"
+                                                        style={{ flex: 1 }}
+                                                        value={minute}
+                                                        onChange={e => {
+                                                            const newTime = formatTime24(hour12, e.target.value, ampm);
+                                                            setMeetingTime(newTime);
+                                                        }}
+                                                    >
+                                                        {Array.from({ length: 60 }).map((_, i) => {
+                                                            const m = String(i).padStart(2, '0');
+                                                            return <option key={m} value={m}>{m} min</option>;
+                                                        })}
+                                                    </select>
+                                                    <select
+                                                        className="input-field"
+                                                        style={{ flex: 1 }}
+                                                        value={ampm}
+                                                        onChange={e => {
+                                                            const newTime = formatTime24(hour12, minute, e.target.value);
+                                                            setMeetingTime(newTime);
+                                                        }}
+                                                    >
+                                                        <option value="AM">AM</option>
+                                                        <option value="PM">PM</option>
+                                                    </select>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 </div>
                             </>
@@ -297,40 +337,55 @@ const CallFollowupManage = ({ user }) => {
                                 </div>
                                 <div>
                                     <label style={labelStyle}><Clock size={14} style={{ marginRight: '5px' }} /> PREF. Time *</label>
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <select
-                                            className="input-field"
-                                            style={{ flex: 1 }}
-                                            value={followupTime ? String(parseInt(followupTime.split(':')[0])) : ''}
-                                            onChange={e => {
-                                                const h = e.target.value;
-                                                const m = followupTime ? followupTime.split(':')[1] || '00' : '00';
-                                                setFollowupTime(h !== '' ? `${String(h).padStart(2,'0')}:${m}` : '');
-                                            }}
-                                            required
-                                        >
-                                            <option value="" disabled hidden>Hour</option>
-                                            {Array.from({ length: 24 }).map((_, h) => {
-                                                const hour12 = h % 12 || 12;
-                                                const ampm = h < 12 ? 'AM' : 'PM';
-                                                return <option key={h} value={h}>{`${hour12} ${ampm}`}</option>;
-                                            })}
-                                        </select>
-                                        <select
-                                            className="input-field"
-                                            style={{ flex: 1 }}
-                                            value={followupTime ? followupTime.split(':')[1] || '00' : '00'}
-                                            onChange={e => {
-                                                const m = e.target.value;
-                                                const h = followupTime ? followupTime.split(':')[0] || '00' : '00';
-                                                setFollowupTime(`${h}:${m}`);
-                                            }}
-                                        >
-                                            {['00','05','10','15','20','25','30','35','40','45','50','55'].map(m => (
-                                                <option key={m} value={m}>{m} min</option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                    {(() => {
+                                        const { hour12, minute, ampm } = parseTime24(followupTime);
+                                        return (
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <select
+                                                    className="input-field"
+                                                    style={{ flex: 1 }}
+                                                    value={hour12}
+                                                    onChange={e => {
+                                                        const newTime = formatTime24(e.target.value, minute, ampm);
+                                                        setFollowupTime(newTime);
+                                                    }}
+                                                    required
+                                                >
+                                                    <option value="" disabled hidden>Hour</option>
+                                                    {Array.from({ length: 12 }).map((_, i) => {
+                                                        const h = i + 1;
+                                                        return <option key={h} value={h}>{String(h).padStart(2, '0')}</option>;
+                                                    })}
+                                                </select>
+                                                <select
+                                                    className="input-field"
+                                                    style={{ flex: 1 }}
+                                                    value={minute}
+                                                    onChange={e => {
+                                                        const newTime = formatTime24(hour12, e.target.value, ampm);
+                                                        setFollowupTime(newTime);
+                                                    }}
+                                                >
+                                                    {Array.from({ length: 60 }).map((_, i) => {
+                                                        const m = String(i).padStart(2, '0');
+                                                        return <option key={m} value={m}>{m} min</option>;
+                                                    })}
+                                                </select>
+                                                <select
+                                                    className="input-field"
+                                                    style={{ flex: 1 }}
+                                                    value={ampm}
+                                                    onChange={e => {
+                                                        const newTime = formatTime24(hour12, minute, e.target.value);
+                                                        setFollowupTime(newTime);
+                                                    }}
+                                                >
+                                                    <option value="AM">AM</option>
+                                                    <option value="PM">PM</option>
+                                                </select>
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
                             </div>
                         )}

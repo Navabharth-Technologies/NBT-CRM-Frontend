@@ -471,14 +471,14 @@ const Dashboard = ({ user, onLogout }) => {
                                                           axisLine={false}
                                                           tickLine={false}
                                                           tick={{ fontSize: 11, fill: '#94a3b8' }}
-                                                          tickFormatter={(val) => val ? val.split('-').reverse().join('-') : ''}
+                                                          tickFormatter={(val) => val ? val.split('-').reverse().slice(0, 2).join('-') : ''}
                                                           padding={{ left: 20, right: 20 }}
                                                           interval="preserveStartEnd"
                                                       />
                                                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94a3b8' }} tickMargin={10} />
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                                                        labelFormatter={(label) => label ? label.split('-').reverse().join('-') : ''}
+                                                        labelFormatter={(label) => label ? label.split('-').reverse().slice(0, 2).join('-') : ''}
                                                     />
                                                     <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
                                                     <Bar dataKey="interested" name="Interested" fill="#6366f1" radius={[4, 4, 0, 0]} />
@@ -519,7 +519,7 @@ const Dashboard = ({ user, onLogout }) => {
                                                           axisLine={false}
                                                           tickLine={false}
                                                           tick={{ fontSize: 11, fill: '#94a3b8' }}
-                                                          tickFormatter={(val) => val ? val.split('-').reverse().join('-') : ''}
+                                                          tickFormatter={(val) => val ? val.split('-').reverse().slice(0, 2).join('-') : ''}
                                                           padding={{ left: 20, right: 20 }}
                                                           interval="preserveStartEnd"
                                                       />
@@ -527,7 +527,7 @@ const Dashboard = ({ user, onLogout }) => {
                                                     <ReTooltip
                                                         contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                                                         formatter={(val) => [`₹${val.toLocaleString()}`, '']}
-                                                        labelFormatter={(label) => label ? label.split('-').reverse().join('-') : ''}
+                                                        labelFormatter={(label) => label ? label.split('-').reverse().slice(0, 2).join('-') : ''}
                                                     />
                                                     <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
                                                     <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#10b981" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={3} />
