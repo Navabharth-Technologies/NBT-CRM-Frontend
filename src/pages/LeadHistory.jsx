@@ -117,7 +117,7 @@ const LeadHistory = ({ user }) => {
             margin: { top: 45 }
         });
 
-        await savePDF(doc, `Lead_History_${filterStatus}_${new Date().toISOString().split('T')[0]}.pdf`);
+        await savePDF(doc, `Lead_History_${filterStatus}_${dateStr}.pdf`);
     };
 
     if (loading) return <div style={{ height: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Loader size={40} className="spin" color="#6366f1" /></div>;
