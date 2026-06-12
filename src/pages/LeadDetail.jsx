@@ -197,7 +197,7 @@ const LeadDetail = ({ user }) => {
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
                                                     <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                                         <span style={IR}><Calendar size={13} /> {new Date(m.MeetingDate).toLocaleDateString('en-GB')}</span>
-                                                        <span style={IR}><Clock size={13} /> {m.MeetingTime?.substring(0, 5)}</span>
+                                                        <span style={IR}><Clock size={13} /> {m.MeetingTime}</span>
                                                     </div>
                                                     <span style={{ fontSize: '0.78rem', fontWeight: '700', color: '#6366f1' }}>{m.InterestLevel}</span>
                                                 </div>
