@@ -147,8 +147,7 @@ h4 {
 
 .search-input {
     width: 100%;
-    padding: 14px !important;
-    text-align: center;
+    padding: 14px 14px 14px 44px !important;
     background: white;
     border: 1px solid var(--border-color) !important;
     border-radius: 12px;
@@ -588,13 +587,7 @@ div:has(> table) > table {
 .hide-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 .hide-scrollbar { -ms-overflow-style: auto; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 
-/* Make search bar width static on desktop */
-@media (min-width: 1025px) {
-    .responsive-filter-bar > div:has(> .search-input) {
-        flex: none !important;
-        width: 320px !important;
-    }
-}
+
 
 textarea {
     resize: none;
@@ -612,8 +605,4 @@ textarea::-webkit-scrollbar {
 }
 .modal-content::-webkit-scrollbar {
     display: none !important;
-}
-
-.responsive-filter-bar svg.lucide-search {
-    display: none !important;
-}
+}

@@ -54,8 +54,8 @@ const ClientList = ({ user }) => {
                         <p className="client-list-subtitle" style={{ color: '#64748b', marginTop: '0', paddingLeft: '26px', margin: 0, fontSize: '0.9rem' }}>Manage all successfully converted and partially paid leads (Clients).</p>
                     </div>
                     <div className="total-clients-card">
-                        <p style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase', marginBottom: '4px', margin: 0 }}>Total Clients</p>
-                        <h2 style={{ color: '#10b981', margin: 0, fontWeight: '800', lineHeight: 1.2 }}>{clients.length}</h2>
+                        <p style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase', margin: 0 }}>Total Clients:</p>
+                        <h2 style={{ color: '#10b981', margin: 0, fontWeight: '800', fontSize: '1.2rem', lineHeight: 1.2 }}>{clients.length}</h2>
                     </div>
                 </header>
 
@@ -177,9 +177,10 @@ const ClientList = ({ user }) => {
                     background: white;
                     border-radius: 16px;
                     border: 1px solid #e2e8f0;
-                    display: inline-block;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
                     box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-                    text-align: right;
                     flex-shrink: 0;
                 }
                 .glass-card { background: white; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; transition: 0.3s; }
