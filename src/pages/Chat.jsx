@@ -193,7 +193,7 @@ const Chat = ({ user }) => {
                                             fontWeight: 'bold',
                                             boxShadow: '0 2px 5px rgba(0,0,0,0.2)'
                                         }}>
-                                            {unreadCounts[contact.UserID] > 9 ? '9+' : unreadCounts[contact.UserID]}
+                                            {unreadCounts[contact.UserID]}
                                         </span>
                                     )}
                                 </div>

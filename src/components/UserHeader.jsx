@@ -157,7 +157,7 @@ const UserHeader = ({ user, title, onLogout, onToggleSidebar }) => {
                                     border: '2px solid white',
                                     fontWeight: 'bold'
                                 }}>
-                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                    {unreadCount}
                                 </span>
                             )}
                         </div>
