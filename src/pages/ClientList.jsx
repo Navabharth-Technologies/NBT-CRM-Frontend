@@ -54,8 +54,8 @@ const ClientList = ({ user }) => {
                         <p className="client-list-subtitle" style={{ color: '#64748b', marginTop: '0', paddingLeft: '26px', margin: 0, fontSize: '0.9rem' }}>Manage all successfully converted and partially paid leads (Clients).</p>
                     </div>
                     <div className="total-clients-card">
-                        <p style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase', margin: 0 }}>Total Clients:</p>
-                        <h2 style={{ color: '#10b981', margin: 0, fontWeight: '800', fontSize: '1.2rem', lineHeight: 1.2 }}>{clients.length}</h2>
+                        <span className="total-clients-label" style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: '800', textTransform: 'uppercase' }}>Total Clients:</span>
+                        <span className="total-clients-value" style={{ color: '#10b981', fontWeight: '800', fontSize: '1.2rem', lineHeight: 1 }}>{clients.length}</span>
                     </div>
                 </header>
 
@@ -178,7 +178,7 @@ const ClientList = ({ user }) => {
                     border-radius: 16px;
                     border: 1px solid #e2e8f0;
                     display: flex;
-                    align-items: center;
+                    align-items: baseline;
                     gap: 8px;
                     box-shadow: 0 4px 12px rgba(0,0,0,0.02);
                     flex-shrink: 0;
@@ -221,10 +221,10 @@ const ClientList = ({ user }) => {
                         padding: 8px 16px;
                         border-radius: 12px;
                     }
-                    .total-clients-card p {
+                    .total-clients-label {
                         font-size: 0.65rem !important;
                     }
-                    .total-clients-card h2 {
+                    .total-clients-value {
                         font-size: 1.2rem !important;
                     }
                 }
