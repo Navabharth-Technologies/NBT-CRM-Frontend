@@ -34,6 +34,13 @@ const formatTime24 = (hour12, minute, ampm) => {
 const LeadForm = ({ user }) => {
     const navigate = useNavigate();
     const location = useLocation();
+    const getRedirectPath = () => {
+        const params = new URLSearchParams(location.search);
+        const fromParam = params.get('from');
+        if (fromParam === 'dashboard') return '/dashboard';
+        if (fromParam === 'leads') return '/leads';
+        return location.state?.from || '/leads';
+    };
     const [formData, setFormData] = useState({
         fullName: '',
         phone: '',
@@ -267,7 +274,7 @@ const LeadForm = ({ user }) => {
                 return;
             }
             alert('Lead created successfully!');
-            navigate(location.state?.from || '/leads', { replace: true });
+            navigate(getRedirectPath(), { replace: true });
         } catch (err) {
             setSubmitError('Cannot connect to server. Is the backend running?');
         }
@@ -281,7 +288,7 @@ const LeadForm = ({ user }) => {
             <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, overflowY: 'auto' }}>
                 <header className="responsive-header">
                     <h1>Lead Creation Form</h1>
-                    <button onClick={() => navigate(location.state?.from || '/leads', { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Exit</button>
+                    <button onClick={() => navigate(getRedirectPath(), { replace: true })} className="btn-secondary" style={{ padding: '10px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>Exit</button>
                 </header>
 
                 {submitError && (

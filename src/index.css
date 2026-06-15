@@ -1,4 +1,5 @@
 :root {
+    color-scheme: light;
     --primary: #4f46e5;
     --primary-hover: #4338ca;
     --secondary: #ec4899;
@@ -143,6 +144,15 @@ h4 {
 
 .input-field:focus {
     border-color: var(--primary);
+}
+
+select.input-field {
+    transition: none !important;
+}
+
+select option {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
 }
 
 .search-input {
@@ -416,6 +426,8 @@ div:has(> table) > table {
     /* Override padding for forms or cards */
     .glass-card {
         padding: 16px !important;
+        backdrop-filter: none !important;
+        background: #ffffff !important;
     }
 
     /* Allow horizontal scrolling for table parent containers on narrow viewports */
@@ -541,6 +553,8 @@ div:has(> table) > table {
     .glass-card {
         max-width: 100% !important;
         box-sizing: border-box !important;
+        backdrop-filter: none !important;
+        background: #ffffff !important;
     }
     .search-input {
         max-width: 100% !important;

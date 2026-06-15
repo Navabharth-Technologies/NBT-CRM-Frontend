@@ -211,7 +211,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         <button onClick={fetchLeads} style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.3)', padding: '10px 14px', borderRadius: '8px', cursor: 'pointer' }}>
                             <RefreshCw size={16} />
                         </button>
-                        <button className="btn-primary" onClick={() => navigate('/leads/new', { state: { from: '/leads' } })}>+ New Lead</button>
+                        <button className="btn-primary" onClick={() => navigate('/leads/new?from=leads', { state: { from: '/leads' } })}>+ New Lead</button>
                         {user?.role === 'Call Executive' && (
                             <>
                                 <input

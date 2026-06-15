@@ -35,6 +35,43 @@ export const savePDF = async (doc, filename) => {
       // Fallback to normal save
       doc.save(filename);
     }
+  } else if (window.Capacitor) {
+    // Capacitor (Android/iOS Tablet/Mobile)
+    try {
+      const confirmSave = window.confirmDialog
+        ? await window.confirmDialog(`Do you want to download this PDF?\nFile Name: ${filename}`, 'Download', 'Cancel')
+        : window.confirm(`Do you want to download this PDF?\nFile Name: ${filename}`);
+
+      if (!confirmSave) {
+        return;
+      }
+
+      const base64 = doc.output('datauristring').split(',')[1];
+      const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+      const token = localStorage.getItem('crm_token');
+
+      const res = await fetch(`${API_URL}/api/stats/upload-pdf`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token || ''}`
+        },
+        body: JSON.stringify({ filename, base64 })
+      });
+
+      if (!res.ok) throw new Error('Upload failed');
+      const data = await res.json();
+
+      if (data.success && data.url) {
+        const downloadUrl = `${API_URL}${data.url}`;
+        window.open(downloadUrl, '_system');
+      } else {
+        throw new Error('Invalid server response');
+      }
+    } catch (err) {
+      console.error('Capacitor PDF download error:', err);
+      alert('Failed to download PDF on mobile.');
+    }
   } else {
     // Normal web browser download
     doc.save(filename);
