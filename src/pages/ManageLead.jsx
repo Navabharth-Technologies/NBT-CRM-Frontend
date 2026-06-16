@@ -1036,7 +1036,7 @@ const ManageLead = ({ user }) => {
                                     {(lead.Status === 'Quotation' || lead.Status === 'Quotation Done' || lead.Status === 'Due Payment') && (
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', flex: 1 }}>
                                             <button className="btn-primary" style={{ background: '#10b981', width: '100%' }} onClick={openPaymentModal}>
-                                                <CreditCard size={18} /> {lead.Status === 'Due Payment' ? 'Receive Balance Payment' : 'Receive Payments'}
+                                                <CreditCard size={window.Capacitor ? 24 : 18} /> {lead.Status === 'Due Payment' ? 'Receive Balance Payment' : 'Receive Payments'}
                                             </button>
                                             {user?.role === 'Team Lead' && (lead.Status === 'Quotation' || lead.Status === 'Quotation Done') && (
                                                 <button className="btn-primary" style={{ background: '#ef4444', width: '100%' }} onClick={() => setShowRejectModal(true)}>
