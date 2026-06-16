@@ -1,3 +1,5 @@
+import { Browser } from '@capacitor/browser';
+
 /**
  * savePDF - Smart PDF saver that works in both Electron and browser.
  *
@@ -64,7 +66,7 @@ export const savePDF = async (doc, filename) => {
 
       if (data.success && data.url) {
         const downloadUrl = `${API_URL}${data.url}`;
-        window.open(downloadUrl, '_system');
+        await Browser.open({ url: downloadUrl });
       } else {
         throw new Error('Invalid server response');
       }
