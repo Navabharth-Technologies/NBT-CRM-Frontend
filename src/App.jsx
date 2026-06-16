@@ -69,6 +69,64 @@ function App() {
         return () => window.removeEventListener('update_chat_badge', handleUpdateChatBadge);
     }, []);
 
+    // Global listener to close select dropdowns when clicked again on mobile/tablet (Capacitor)
+    useEffect(() => {
+        if (!window.Capacitor) return;
+
+        let lastFocusTarget = null;
+        let lastFocusTime = 0;
+
+        const handleFocus = (e) => {
+            if (e.target && e.target.tagName === 'SELECT') {
+                lastFocusTarget = e.target;
+                lastFocusTime = Date.now();
+            }
+        };
+
+        const handleBlur = (e) => {
+            if (e.target && e.target.tagName === 'SELECT') {
+                if (lastFocusTarget === e.target) {
+                    lastFocusTarget = null;
+                    lastFocusTime = 0;
+                }
+            }
+        };
+
+        const handleChange = (e) => {
+            if (e.target && e.target.tagName === 'SELECT') {
+                e.target.blur();
+            }
+        };
+
+        const handleSelectToggle = (e) => {
+            if (e.target && e.target.tagName === 'SELECT') {
+                const now = Date.now();
+                // If the select is already focused and was focused more than 300ms ago
+                if (document.activeElement === e.target && lastFocusTarget === e.target && (now - lastFocusTime) > 300) {
+                    e.preventDefault();
+                    e.target.blur();
+                }
+            } else if (document.activeElement && document.activeElement.tagName === 'SELECT') {
+                // If clicking outside the focused select, blur the select immediately
+                document.activeElement.blur();
+            }
+        };
+
+        document.addEventListener('focus', handleFocus, { capture: true });
+        document.addEventListener('blur', handleBlur, { capture: true });
+        document.addEventListener('change', handleChange, { capture: true });
+        document.addEventListener('touchstart', handleSelectToggle, { capture: true, passive: false });
+        document.addEventListener('mousedown', handleSelectToggle, { capture: true });
+
+        return () => {
+            document.removeEventListener('focus', handleFocus, { capture: true });
+            document.removeEventListener('blur', handleBlur, { capture: true });
+            document.removeEventListener('change', handleChange, { capture: true });
+            document.removeEventListener('touchstart', handleSelectToggle, { capture: true });
+            document.removeEventListener('mousedown', handleSelectToggle, { capture: true });
+        };
+    }, []);
+
     // Physical back button navigation for Android (registered once on mount)
     useEffect(() => {
         let backListener;
