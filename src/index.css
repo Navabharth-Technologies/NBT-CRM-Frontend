@@ -438,8 +438,8 @@ div:has(> table) > table {
         -webkit-overflow-scrolling: touch;
     }
 
-    .manage-lead-header-left {
-        flex-direction: column-reverse !important;
+    .responsive-header > .manage-lead-header-left {
+        flex-direction: column !important;
         align-items: flex-start !important;
     }
 }
