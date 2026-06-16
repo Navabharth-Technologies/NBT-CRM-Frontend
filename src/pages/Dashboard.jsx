@@ -426,7 +426,7 @@ const Dashboard = ({ user, onLogout }) => {
                                     </button>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>From:</label>
-                                        <div style={{ position: 'relative', width: '160px' }}>
+                                        <div style={{ position: 'relative', width: '170px' }}>
                                             <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                             <input
                                                 type="date"
@@ -439,7 +439,7 @@ const Dashboard = ({ user, onLogout }) => {
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>To:</label>
-                                        <div style={{ position: 'relative', width: '160px' }}>
+                                        <div style={{ position: 'relative', width: '170px' }}>
                                             <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                             <input
                                                 type="date"

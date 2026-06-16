@@ -123,14 +123,14 @@ const TimeLogs = ({ user }) => {
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#64748b' }}>From</label>
-                            <div style={{ position: 'relative', width: '140px' }}>
+                            <div style={{ position: 'relative', width: '170px' }}>
                                 <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                 <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ padding: '6px 10px 6px 30px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', width: '100%', boxSizing: 'border-box' }} />
                             </div>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             <label style={{ fontSize: '0.7rem', fontWeight: '700', color: '#64748b' }}>To</label>
-                            <div style={{ position: 'relative', width: '140px' }}>
+                            <div style={{ position: 'relative', width: '170px' }}>
                                 <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
                                 <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={{ padding: '6px 10px 6px 30px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', width: '100%', boxSizing: 'border-box' }} />
                             </div>
