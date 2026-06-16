@@ -437,6 +437,11 @@ div:has(> table) > table {
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
     }
+
+    .manage-lead-header-left {
+        flex-direction: column-reverse !important;
+        align-items: flex-start !important;
+    }
 }
 
 @media (max-width: 600px) {

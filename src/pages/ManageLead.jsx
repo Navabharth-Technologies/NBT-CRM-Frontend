@@ -879,7 +879,7 @@ const ManageLead = ({ user }) => {
 
             <div className="page-main-container" style={{ maxWidth: '100%', boxSizing: 'border-box', flex: 1, width: '100%' }}>
                 <header className="responsive-header">
-                    <div>
+                    <div className="manage-lead-header-left">
                         {(() => {
                             let backPath = location.state?.from || '/leads';
                             let backLabel = location.state?.label || 'Leads';
