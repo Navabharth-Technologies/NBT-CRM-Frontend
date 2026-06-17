@@ -1,4 +1,5 @@
 import { Browser } from '@capacitor/browser';
+import { Filesystem, Directory } from '@capacitor/filesystem';
 
 /**
  * savePDF - Smart PDF saver that works in both Electron and browser.
@@ -50,34 +51,28 @@ export const savePDF = async (doc, filename, options = {}) => {
       }
 
       const base64 = doc.output('datauristring').split(',')[1];
-      const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
-      const token = localStorage.getItem('crm_token');
+      
+      try {
+        const permResult = await Filesystem.checkPermissions();
+        if (permResult.publicStorage !== 'granted') {
+          await Filesystem.requestPermissions();
+        }
+      } catch (permErr) {
+        console.warn('Filesystem permissions check failed, writing anyway...', permErr);
+      }
 
-      const res = await fetch(`${API_URL}/api/stats/upload-pdf`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token || ''}`
-        },
-        body: JSON.stringify({ filename, base64 })
+      const writeResult = await Filesystem.writeFile({
+        path: filename,
+        data: base64,
+        directory: Directory.Documents,
+        recursive: true
       });
 
-      if (!res.ok) throw new Error('Upload failed');
-      const data = await res.json();
-
-      if (data.success && data.url) {
-        const downloadUrl = `${API_URL}${data.url}`;
-        if (options.returnUrl) {
-          return downloadUrl;
-        }
-        await Browser.open({ url: downloadUrl });
-        return downloadUrl;
-      } else {
-        throw new Error('Invalid server response');
-      }
+      alert(`✅ PDF saved to Documents folder:\n${filename}`);
+      return writeResult.uri;
     } catch (err) {
       console.error('Capacitor PDF download error:', err);
-      alert('Failed to download PDF on mobile.');
+      alert('Failed to download PDF on mobile: ' + err.message);
       return null;
     }
   } else {

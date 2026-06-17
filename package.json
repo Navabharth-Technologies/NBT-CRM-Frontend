@@ -12,7 +12,8 @@
     "build-electron": "npm run build && electron-builder"
   },
   "dependencies": {
-    "@capacitor/browser": "^8.0.3"
+    "@capacitor/browser": "^8.0.3",
+    "@capacitor/filesystem": "^8.1.2"
   },
   "description": "",
   "main": "electron/main.js",
