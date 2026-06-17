@@ -70,6 +70,12 @@ const LeadList = ({ user, isMyCreated }) => {
         const file = e.target.files[0];
         if (!file) return;
 
+        if (!file.name.toLowerCase().endsWith('.csv')) {
+            alert('Please select a valid CSV file (ending in .csv).');
+            e.target.value = '';
+            return;
+        }
+
         const confirm = window.confirmDialog
             ? await window.confirmDialog(`Are you sure you want to import leads from "${file.name}"?`, 'Import', 'Cancel')
             : window.confirm(`Are you sure you want to import leads from "${file.name}"?`);
@@ -80,15 +86,36 @@ const LeadList = ({ user, isMyCreated }) => {
         }
 
         setImporting(true);
-        const formData = new FormData();
-        formData.append('file', file);
 
         try {
-            const res = await fetch(`${API_URL}/api/leads/import`, {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
-                body: formData
-            });
+            let res;
+            if (window.Capacitor) {
+                // Read CSV file locally to bypass content:// URI fetch issues on Capacitor/Android
+                const csvText = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => resolve(event.target.result);
+                    reader.onerror = (err) => reject(err);
+                    reader.readAsText(file);
+                });
+
+                res = await fetch(`${API_URL}/api/leads/import`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                    },
+                    body: JSON.stringify({ csvText, filename: file.name })
+                });
+            } else {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                res = await fetch(`${API_URL}/api/leads/import`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
+                    body: formData
+                });
+            }
 
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Import failed');
@@ -213,16 +240,24 @@ const LeadList = ({ user, isMyCreated }) => {
                         </button>
                         <button className="btn-primary" onClick={() => navigate('/leads/new?from=leads', { state: { from: '/leads' } })}>+ New Lead</button>
                         {user?.role === 'Call Executive' && (
-                            <>
+                            <div style={{ position: 'relative', overflow: 'hidden', display: 'inline-block' }}>
                                 <input
                                     type="file"
-                                    accept=".csv"
                                     id="csvImport"
-                                    style={{ display: 'none' }}
+                                    style={{
+                                        position: 'absolute',
+                                        top: 0,
+                                        left: 0,
+                                        width: '100%',
+                                        height: '100%',
+                                        opacity: 0,
+                                        cursor: importing ? 'not-allowed' : 'pointer',
+                                        zIndex: 10,
+                                        pointerEvents: importing ? 'none' : 'auto'
+                                    }}
                                     onChange={handleImport}
                                 />
                                 <button
-                                    onClick={() => document.getElementById('csvImport').click()}
                                     disabled={importing}
                                     style={{
                                         background: 'rgba(16,185,129,0.1)',
@@ -240,7 +275,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                     {importing ? <Loader size={16} className="spin" /> : <Upload size={16} />}
                                     {importing ? 'Importing...' : 'Import CSV'}
                                 </button>
-                            </>
+                            </div>
                         )}
                         <button
                             onClick={() => { setSelectMode(!selectMode); setSelectedLeads([]); }}

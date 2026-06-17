@@ -27,8 +27,11 @@ const LoginScreen = ({ role, onLogin }) => {
         setError('');
         setSuccess('');
 
+        const trimmedEmail = email.trim().replace(/\s/g, '');
+        setEmail(trimmedEmail);
+
         const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
-        if (!emailRegex.test(email)) {
+        if (!emailRegex.test(trimmedEmail)) {
             setError('Please enter a valid email address (lowercase ending in .com).');
             return;
         }
@@ -38,7 +41,7 @@ const LoginScreen = ({ role, onLogin }) => {
             const res = await fetch(`${API_URL}/api/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password, role })
+                body: JSON.stringify({ email: trimmedEmail, password, role })
             });
             const data = await res.json();
             if (!res.ok) {
@@ -70,8 +73,11 @@ const LoginScreen = ({ role, onLogin }) => {
         setError('');
         setSuccess('');
 
+        const trimmedResetEmail = resetEmail.trim().replace(/\s/g, '');
+        setResetEmail(trimmedResetEmail);
+
         const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
-        if (!emailRegex.test(resetEmail)) {
+        if (!emailRegex.test(trimmedResetEmail)) {
             setError('Please enter a valid email address (lowercase ending in .com).');
             return;
         }
@@ -81,7 +87,7 @@ const LoginScreen = ({ role, onLogin }) => {
             const res = await fetch(`${API_URL}/api/auth/admin/forgot-password`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: resetEmail })
+                body: JSON.stringify({ email: trimmedResetEmail })
             });
             const data = await res.json();
             if (!res.ok) {
@@ -117,7 +123,7 @@ const LoginScreen = ({ role, onLogin }) => {
             const res = await fetch(`${API_URL}/api/auth/admin/reset-password`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: resetEmail, otp, newPassword })
+                body: JSON.stringify({ email: resetEmail.trim(), otp, newPassword })
             });
             const data = await res.json();
             if (!res.ok) {
@@ -206,11 +212,13 @@ const LoginScreen = ({ role, onLogin }) => {
                             <div style={inputWrapperStyle}>
                                 <Mail size={18} style={inputIconStyle} />
                                 <input
-                                    type="email"
+                                    type="text"
                                     className="premium-input"
                                     placeholder="admin@company.com"
                                     value={resetEmail}
                                     onChange={e => setResetEmail(stripEmojis(e.target.value).toLowerCase().replace(/\s/g, ''))}
+                                    onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
+                                    onBlur={() => setResetEmail(prev => prev.trim().replace(/\s/g, ''))}
                                     required
                                 />
                             </div>
@@ -278,11 +286,13 @@ const LoginScreen = ({ role, onLogin }) => {
                             <div style={inputWrapperStyle}>
                                 <Mail size={18} style={inputIconStyle} />
                                 <input
-                                    type="email"
+                                    type="text"
                                     className="premium-input"
                                     placeholder="name@company.com"
                                     value={email}
                                     onChange={e => setEmail(stripEmojis(e.target.value).toLowerCase().replace(/\s/g, ''))}
+                                    onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
+                                    onBlur={() => setEmail(prev => prev.trim().replace(/\s/g, ''))}
                                     required
                                 />
                             </div>

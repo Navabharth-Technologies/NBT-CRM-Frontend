@@ -286,8 +286,9 @@ const AdminPanel = ({ user }) => {
             return;
         }
 
+        const cleanedEmail = newEmployee.email.trim().replace(/\s/g, '');
         const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
-        if (!emailRegex.test(newEmployee.email)) {
+        if (!emailRegex.test(cleanedEmail)) {
             setFormError('Please enter a valid email address (lowercase ending in .com).');
             return;
         }
@@ -306,10 +307,11 @@ const AdminPanel = ({ user }) => {
             const url = isEditing ? `${API_URL}/api/users/${editingUserId}` : `${API_URL}/api/auth/register`;
             const method = isEditing ? 'PUT' : 'POST';
 
+            const cleanedEmail = newEmployee.email.trim().replace(/\s/g, '');
             const res = await fetch(url, {
                 method,
                 headers: getAuthHeader(),
-                body: JSON.stringify({ ...newEmployee, role: selectedRole })
+                body: JSON.stringify({ ...newEmployee, email: cleanedEmail, role: selectedRole })
             });
             const data = await res.json();
             if (!res.ok) { setFormError(data.message || 'Action failed'); setSubmitting(false); return; }
@@ -377,7 +379,17 @@ const AdminPanel = ({ user }) => {
                             </div>
                             <div>
                                 <label style={labelStyle}>Email *</label>
-                                <input name="email" type="email" className="input-field" placeholder="email@company.com" value={newEmployee.email} onChange={(e) => handleEmployeeChange({ target: { name: 'email', value: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '') }})} required />
+                                <input
+                                    name="email"
+                                    type="text"
+                                    className="input-field"
+                                    placeholder="email@company.com"
+                                    value={newEmployee.email}
+                                    onChange={(e) => handleEmployeeChange({ target: { name: 'email', value: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '') }})}
+                                    onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
+                                    onBlur={() => setNewEmployee(prev => ({ ...prev, email: prev.email.trim().replace(/\s/g, '') }))}
+                                    required
+                                />
                             </div>
                             <div>
                                 <label style={labelStyle}>Contact Number</label>

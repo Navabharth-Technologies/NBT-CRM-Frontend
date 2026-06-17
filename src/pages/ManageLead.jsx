@@ -708,8 +708,10 @@ const ManageLead = ({ user }) => {
         }
 
         // Email validation (lowercase, must contain exactly one @ and end with .com)
+        const cleanedEmail = editFormData.email.trim().replace(/\s/g, '');
+        editFormData.email = cleanedEmail;
         const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
-        if (!emailRegex.test(editFormData.email)) {
+        if (!emailRegex.test(cleanedEmail)) {
             return alert('Please enter a valid email address (lowercase ending in .com).');
         }
 
@@ -1672,7 +1674,16 @@ const ManageLead = ({ user }) => {
                         <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.phone} onChange={e => setEditFormData({...editFormData, phone: e.target.value.replace(/[^0-9]/g, '').substring(0,10)})} placeholder="10 Digit Number" />
                         
                         <label style={labelStyle}>Email Address *</label>
-                        <input type="email" className="input-field" style={{ marginBottom: '15px' }} value={editFormData.email} onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '')})} placeholder="Email Address" />
+                        <input
+                            type="text"
+                            className="input-field"
+                            style={{ marginBottom: '15px' }}
+                            value={editFormData.email}
+                            onChange={e => setEditFormData({...editFormData, email: stripEmojis(e.target.value).toLowerCase().replace(/\s/g, '')})}
+                            onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
+                            onBlur={() => setEditFormData(prev => ({ ...prev, email: prev.email.trim().replace(/\s/g, '') }))}
+                            placeholder="Email Address"
+                        />
 
                         <label style={labelStyle}>Services Interested</label>
                         <input className="input-field" style={{ marginBottom: '15px' }} value={editFormData.serviceInterested || ''} onChange={e => setEditFormData({...editFormData, serviceInterested: stripEmojis(e.target.value)})} placeholder="e.g. Website Development, SEO" />

@@ -8,8 +8,9 @@ import { Browser } from '@capacitor/browser';
  *
  * @param {jsPDF} doc - The jsPDF document instance
  * @param {string} filename - The desired filename (e.g., 'Report_2026-06-09.pdf')
+ * @param {Object} options - Additional options (e.g., { returnUrl: boolean })
  */
-export const savePDF = async (doc, filename) => {
+export const savePDF = async (doc, filename, options = {}) => {
   // Check if running inside Electron
   if (window.electronAPI?.isElectron) {
     try {
@@ -45,7 +46,7 @@ export const savePDF = async (doc, filename) => {
         : window.confirm(`Do you want to download this PDF?\nFile Name: ${filename}`);
 
       if (!confirmSave) {
-        return;
+        return null;
       }
 
       const base64 = doc.output('datauristring').split(',')[1];
@@ -66,13 +67,18 @@ export const savePDF = async (doc, filename) => {
 
       if (data.success && data.url) {
         const downloadUrl = `${API_URL}${data.url}`;
+        if (options.returnUrl) {
+          return downloadUrl;
+        }
         await Browser.open({ url: downloadUrl });
+        return downloadUrl;
       } else {
         throw new Error('Invalid server response');
       }
     } catch (err) {
       console.error('Capacitor PDF download error:', err);
       alert('Failed to download PDF on mobile.');
+      return null;
     }
   } else {
     // Normal web browser download

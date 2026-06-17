@@ -8,6 +8,7 @@ import {
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { savePDF } from '../utils/pdfDownload';
+import { Browser } from '@capacitor/browser';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -24,6 +25,7 @@ const Dashboard = ({ user, onLogout }) => {
     const [exporting, setExporting] = useState(false);
     const [error, setError] = useState('');
     const [isOnline, setIsOnline] = useState(user?.IsOnline || false);
+    const [pdfPreviewUrl, setPdfPreviewUrl] = useState('');
 
     const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -153,7 +155,10 @@ const Dashboard = ({ user, onLogout }) => {
             doc.text([`Follow-ups: ${totals.followups}`, `Not Interested: ${totals.notInterested}`], gridX[1], y);
             doc.text([`Revenue: INR ${totals.revenue.toLocaleString()}`, `Due Amount: INR ${totals.due.toLocaleString()}`], gridX[2], y);
 
-            y += 25;
+            y += 18;
+            doc.setDrawColor(226, 232, 240);
+            doc.line(20, y, pageWidth - 20, y);
+            y += 12;
 
             // Chart 1
             const leadChart = document.getElementById('lead-chart-export');
@@ -179,7 +184,10 @@ const Dashboard = ({ user, onLogout }) => {
                 doc.addImage(imgData, 'PNG', 20, y, 170, 85);
             }
 
-            await savePDF(doc, `CRM_Report_${fmtPeriod(startDate)}_${fmtPeriod(endDate)}.pdf`);
+            const downloadUrl = await savePDF(doc, `CRM_Report_${fmtPeriod(startDate)}_${fmtPeriod(endDate)}.pdf`, { returnUrl: true });
+            if (downloadUrl && window.Capacitor) {
+                setPdfPreviewUrl(downloadUrl);
+            }
         } catch (err) {
             console.error(err);
             alert('Failed to generate PDF');
@@ -603,6 +611,65 @@ const Dashboard = ({ user, onLogout }) => {
                                 </div>
                             </>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* Custom PDF Preview Modal (Capacitor/Tablet/APK) */}
+            {pdfPreviewUrl && (
+                <div style={{
+                    position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
+                }}>
+                    <div style={{
+                        background: 'white', padding: '24px', borderRadius: '24px', width: '90%', maxWidth: '850px', height: '85%',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column', gap: '16px'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ background: '#e0e7ff', color: '#6366f1', padding: '8px', borderRadius: '50%', display: 'flex', alignItems: 'center' }}>
+                                    <FileText size={20} />
+                                </div>
+                                <h3 style={{ fontSize: '1.25rem', color: '#0f172a', margin: 0, fontWeight: '700' }}>Report Preview</h3>
+                            </div>
+                            <button
+                                onClick={() => setPdfPreviewUrl('')}
+                                style={{
+                                    marginLeft: 'auto', background: '#f1f5f9', color: '#64748b', border: 'none',
+                                    width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold'
+                                }}
+                            >
+                                &times;
+                            </button>
+                        </div>
+                        
+                        <div style={{ flex: 1, width: '100%', borderRadius: '12px', overflow: 'hidden', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                            <iframe
+                                src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(pdfPreviewUrl)}`}
+                                style={{ width: '100%', height: '100%', border: 'none' }}
+                                title="PDF Report Preview"
+                            />
+                        </div>                         <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+                            <button
+                                onClick={() => setPdfPreviewUrl('')}
+                                style={{ background: '#f1f5f9', color: '#475569', border: 'none', padding: '10px 20px', borderRadius: '12px', fontWeight: '600', cursor: 'pointer' }}
+                            >
+                                Close
+                            </button>
+                            <button
+                                onClick={async () => {
+                                    try {
+                                        await Browser.open({ url: pdfPreviewUrl });
+                                    } catch (err) {
+                                        window.open(pdfPreviewUrl, '_blank');
+                                    }
+                                }}
+                                style={{ background: '#6366f1', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                            >
+                                <Download size={16} /> Download PDF
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

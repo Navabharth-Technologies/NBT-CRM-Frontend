@@ -95,8 +95,9 @@ const LeadForm = ({ user }) => {
         }
 
         // Email: Mandatory basic validation (lowercase, must contain exactly one @ and end with .com)
+        const cleanedEmail = formData.email.trim().replace(/\s/g, '');
         const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
-        if (!emailRegex.test(formData.email)) {
+        if (!emailRegex.test(cleanedEmail)) {
             setSubmitError('Please enter a valid email address (lowercase ending in .com).');
             return false;
         }
@@ -243,10 +244,13 @@ const LeadForm = ({ user }) => {
 
             const isFollowupStatus = ['Call Follow-up', 'Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other'].includes(formData.status);
 
+            const cleanedEmail = formData.email.trim().replace(/\s/g, '');
+            setFormData(prev => ({ ...prev, email: cleanedEmail }));
+
             const payload = {
                 fullName: formData.fullName,
                 phone: formData.phone,
-                email: formData.email,
+                email: cleanedEmail,
                 companyName: formData.company,
                 serviceInterested: serviceSummary,
                 address: formData.address,
@@ -308,7 +312,17 @@ const LeadForm = ({ user }) => {
                     </div>
                     <div>
                         <label style={labelStyle}>Email *</label>
-                        <input name="email" type="email" className="input-field" placeholder="email@example.com" value={formData.email} onChange={handleChange} required />
+                        <input
+                            name="email"
+                            type="text"
+                            className="input-field"
+                            placeholder="email@example.com"
+                            value={formData.email}
+                            onChange={handleChange}
+                            onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
+                            onBlur={() => setFormData(prev => ({ ...prev, email: prev.email.trim().replace(/\s/g, '') }))}
+                            required
+                        />
                     </div>
                     <div>
                         <label style={labelStyle}>Company *</label>

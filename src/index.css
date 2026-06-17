@@ -632,4 +632,23 @@ textarea::-webkit-scrollbar {
 .sidebar-nav {
     -ms-overflow-style: none !important;
     scrollbar-width: none !important;
+}
+
+/* Remove outer borders, shadows, focus outlines, and tap highlights on Dashboard charts */
+#lead-chart-export, #financial-chart-export {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+#lead-chart-export:focus, #financial-chart-export:focus,
+#lead-chart-export:active, #financial-chart-export:active,
+#lead-chart-export *, #financial-chart-export *,
+.recharts-wrapper, .recharts-wrapper *,
+.recharts-surface, .recharts-surface *,
+svg, svg * {
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
 }
