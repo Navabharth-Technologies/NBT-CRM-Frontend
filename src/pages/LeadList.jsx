@@ -88,34 +88,22 @@ const LeadList = ({ user, isMyCreated }) => {
         setImporting(true);
 
         try {
-            let res;
-            if (window.Capacitor) {
-                // Read CSV file locally to bypass content:// URI fetch issues on Capacitor/Android
-                const csvText = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = (event) => resolve(event.target.result);
-                    reader.onerror = (err) => reject(err);
-                    reader.readAsText(file);
-                });
+            // Read CSV file locally to bypass content:// URI fetch issues on Capacitor/Android and file path issues in Electron
+            const csvText = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => resolve(event.target.result);
+                reader.onerror = (err) => reject(err);
+                reader.readAsText(file);
+            });
 
-                res = await fetch(`${API_URL}/api/leads/import`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
-                    },
-                    body: JSON.stringify({ csvText, filename: file.name })
-                });
-            } else {
-                const formData = new FormData();
-                formData.append('file', file);
-
-                res = await fetch(`${API_URL}/api/leads/import`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` },
-                    body: formData
-                });
-            }
+            res = await fetch(`${API_URL}/api/leads/import`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify({ csvText, filename: file.name })
+            });
 
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Import failed');
