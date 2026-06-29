@@ -96,7 +96,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 reader.readAsText(file);
             });
 
-            res = await fetch(`${API_URL}/api/leads/import`, {
+            const res = await fetch(`${API_URL}/api/leads/import`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
