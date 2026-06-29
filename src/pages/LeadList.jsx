@@ -105,7 +105,14 @@ const LeadList = ({ user, isMyCreated }) => {
                 body: JSON.stringify({ csvText, filename: file.name })
             });
 
-            const data = await res.json();
+            const text = await res.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch (err) {
+                throw new Error(`Server returned an invalid response (not JSON). Response snippet: "${text.substring(0, 100)}"`);
+            }
+
             if (!res.ok) throw new Error(data.message || 'Import failed');
 
             alert(data.message);
@@ -423,6 +430,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                     )}
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>S.No</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Name</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Phone</th>
+                                    <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Email</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Company</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Service</th>
                                     <th style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>Created By</th>
@@ -465,6 +474,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                             )}
                                             <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>{i + 1}</td>
                                             <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a', whiteSpace: 'nowrap' }}>{lead.FullName}</td>
+                                            <td style={{ padding: '16px 20px', color: '#64748b', whiteSpace: 'nowrap' }}>{lead.Phone || 'N/A'}</td>
+                                            <td style={{ padding: '16px 20px', color: '#64748b', whiteSpace: 'nowrap' }}>{lead.Email || 'N/A'}</td>
                                             <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800', whiteSpace: 'nowrap' }}>{lead.CompanyName || 'N/A'}</td>
                                             <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800', whiteSpace: 'nowrap' }}>{lead.ServiceInterested || 'N/A'}</td>
                                             <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600', whiteSpace: 'nowrap' }}>{lead.CreatorName || 'N/A'}</td>
