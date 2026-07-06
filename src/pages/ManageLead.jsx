@@ -1023,7 +1023,7 @@ const ManageLead = ({ user }) => {
                                 </div>
                             ) : (
                                 <>
-                                    {(user?.role === 'Admin' || lead.Status === 'Call Follow-up' || lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') && lead.Status !== 'Rejected' && lead.Status !== 'Removed' && (
+                                    {(user?.role === 'Admin' || lead.Status === 'Call Follow-up' || lead.Status === 'Follow-up' || lead.Status === 'Interested' || lead.Status === 'Quotation Needed' || lead.Status === 'meetingFollowup' || lead.Status === 'Meeting Follow-up' || lead.Status === 'Meeting Followup') && lead.Status !== 'Rejected' && lead.Status !== 'Removed' && (
                                         user?.role === 'Field Executive' && lead.Status === 'Quotation Needed' ? (
                                             <div style={{ flex: 1, padding: '15px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                                                 <CheckCircle2 size={18} color="#10b981" /> Request forwarded to team lead

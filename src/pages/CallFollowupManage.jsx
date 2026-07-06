@@ -53,7 +53,7 @@ const CallFollowupManage = ({ user }) => {
 
     // Form State
     const [callNote, setCallNote] = useState('');
-    const [status, setStatus] = useState('Call Follow-up');
+    const [status, setStatus] = useState('Follow-up');
     const [followupDate, setFollowupDate] = useState('');
     const [followupTime, setFollowupTime] = useState('');
     const [meetingDate, setMeetingDate] = useState('');
@@ -72,7 +72,7 @@ const CallFollowupManage = ({ user }) => {
                 const data = await res.json();
                 setLead(data);
                 setCallNote(data.CallNote || '');
-                setStatus(data.Status || 'Call Follow-up');
+                setStatus(data.Status || 'Follow-up');
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -102,14 +102,14 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
-            const isFollowupStatus = ['Call Follow-up', 'Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other'].includes(status);
+            const isFollowupStatus = ['Follow-up', 'Busy', 'Not Answering', 'Speaking with Someone Else', 'Out of Service', 'Incoming Not Available', 'Switch Off', 'Hold', 'Processing', 'Invalid', 'Not Interested'].includes(status);
 
             const payload = {
-                status: status === 'other' ? customStatus : status,
-                callNote: isFollowupStatus && status !== 'Call Follow-up' ? (status === 'other' ? customStatus : status) : callNote,
+                status: status,
+                callNote: isFollowupStatus && status !== 'Follow-up' ? status : callNote,
                 serviceInterested: serviceSummary,
-                followupDate: status === 'Call Follow-up' ? followupDate : null,
-                followupTime: status === 'Call Follow-up' ? formatTo12Hr(followupTime) : null,
+                followupDate: status === 'Follow-up' ? followupDate : null,
+                followupTime: status === 'Follow-up' ? formatTo12Hr(followupTime) : null,
                 meetingDate: status === 'Interested' ? meetingDate : null,
                 meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
             };
@@ -182,7 +182,7 @@ const CallFollowupManage = ({ user }) => {
                     <form className="glass-card" style={{ padding: '30px' }} onSubmit={handleUpdate}>
                         <h3 style={{ marginBottom: '20px', fontSize: '1.1rem' }}>Updating Details</h3>
 
-                        {!['Busy', 'Not Answered', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available', 'other'].includes(status) && (
+                        {!['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid'].includes(status) && (
                             <div style={{ marginBottom: '20px' }}>
                                 <label style={labelStyle}>New Call Note</label>
                                 <textarea
@@ -200,29 +200,19 @@ const CallFollowupManage = ({ user }) => {
                             <label style={labelStyle}>Lead Status</label>
                             <select className="input-field" value={status} onChange={e => setStatus(e.target.value)}>
                                 <option value="Interested">Interested (Schedule Meeting)</option>
-                                <option value="Call Follow-up">Call Follow-up</option>
+                                <option value="Follow-up">Follow-up</option>
                                 <option value="Not Interested">Not Interested</option>
                                 <option value="Busy">Busy</option>
-                                <option value="Not Answered">Not Answered</option>
-                                <option value="Speaking to Someone Else">Speaking to Someone Else</option>
+                                <option value="Hold">Hold</option>
+                                <option value="Switch Off">Switch Off</option>
+                                <option value="Speaking with Someone Else">Speaking with Someone Else</option>
+                                <option value="Incoming Not Available">Incoming Not Available</option>
+                                <option value="Not Answering">Not Answering</option>
+                                <option value="Processing">Processing</option>
                                 <option value="Out of Service">Out of Service</option>
-                                <option value="Incoming Call Not Available">Incoming Call Not Available</option>
-                                <option value="other">Other</option>
+                                <option value="Invalid">Invalid</option>
                             </select>
                         </div>
-
-                        {status === 'other' && (
-                            <div style={{ marginBottom: '20px' }} className="fade-in">
-                                <label style={labelStyle}>Specific Lead Status *</label>
-                                <input 
-                                    className="input-field" 
-                                    placeholder="Enter Lead Status" 
-                                    value={customStatus} 
-                                    onChange={e => setCustomStatus(e.target.value)} 
-                                    required 
-                                />
-                            </div>
-                        )}
 
                         {status === 'Interested' && (
                             <>
@@ -326,7 +316,7 @@ const CallFollowupManage = ({ user }) => {
                             </>
                         )}
 
-                        {status === 'Call Follow-up' && (
+                        {status === 'Follow-up' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }} className="fade-in">
                                 <div>
                                     <label style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date and Time *</label>

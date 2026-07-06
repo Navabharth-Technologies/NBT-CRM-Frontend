@@ -14,18 +14,56 @@ const statusColors = {
     'Call Follow-up': { bg: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
     'meetingFollowup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
     'Busy': { bg: 'rgba(100,116,139,0.15)', color: '#94a3b8' },
-    'Invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
-    'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
-    'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Hold': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
+    'Switch Off': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Speaking with Someone Else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
     'Speaking to Someone Else': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
-    'Out of Service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Incoming Not Available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'Incoming Call Not Available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Not Answering': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Not Answered': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Processing': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
+    'Out of Service': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
+    'Invalid': { bg: 'rgba(239,68,68,0.08)', color: '#ef4444' },
+    'not available': { bg: 'rgba(100,116,139,0.12)', color: '#64748b' },
     'Quotation': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Quotation Needed': { bg: 'rgba(245,158,11,0.12)', color: '#f59e0b' },
     'Meeting Done': { bg: 'rgba(16,185,129,0.12)', color: '#10b981' },
     'Meeting Attended': { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' },
     'Meeting Follow-up': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
     'Meeting Followup': { bg: 'rgba(99,102,241,0.15)', color: '#6366f1' },
+};
+
+const canonicalStatuses = [
+    'Interested',
+    'Not Interested',
+    'Invalid',
+    'Busy',
+    'Hold',
+    'Switch Off',
+    'Speaking with Someone Else',
+    'Incoming Not Available',
+    'Not Answering',
+    'Follow-up',
+    'Processing',
+    'Out of Service'
+];
+
+const getCanonicalStatus = (status) => {
+    const s = (status || '').trim().toLowerCase();
+    if (s === 'interested') return 'Interested';
+    if (s === 'not interested') return 'Not Interested';
+    if (s === 'invalid') return 'Invalid';
+    if (s === 'busy') return 'Busy';
+    if (s === 'hold') return 'Hold';
+    if (s === 'switch off' || s === 'swiched off') return 'Switch Off';
+    if (s === 'speaking with someone else' || s === 'speaking to someone else' || s === 'busy to speaking wth someone else') return 'Speaking with Someone Else';
+    if (s === 'incoming not available' || s === 'incoming call not available' || s === 'no incoming' || s === 'incoming cl not available') return 'Incoming Not Available';
+    if (s === 'not answering' || s === 'not answered') return 'Not Answering';
+    if (s === 'follow-up' || s === 'call follow-up' || s === 'followup' || s === 'call followup' || s === 'follow up') return 'Follow-up';
+    if (s === 'processing') return 'Processing';
+    if (s === 'out of service' || s === 'out of services') return 'Out of Service';
+    return status;
 };
 
 const LeadList = ({ user, isMyCreated }) => {
@@ -189,7 +227,7 @@ const LeadList = ({ user, isMyCreated }) => {
                 return false;
             }
 
-            const callStatuses = ['Follow-up', 'Call Follow-up', 'Busy', 'Not Answered', 'Invalid', 'Speaking to Someone Else', 'Out of Service', 'Incoming Call Not Available'];
+            const callStatuses = ['Follow-up', 'Call Follow-up', 'Busy', 'Not Answered', 'Not Answering', 'Invalid', 'Speaking to Someone Else', 'Speaking with Someone Else', 'Out of Service', 'Incoming Call Not Available', 'Incoming Not Available', 'Switch Off', 'Hold', 'Processing'];
             if (callStatuses.includes(l.Status)) {
                 return false;
             }
@@ -208,7 +246,7 @@ const LeadList = ({ user, isMyCreated }) => {
             matchesDate = localDateStr === dateFilter;
         }
 
-        const matchesStatus = statusFilter === 'All' || l.Status === statusFilter;
+        const matchesStatus = statusFilter === 'All' || getCanonicalStatus(l.Status) === statusFilter;
 
         return matchesSearch && matchesRole && matchesView && matchesDate && matchesStatus;
     });
@@ -341,9 +379,22 @@ const LeadList = ({ user, isMyCreated }) => {
                             value={statusFilter}
                             onChange={e => setStatusFilter(e.target.value)}
                         >
-                            {['All', ...new Set(leads.map(l => l.Status).filter(Boolean))].map(s => (
-                                <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
-                            ))}
+                            {(() => {
+                                const rawStatuses = leads.map(l => l.Status).filter(Boolean);
+                                const normalizedSet = new Set(rawStatuses.map(getCanonicalStatus));
+                                normalizedSet.add('Hold');
+                                const sorted = Array.from(normalizedSet).sort((a, b) => {
+                                    const idxA = canonicalStatuses.indexOf(a);
+                                    const idxB = canonicalStatuses.indexOf(b);
+                                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                                    if (idxA !== -1) return -1;
+                                    if (idxB !== -1) return 1;
+                                    return a.localeCompare(b);
+                                });
+                                return ['All', ...sorted].map(s => (
+                                    <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
+                                ));
+                            })()}
                         </select>
                     </div>
                     <div style={{ position: 'relative', minWidth: '185px' }}>
@@ -456,7 +507,7 @@ const LeadList = ({ user, isMyCreated }) => {
                             </thead>
                             <tbody>
                                 {filtered.map((lead, i) => {
-                                    const sc = statusColors[lead.Status] || { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' };
+                                    const sc = statusColors[getCanonicalStatus(lead.Status)] || { bg: 'rgba(99,102,241,0.12)', color: '#6366f1' };
                                     return (
                                         <tr key={lead.LeadID} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', transition: '0.15s', background: selectedLeads.includes(lead.LeadID) ? 'rgba(99,102,241,0.06)' : 'transparent' }}
                                             onMouseEnter={e => { if (!selectedLeads.includes(lead.LeadID)) e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; }}
@@ -508,7 +559,7 @@ const LeadList = ({ user, isMyCreated }) => {
                                             )}
                                             <td style={{ padding: '16px 20px', whiteSpace: 'nowrap' }}>
                                                 <span style={{ padding: '4px 12px', background: sc.bg, color: sc.color, borderRadius: '20px', fontSize: '0.8rem', fontWeight: '700' }}>
-                                                    {lead.Status}
+                                                    {getCanonicalStatus(lead.Status)}
                                                 </span>
                                             </td>
                                             <td style={{ padding: '16px 20px', color: '#334155', fontWeight: '700', fontSize: '0.9rem', whiteSpace: 'nowrap' }}>

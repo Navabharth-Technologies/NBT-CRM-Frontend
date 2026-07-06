@@ -20,6 +20,7 @@ const Dashboard = ({ user, onLogout }) => {
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+    const [callDate, setCallDate] = useState(new Date().toISOString().split('T')[0]);
     const [timeData, setTimeData] = useState([]);
     const [loadingCharts, setLoadingCharts] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -63,11 +64,18 @@ const Dashboard = ({ user, onLogout }) => {
         );
     };
 
-    const fetchOverview = useCallback(async () => {
+    const fetchOverview = useCallback(async (selectedCallDate, startD, endD) => {
         setLoading(true);
         setError('');
         try {
-            const res = await fetch(`${API_URL}/api/stats/overview`, {
+            const dateParam = selectedCallDate || new Date().toISOString().split('T')[0];
+            let url = `${API_URL}/api/stats/overview?date=${dateParam}`;
+            if (user?.role === 'Admin' || user?.role === 'Team Lead') {
+                if (startD && endD) {
+                    url += `&startDate=${startD}&endDate=${endD}`;
+                }
+            }
+            const res = await fetch(url, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
             });
             if (!res.ok) throw new Error('Failed to load dashboard stats');
@@ -78,11 +86,11 @@ const Dashboard = ({ user, onLogout }) => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [user?.role]);
 
     useEffect(() => {
-        fetchOverview();
-    }, [fetchOverview]);
+        fetchOverview(callDate, startDate, endDate);
+    }, [fetchOverview, callDate, startDate, endDate]);
 
     const fetchTimeSeries = useCallback(async () => {
         if (user?.role !== 'Admin' && user?.role !== 'Team Lead') return;
@@ -254,7 +262,8 @@ const Dashboard = ({ user, onLogout }) => {
         { label: 'Pending', key: 'pending', color: '#f59e0b' },
         ...(user?.role !== 'Call Executive' && user?.role !== 'Field Executive' ? [
             { label: 'Revenue', key: 'totalRevenue', color: '#ec4899', isCurrency: true },
-            { label: 'Due Revenue', key: 'dueRevenue', color: '#f43f5e', isCurrency: true }
+            { label: 'Due Revenue', key: 'dueRevenue', color: '#f43f5e', isCurrency: true },
+            { label: 'Call Records', key: 'totalCalls', color: '#8b5cf6', isCallCard: true }
         ] : [])
     ];
 
@@ -393,13 +402,75 @@ const Dashboard = ({ user, onLogout }) => {
                             </div>
                         </div>
                     )}
+                    {(user?.role === 'Admin' || user?.role === 'Team Lead') && (
+                        <div className="glass-card" style={{
+                            padding: '16px 24px',
+                            marginBottom: '24px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            background: 'white',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '16px',
+                            flexWrap: 'wrap',
+                            gap: '15px'
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <Calendar size={20} color="#6366f1" />
+                                <span style={{ fontSize: '1rem', fontWeight: '700', color: '#1e293b' }}>Filter Dashboard Data</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>From:</label>
+                                    <div style={{ position: 'relative', width: '160px' }}>
+                                        <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
+                                            value={startDate}
+                                            onChange={e => setStartDate(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>To:</label>
+                                    <div style={{ position: 'relative', width: '160px' }}>
+                                        <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
+                                            value={endDate}
+                                            onChange={e => setEndDate(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="dashboard-stats-grid">
                         {statsConfig.map((stat, i) => (
-                            <div key={i} className="glass-card" style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
-                                <p style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: '600' }}>{stat.label}</p>
-                                <h2 style={{ fontSize: '2.2rem', marginTop: '12px', color: stat.color }}>
+                            <div key={i} className="glass-card" style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                    <p style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: '600', margin: 0 }}>{stat.label}</p>
+                                </div>
+                                <h2 style={{ fontSize: '2.2rem', marginTop: '12px', color: stat.color, marginBottom: 0 }}>
                                     {loading ? '...' : (stat.isCurrency ? `₹${(overview?.stats?.[stat.key] || 0).toLocaleString()}` : (overview?.stats?.[stat.key] || 0))}
                                 </h2>
+                                {stat.isCallCard && !loading && (
+                                    <div style={{ display: 'flex', gap: '12px', marginTop: '10px', flexWrap: 'wrap' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f0fdf4', borderRadius: '8px', padding: '4px 10px' }}>
+                                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block', flexShrink: 0 }}></span>
+                                            <span style={{ fontSize: '0.75rem', color: '#065f46', fontWeight: '600' }}>CE: {overview?.stats?.ceCallsToday ?? 0}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#eff6ff', borderRadius: '8px', padding: '4px 10px' }}>
+                                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6366f1', display: 'inline-block', flexShrink: 0 }}></span>
+                                            <span style={{ fontSize: '0.75rem', color: '#3730a3', fontWeight: '600' }}>TL: {overview?.stats?.tlCallsToday ?? 0}</span>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -411,6 +482,9 @@ const Dashboard = ({ user, onLogout }) => {
                                     <h2 style={{ fontSize: '1.5rem', margin: 0 }}>Analytics & Trends</h2>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
+                                    <span style={{ fontSize: '0.85rem', color: '#64748b', fontStyle: 'italic', marginRight: '10px' }}>
+                                        Range: {startDate.split('-').reverse().join('-')} to {endDate.split('-').reverse().join('-')}
+                                    </span>
                                     <button
                                         onClick={handleDownloadPDF}
                                         disabled={exporting || loadingCharts || timeData.length === 0}
@@ -432,32 +506,6 @@ const Dashboard = ({ user, onLogout }) => {
                                         {exporting ? <Loader className="spin" size={16} /> : <FileDown size={16} />}
                                         Download Report
                                     </button>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>From:</label>
-                                        <div style={{ position: 'relative', width: '170px' }}>
-                                            <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                            <input
-                                                type="date"
-                                                className="input-field"
-                                                style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
-                                                value={startDate}
-                                                onChange={e => setStartDate(e.target.value)}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <label style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: '600' }}>To:</label>
-                                        <div style={{ position: 'relative', width: '170px' }}>
-                                            <Calendar size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                            <input
-                                                type="date"
-                                                className="input-field"
-                                                style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
-                                                value={endDate}
-                                                onChange={e => setEndDate(e.target.value)}
-                                            />
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
  
