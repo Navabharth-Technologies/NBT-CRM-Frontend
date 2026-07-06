@@ -191,10 +191,35 @@ const Dashboard = ({ user, onLogout }) => {
                 const imgData = canvas.toDataURL('image/png');
                 doc.addImage(imgData, 'PNG', 20, y, 170, 85);
             }
+            const base64 = doc.output('datauristring').split(',')[1];
+            const filename = `CRM_Report_${fmtPeriod(startDate)}_${fmtPeriod(endDate)}.pdf`;
 
-            const downloadUrl = await savePDF(doc, `CRM_Report_${fmtPeriod(startDate)}_${fmtPeriod(endDate)}.pdf`, { returnUrl: true });
-            if (downloadUrl && window.Capacitor) {
-                setPdfPreviewUrl(downloadUrl);
+            await savePDF(doc, filename);
+
+            if (window.Capacitor) {
+                try {
+                    const uploadRes = await fetch(`${API_URL}/api/stats/upload-pdf`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('crm_token') || ''}`
+                        },
+                        body: JSON.stringify({ filename, base64 })
+                    });
+                    if (uploadRes.ok) {
+                        const uploadData = await uploadRes.json();
+                        if (uploadData.success && uploadData.url) {
+                            const absoluteUrl = uploadData.url.startsWith('http') 
+                                ? uploadData.url 
+                                : `${API_URL}${uploadData.url}`;
+                            setPdfPreviewUrl(absoluteUrl);
+                        }
+                    } else {
+                        console.error('Failed to upload PDF for preview');
+                    }
+                } catch (uploadErr) {
+                    console.error('Error uploading PDF for preview:', uploadErr);
+                }
             }
         } catch (err) {
             console.error(err);
