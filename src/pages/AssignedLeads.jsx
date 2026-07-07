@@ -47,6 +47,7 @@ const AssignedLeads = ({ user }) => {
 
     const filtered = leads.filter(l =>
         l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+        (l.Phone && String(l.Phone).toLowerCase().includes(search.toLowerCase())) ||
         l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
         l.ServiceInterested?.toLowerCase().includes(search.toLowerCase())
     );
@@ -91,7 +92,7 @@ const AssignedLeads = ({ user }) => {
                             type="text"
                             className="search-input"
                             style={{ width: '100%', boxSizing: 'border-box' }}
-                            placeholder="Search assigned leads..."
+                            placeholder="Search by name, phone, company, or service..."
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             autoComplete="off"

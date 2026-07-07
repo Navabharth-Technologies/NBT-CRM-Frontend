@@ -71,7 +71,8 @@ function App() {
 
     // Global listener to close select dropdowns when clicked again on mobile/tablet (Capacitor)
     useEffect(() => {
-        if (!window.Capacitor) return;
+        const isNativeCapacitor = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web';
+        if (!isNativeCapacitor) return;
 
         let lastFocusTarget = null;
         let lastFocusTime = 0;
@@ -131,7 +132,8 @@ function App() {
     useEffect(() => {
         let backListener;
         const initBackButton = async () => {
-            if (window.Capacitor) {
+            const isNativeCapacitor = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web';
+            if (isNativeCapacitor) {
                 try {
                     backListener = await CapApp.addListener('backButton', ({ canGoBack }) => {
                         const path = locationRef.current.pathname;

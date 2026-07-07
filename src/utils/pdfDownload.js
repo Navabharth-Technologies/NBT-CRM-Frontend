@@ -39,7 +39,7 @@ export const savePDF = async (doc, filename, options = {}) => {
       // Fallback to normal save
       doc.save(filename);
     }
-  } else if (window.Capacitor) {
+  } else if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web') {
     // Capacitor (Android/iOS Tablet/Mobile)
     try {
       const confirmSave = window.confirmDialog

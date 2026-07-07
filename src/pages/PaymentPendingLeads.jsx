@@ -40,6 +40,7 @@ const PaymentPendingLeads = ({ user }) => {
 
     const filtered = leads.filter(l => {
         const matchesSearch = l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+            (l.Phone && String(l.Phone).toLowerCase().includes(search.toLowerCase())) ||
             l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
             l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
 
@@ -92,7 +93,7 @@ const PaymentPendingLeads = ({ user }) => {
                             type="text"
                             className="search-input"
                             style={{ width: '100%', boxSizing: 'border-box' }}
-                            placeholder="Search by client or company..."
+                            placeholder="Search by client, company, service, or phone..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
                             autoComplete="off"

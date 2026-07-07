@@ -112,6 +112,7 @@ const LeadGenFollowupLeads = ({ user }) => {
 
     const filtered = leads.filter(l => {
         const matchesSearch = l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+            (l.Phone && String(l.Phone).toLowerCase().includes(search.toLowerCase())) ||
             l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
             l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
 
@@ -171,7 +172,7 @@ const LeadGenFollowupLeads = ({ user }) => {
                         <Search size={16} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                         <input
                             className="search-input"
-                            placeholder="Search leads..."
+                            placeholder="Search by name, phone, company, or service..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
                             autoComplete="off"

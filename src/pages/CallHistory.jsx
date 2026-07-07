@@ -66,6 +66,7 @@ const CallHistory = ({ user }) => {
 
     const filtered = logs.filter(log => 
         log.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+        (log.Phone && String(log.Phone).toLowerCase().includes(search.toLowerCase())) ||
         log.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
         log.CallNote?.toLowerCase().includes(search.toLowerCase())
     );
@@ -105,7 +106,7 @@ const CallHistory = ({ user }) => {
                         <input
                             className="search-input"
                             style={{ width: '100%' }}
-                            placeholder="Search by name, company or notes..."
+                            placeholder="Search by name, phone, company, or notes..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
                             autoComplete="off"

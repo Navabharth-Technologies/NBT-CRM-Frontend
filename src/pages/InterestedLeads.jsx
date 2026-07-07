@@ -46,6 +46,7 @@ const InterestedLeads = ({ user }) => {
 
     const filtered = leads.filter(l => {
         const matchesSearch = l.FullName?.toLowerCase().includes(search.toLowerCase()) ||
+                              (l.Phone && String(l.Phone).toLowerCase().includes(search.toLowerCase())) ||
                               l.CompanyName?.toLowerCase().includes(search.toLowerCase()) ||
                               l.ServiceInterested?.toLowerCase().includes(search.toLowerCase());
 
@@ -95,7 +96,7 @@ const InterestedLeads = ({ user }) => {
                             type="text"
                             className="search-input"
                             style={{ width: '100%', boxSizing: 'border-box' }}
-                            placeholder="Filter interested leads..."
+                            placeholder="Search by name, phone, company, or service..."
                             value={search}
                             onChange={e => setSearch(stripEmojis(e.target.value))}
                             autoComplete="off"

@@ -196,7 +196,8 @@ const Dashboard = ({ user, onLogout }) => {
 
             await savePDF(doc, filename);
 
-            if (window.Capacitor) {
+            const isNativeCapacitor = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web';
+            if (isNativeCapacitor) {
                 try {
                     const uploadRes = await fetch(`${API_URL}/api/stats/upload-pdf`, {
                         method: 'POST',
@@ -689,7 +690,7 @@ const Dashboard = ({ user, onLogout }) => {
             )}
 
             {/* Custom PDF Preview Modal (Capacitor/Tablet/APK) */}
-            {pdfPreviewUrl && (
+            {window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web' && pdfPreviewUrl && (
                 <div style={{
                     position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000
