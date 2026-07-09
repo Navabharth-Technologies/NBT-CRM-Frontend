@@ -15,17 +15,31 @@ const formatTo12Hr = (time24) => {
     return `${hours}:${minutes} ${ampm}`;
 };
 
-const parseTime24 = (time24) => {
-    if (!time24) return { hour12: '', minute: '00', ampm: 'AM' };
-    const [hStr, mStr] = time24.split(':');
-    let h = parseInt(hStr);
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    return {
-        hour12: String(h),
-        minute: mStr || '00',
-        ampm
-    };
+const parseTime24 = (timeStr) => {
+    if (!timeStr) return { hour12: '', minute: '00', ampm: 'AM' };
+    const is12Hr = /am|pm/i.test(timeStr);
+    if (is12Hr) {
+        const ampmMatch = timeStr.match(/(am|pm)/i);
+        const ampm = ampmMatch ? ampmMatch[0].toUpperCase() : 'AM';
+        const timePart = timeStr.replace(/(am|pm)/i, '').trim();
+        const [hStr, mStr] = timePart.split(':');
+        const h = parseInt(hStr) || 12;
+        return {
+            hour12: String(h),
+            minute: (mStr || '00').padStart(2, '0'),
+            ampm
+        };
+    } else {
+        const [hStr, mStr] = timeStr.split(':');
+        let h = parseInt(hStr) || 0;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return {
+            hour12: String(h),
+            minute: (mStr || '00').padStart(2, '0'),
+            ampm
+        };
+    }
 };
 
 const formatTime24 = (hour12, minute, ampm) => {
@@ -71,8 +85,43 @@ const CallFollowupManage = ({ user }) => {
                 if (!res.ok) throw new Error('Lead not found');
                 const data = await res.json();
                 setLead(data);
-                setCallNote(data.CallNote || '');
+                setCallNote('');
                 setStatus(data.Status || 'Follow-up');
+                
+                if (data.FollowupDate) {
+                    setFollowupDate(data.FollowupDate.split('T')[0]);
+                }
+                if (data.FollowupTime) {
+                    setFollowupTime(data.FollowupTime);
+                }
+                if (data.MeetingDate) {
+                    setMeetingDate(data.MeetingDate.split('T')[0]);
+                }
+                if (data.MeetingTime) {
+                    setMeetingTime(data.MeetingTime);
+                }
+                if (data.ServiceInterested) {
+                    const svcList = data.ServiceInterested.split(',').map(s => s.trim()).filter(Boolean);
+                    if (svcList.length > 0) {
+                        const standardTypes = [
+                            'Website Development',
+                            'Web Application development',
+                            'Digital Marketing',
+                            'Android/ios Application development',
+                            'SEO',
+                            'Graphic Design',
+                            'IVR service'
+                        ];
+                        const svcObjects = svcList.map(s => {
+                            if (standardTypes.includes(s)) {
+                                return { type: s, custom: '' };
+                            } else {
+                                return { type: 'Other', custom: s };
+                            }
+                        });
+                        setServices(svcObjects);
+                    }
+                }
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -102,11 +151,12 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
-            const isFollowupStatus = ['Follow-up', 'Busy', 'Not Answering', 'Speaking with Someone Else', 'Out of Service', 'Incoming Not Available', 'Switch Off', 'Hold', 'Processing', 'Invalid', 'Not Interested'].includes(status);
+            const autoNoteStatuses = ['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid', 'other'];
+            const finalCallNote = autoNoteStatuses.includes(status) ? (status === 'other' ? customStatus : status) : callNote;
 
             const payload = {
-                status: status,
-                callNote: isFollowupStatus && status !== 'Follow-up' ? status : callNote,
+                status: status === 'other' ? customStatus : status,
+                callNote: finalCallNote,
                 serviceInterested: serviceSummary,
                 followupDate: status === 'Follow-up' ? followupDate : null,
                 followupTime: status === 'Follow-up' ? formatTo12Hr(followupTime) : null,
@@ -182,7 +232,7 @@ const CallFollowupManage = ({ user }) => {
                     <form className="glass-card" style={{ padding: '30px' }} onSubmit={handleUpdate}>
                         <h3 style={{ marginBottom: '20px', fontSize: '1.1rem' }}>Updating Details</h3>
 
-                        {!['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid'].includes(status) && (
+                        {!['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid', 'other'].includes(status) && (
                             <div style={{ marginBottom: '20px' }}>
                                 <label style={labelStyle}>New Call Note</label>
                                 <textarea
@@ -210,9 +260,23 @@ const CallFollowupManage = ({ user }) => {
                                 <option value="Not Answering">Not Answering</option>
                                 <option value="Processing">Processing</option>
                                 <option value="Out of Service">Out of Service</option>
+                                <option value="other">Other</option>
                                 <option value="Invalid">Invalid</option>
                             </select>
                         </div>
+
+                        {status === 'other' && (
+                            <div style={{ marginBottom: '20px' }} className="fade-in">
+                                <label style={labelStyle}>Specific Lead Status *</label>
+                                <input 
+                                    className="input-field" 
+                                    placeholder="Enter Lead Status" 
+                                    value={customStatus} 
+                                    onChange={e => setCustomStatus(e.target.value)} 
+                                    required 
+                                />
+                            </div>
+                        )}
 
                         {status === 'Interested' && (
                             <>

@@ -6,17 +6,31 @@ import { stripEmojis } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
-const parseTime24 = (time24) => {
-    if (!time24) return { hour12: '', minute: '00', ampm: 'AM' };
-    const [hStr, mStr] = time24.split(':');
-    let h = parseInt(hStr);
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    return {
-        hour12: String(h),
-        minute: mStr || '00',
-        ampm
-    };
+const parseTime24 = (timeStr) => {
+    if (!timeStr) return { hour12: '', minute: '00', ampm: 'AM' };
+    const is12Hr = /am|pm/i.test(timeStr);
+    if (is12Hr) {
+        const ampmMatch = timeStr.match(/(am|pm)/i);
+        const ampm = ampmMatch ? ampmMatch[0].toUpperCase() : 'AM';
+        const timePart = timeStr.replace(/(am|pm)/i, '').trim();
+        const [hStr, mStr] = timePart.split(':');
+        const h = parseInt(hStr) || 12;
+        return {
+            hour12: String(h),
+            minute: (mStr || '00').padStart(2, '0'),
+            ampm
+        };
+    } else {
+        const [hStr, mStr] = timeStr.split(':');
+        let h = parseInt(hStr) || 0;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return {
+            hour12: String(h),
+            minute: (mStr || '00').padStart(2, '0'),
+            ampm
+        };
+    }
 };
 
 const formatTime24 = (hour12, minute, ampm) => {
@@ -122,9 +136,14 @@ const LeadForm = ({ user }) => {
         }
 
         // 3. Status-specific validation
-        const shouldHideExtra = ['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid'].includes(formData.status);
+        const shouldHideExtra = ['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid', 'other'].includes(formData.status);
         if (!shouldHideExtra && !formData.callNote) {
             setSubmitError('Call Note is required.');
+            return false;
+        }
+
+        if (formData.status === 'other' && !formData.customStatus.trim()) {
+            setSubmitError('Specific Lead Status is required.');
             return false;
         }
 
@@ -237,7 +256,7 @@ const LeadForm = ({ user }) => {
                 .filter(Boolean)
                 .join(', ');
 
-            const isFollowupStatus = ['Follow-up', 'Busy', 'Not Answering', 'Speaking with Someone Else', 'Out of Service', 'Incoming Not Available', 'Switch Off', 'Hold', 'Processing', 'Invalid'].includes(formData.status);
+            const isFollowupStatus = ['Follow-up', 'Busy', 'Not Answering', 'Speaking with Someone Else', 'Out of Service', 'Incoming Not Available', 'Switch Off', 'Hold', 'Processing', 'Invalid', 'other'].includes(formData.status);
 
             const cleanedEmail = formData.email.trim().replace(/\s/g, '');
             setFormData(prev => ({ ...prev, email: cleanedEmail }));
@@ -250,12 +269,12 @@ const LeadForm = ({ user }) => {
                 serviceInterested: serviceSummary,
                 address: formData.address,
                 callDate: formData.callDate || null,
-                callNote: isFollowupStatus && formData.status !== 'Follow-up' ? formData.status : formData.callNote,
+                callNote: isFollowupStatus && formData.status !== 'Follow-up' ? (formData.status === 'other' ? formData.customStatus : formData.status) : formData.callNote,
                 followupDate: formData.status === 'Follow-up' ? formData.followupDate : null,
                 followupTime: formData.status === 'Follow-up' ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
-                status: formData.status,
+                status: formData.status === 'other' ? formData.customStatus : formData.status,
                 createdBy: user?.id || user?.UserID || null
             };
             const res = await fetch(`${API_URL}/api/leads`, {
@@ -352,9 +371,24 @@ const LeadForm = ({ user }) => {
                             <option value="Not Answering">Not Answering</option>
                             <option value="Processing">Processing</option>
                             <option value="Out of Service">Out of Service</option>
+                            <option value="other">Other</option>
                             <option value="Invalid">Invalid</option>
                         </select>
                     </div>
+
+                    {formData.status === 'other' && (
+                        <div style={{ gridColumn: 'span 2' }} className="fade-in">
+                            <label style={labelStyle}>Specific Lead Status *</label>
+                            <input 
+                                name="customStatus" 
+                                className="input-field" 
+                                placeholder="Enter Lead Status" 
+                                value={formData.customStatus} 
+                                onChange={handleChange} 
+                                required 
+                            />
+                        </div>
+                    )}
 
                     {formData.status === 'Interested' && (
                         <div style={{ gridColumn: 'span 2' }} className="fade-in">
@@ -422,7 +456,7 @@ const LeadForm = ({ user }) => {
                         </div>
                     )}
 
-                    {!['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid'].includes(formData.status) && (
+                    {!['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid', 'other'].includes(formData.status) && (
                         <div style={{ gridColumn: 'span 2' }}>
                             <label style={labelStyle}>Call Note *</label>
                             <textarea name="callNote" className="input-field" rows="2" placeholder="Tell us more about the lead..." value={formData.callNote} onChange={handleChange} required></textarea>

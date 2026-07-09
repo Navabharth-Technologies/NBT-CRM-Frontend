@@ -13,17 +13,31 @@ const formatTo12Hr = (time24) => {
     return `${hours}:${minutes} ${ampm}`;
 };
 
-const parseTime24 = (time24) => {
-    if (!time24) return { hour12: '', minute: '00', ampm: 'AM' };
-    const [hStr, mStr] = time24.split(':');
-    let h = parseInt(hStr);
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    return {
-        hour12: String(h),
-        minute: mStr || '00',
-        ampm
-    };
+const parseTime24 = (timeStr) => {
+    if (!timeStr) return { hour12: '', minute: '00', ampm: 'AM' };
+    const is12Hr = /am|pm/i.test(timeStr);
+    if (is12Hr) {
+        const ampmMatch = timeStr.match(/(am|pm)/i);
+        const ampm = ampmMatch ? ampmMatch[0].toUpperCase() : 'AM';
+        const timePart = timeStr.replace(/(am|pm)/i, '').trim();
+        const [hStr, mStr] = timePart.split(':');
+        const h = parseInt(hStr) || 12;
+        return {
+            hour12: String(h),
+            minute: (mStr || '00').padStart(2, '0'),
+            ampm
+        };
+    } else {
+        const [hStr, mStr] = timeStr.split(':');
+        let h = parseInt(hStr) || 0;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return {
+            hour12: String(h),
+            minute: (mStr || '00').padStart(2, '0'),
+            ampm
+        };
+    }
 };
 
 const formatTime24 = (hour12, minute, ampm) => {
