@@ -151,12 +151,9 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
-            const autoNoteStatuses = ['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid', 'other'];
-            const finalCallNote = autoNoteStatuses.includes(status) ? (status === 'other' ? customStatus : status) : callNote;
-
             const payload = {
                 status: status === 'other' ? customStatus : status,
-                callNote: finalCallNote,
+                callNote: callNote,
                 serviceInterested: serviceSummary,
                 followupDate: status === 'Follow-up' ? followupDate : null,
                 followupTime: status === 'Follow-up' ? formatTo12Hr(followupTime) : null,
@@ -232,19 +229,17 @@ const CallFollowupManage = ({ user }) => {
                     <form className="glass-card" style={{ padding: '30px' }} onSubmit={handleUpdate}>
                         <h3 style={{ marginBottom: '20px', fontSize: '1.1rem' }}>Updating Details</h3>
 
-                        {!['Busy', 'Not Answering', 'Switch Off', 'Speaking with Someone Else', 'Incoming Not Available', 'Out of Service', 'Hold', 'Processing', 'Invalid', 'other'].includes(status) && (
-                            <div style={{ marginBottom: '20px' }}>
-                                <label style={labelStyle}>New Call Note</label>
-                                <textarea
-                                    className="input-field"
-                                    rows="4"
-                                    value={callNote}
-                                    onChange={e => setCallNote(e.target.value)}
-                                    placeholder="Summary of the Follow-up call..."
-                                    required
-                                />
-                            </div>
-                        )}
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={labelStyle}>New Call Note</label>
+                            <textarea
+                                className="input-field"
+                                rows="4"
+                                value={callNote}
+                                onChange={e => setCallNote(e.target.value)}
+                                placeholder="Summary of the Follow-up call..."
+                                required
+                            />
+                        </div>
 
                         <div style={{ marginBottom: '20px' }}>
                             <label style={labelStyle}>Lead Status</label>
