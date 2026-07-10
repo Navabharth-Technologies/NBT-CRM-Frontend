@@ -85,7 +85,7 @@ const CallFollowupManage = ({ user }) => {
                 if (!res.ok) throw new Error('Lead not found');
                 const data = await res.json();
                 setLead(data);
-                setCallNote('');
+                setCallNote(data.CallNote || '');
                 setStatus(data.Status || 'Follow-up');
                 
                 if (data.FollowupDate) {
