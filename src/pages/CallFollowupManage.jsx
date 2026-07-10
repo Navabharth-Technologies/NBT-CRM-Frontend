@@ -78,6 +78,9 @@ const CallFollowupManage = ({ user }) => {
 
     useEffect(() => {
         const fetchLead = async () => {
+            // Remove any stale cache values from storage before refetching
+            localStorage.removeItem(`lead_cache_${id}`);
+            sessionStorage.removeItem(`lead_cache_${id}`);
             try {
                 const res = await fetch(`${API_URL}/api/leads/${id}?t=${Date.now()}`, {
                     headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
@@ -171,6 +174,23 @@ const CallFollowupManage = ({ user }) => {
             });
 
             if (!res.ok) throw new Error('Failed to update lead');
+
+            // Clear any potential stale cached items in localStorage/sessionStorage
+            localStorage.removeItem(`lead_cache_${id}`);
+            sessionStorage.removeItem(`lead_cache_${id}`);
+
+            // Update the local React state with the newly saved values immediately
+            const updatedCallNote = payload.callNote;
+            const updatedStatus = payload.status;
+            setCallNote(updatedCallNote);
+            setStatus(updatedStatus);
+            if (lead) {
+                setLead(prev => ({
+                    ...prev,
+                    CallNote: updatedCallNote,
+                    Status: updatedStatus
+                }));
+            }
 
             alert('Lead updated successfully');
             navigate(backPath, { replace: true });
