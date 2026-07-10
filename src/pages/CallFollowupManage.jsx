@@ -75,6 +75,7 @@ const CallFollowupManage = ({ user }) => {
     const [services, setServices] = useState([{ type: '', custom: '' }]);
     const [customStatus, setCustomStatus] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [savingNote, setSavingNote] = useState(false);
 
     useEffect(() => {
         const fetchLead = async () => {
@@ -142,6 +143,58 @@ const CallFollowupManage = ({ user }) => {
 
     const addService = () => setServices([...services, { type: '', custom: '' }]);
     const removeService = (index) => setServices(services.filter((_, i) => i !== index));
+
+    const handleSaveNoteOnly = async () => {
+        if (!callNote.trim()) return;
+        if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
+            return alert('Please turn on online status to perform activities.');
+        }
+        setSavingNote(true);
+        try {
+            const serviceSummary = status === 'Interested'
+                ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
+                : '';
+
+            const payload = {
+                status: status === 'other' ? customStatus : status,
+                callNote: callNote,
+                serviceInterested: serviceSummary,
+                followupDate: status === 'Follow-up' ? followupDate : null,
+                followupTime: status === 'Follow-up' ? formatTo12Hr(followupTime) : null,
+                meetingDate: status === 'Interested' ? meetingDate : null,
+                meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
+            };
+
+            const res = await fetch(`${API_URL}/api/leads/${id}/call-update`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) throw new Error('Failed to save call note');
+
+            // Invalidate cache storage keys
+            localStorage.removeItem(`lead_cache_${id}`);
+            sessionStorage.removeItem(`lead_cache_${id}`);
+
+            // Update local state immediately
+            if (lead) {
+                setLead(prev => ({
+                    ...prev,
+                    CallNote: callNote
+                }));
+            }
+
+            alert('Call note saved successfully');
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSavingNote(false);
+        }
+    };
 
     const handleUpdate = async (e) => {
         e.preventDefault();
@@ -259,6 +312,28 @@ const CallFollowupManage = ({ user }) => {
                                 placeholder="Summary of the Follow-up call..."
                                 required
                             />
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
+                                <button
+                                    type="button"
+                                    onClick={handleSaveNoteOnly}
+                                    className="btn-secondary"
+                                    style={{ 
+                                        padding: '6px 12px', 
+                                        fontSize: '0.85rem', 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        gap: '6px',
+                                        borderRadius: '8px',
+                                        height: 'auto',
+                                        border: '1px solid #cbd5e1',
+                                        cursor: 'pointer'
+                                    }}
+                                    disabled={savingNote || !callNote.trim()}
+                                >
+                                    {savingNote ? <Loader size={14} className="spin" /> : <Save size={14} />}
+                                    Save Note
+                                </button>
+                            </div>
                         </div>
 
                         <div style={{ marginBottom: '20px' }}>
