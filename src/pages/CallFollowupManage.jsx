@@ -79,7 +79,7 @@ const CallFollowupManage = ({ user }) => {
     useEffect(() => {
         const fetchLead = async () => {
             try {
-                const res = await fetch(`${API_URL}/api/leads/${id}`, {
+                const res = await fetch(`${API_URL}/api/leads/${id}?t=${Date.now()}`, {
                     headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
                 });
                 if (!res.ok) throw new Error('Lead not found');
