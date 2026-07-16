@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Loader, AlertCircle, Phone, Mail, Building, Save, Clock, Calendar, ArrowLeft } from 'lucide-react';
+import { Loader, AlertCircle, Phone, Mail, Building, Save, Clock, Calendar, ArrowLeft, Edit, X } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
@@ -76,6 +76,13 @@ const CallFollowupManage = ({ user }) => {
     const [customStatus, setCustomStatus] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [savingNote, setSavingNote] = useState(false);
+
+    // Client Edit State
+    const [isEditingClient, setIsEditingClient] = useState(false);
+    const [editPhone, setEditPhone] = useState('');
+    const [editEmail, setEditEmail] = useState('');
+    const [editCompany, setEditCompany] = useState('');
+    const [updatingClient, setUpdatingClient] = useState(false);
 
     useEffect(() => {
         const fetchLead = async () => {
@@ -196,6 +203,84 @@ const CallFollowupManage = ({ user }) => {
         }
     };
 
+    const handleSaveClient = async () => {
+        if (!editPhone || !editEmail || !editCompany) {
+            return alert('Please fill all fields.');
+        }
+
+        // Phone: 10 digits, starts with 6-9
+        const phoneRegex = /^[6-9][0-9]{9}$/;
+        if (!phoneRegex.test(editPhone)) {
+            return alert('Phone number must be 10 digits and start with 6, 7, 8, or 9.');
+        }
+
+        // Email validation (lowercase, must contain exactly one @ and end with .com)
+        const cleanedEmail = editEmail.trim().replace(/\s/g, '').toLowerCase();
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
+        if (!emailRegex.test(cleanedEmail)) {
+            return alert('Please enter a valid email address (lowercase ending in .com).');
+        }
+
+        if (editCompany.trim().length < 3) {
+            return alert('Company Name must be at least 3 characters long.');
+        }
+        const companyRegex = /^[A-Za-z0-9\s.,&()'-]+$/;
+        if (!companyRegex.test(editCompany)) {
+            return alert('Company Name should contain only letters, numbers, spaces, and standard punctuation (.,&()\'-).');
+        }
+        if (/^\d+$/.test(editCompany.trim())) {
+            return alert('Company Name cannot be solely numeric.');
+        }
+
+        if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
+            return alert('Please turn on online status to perform activities.');
+        }
+
+        setUpdatingClient(true);
+        try {
+            const payload = {
+                fullName: lead.FullName,
+                phone: editPhone,
+                email: cleanedEmail,
+                companyName: editCompany,
+                address: lead.Address || ''
+            };
+
+            const res = await fetch(`${API_URL}/api/leads/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.message || 'Failed to update client details');
+            }
+
+            // Invalidate cache storage keys
+            localStorage.removeItem(`lead_cache_${id}`);
+            sessionStorage.removeItem(`lead_cache_${id}`);
+
+            // Update local state immediately
+            setLead(prev => ({
+                ...prev,
+                Phone: editPhone,
+                Email: cleanedEmail,
+                CompanyName: editCompany
+            }));
+
+            setIsEditingClient(false);
+            alert('Client details updated successfully!');
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setUpdatingClient(false);
+        }
+    };
+
     const handleUpdate = async (e) => {
         e.preventDefault();
         if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
@@ -287,16 +372,119 @@ const CallFollowupManage = ({ user }) => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
                     <div className="glass-card" style={{ padding: '30px' }}>
-                        <h3 style={{ marginBottom: '20px', fontSize: '1.1rem' }}>Client Overview</h3>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                            <div style={infoRow}><Phone size={16} /> {lead.Phone}</div>
-                            <div style={infoRow}><Mail size={16} /> {lead.Email || 'No Email'}</div>
-                            <div style={infoRow}><Building size={16} /> {lead.CompanyName || 'No Company'}</div>
-                            <div style={{ padding: '15px', background: '#f8fafc', borderRadius: '12px', marginTop: '10px' }}>
-                                <p style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '5px' }}>Original Call Note</p>
-                                <p style={{ fontSize: '0.9rem', color: '#475569' }}>{lead.CallNote}</p>
-                            </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                            <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Client Overview</h3>
+                            {!isEditingClient && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setEditPhone(lead.Phone || '');
+                                        setEditEmail(lead.Email || '');
+                                        setEditCompany(lead.CompanyName || '');
+                                        setIsEditingClient(true);
+                                    }}
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        color: '#6366f1',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                        fontSize: '0.95rem',
+                                        fontWeight: '600',
+                                        padding: 0
+                                    }}
+                                >
+                                    <Edit size={16} /> Edit
+                                </button>
+                            )}
                         </div>
+
+                        {isEditingClient ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                                <div>
+                                    <label style={labelStyle}><Phone size={14} style={{ marginRight: '5px' }} /> Phone *</label>
+                                    <input
+                                        type="text"
+                                        className="input-field"
+                                        value={editPhone}
+                                        onChange={e => setEditPhone(e.target.value)}
+                                        placeholder="Phone Number"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}><Mail size={14} style={{ marginRight: '5px' }} /> Email *</label>
+                                    <input
+                                        type="email"
+                                        className="input-field"
+                                        value={editEmail}
+                                        onChange={e => setEditEmail(e.target.value)}
+                                        placeholder="Email Address"
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}><Building size={14} style={{ marginRight: '5px' }} /> Company *</label>
+                                    <input
+                                        type="text"
+                                        className="input-field"
+                                        value={editCompany}
+                                        onChange={e => setEditCompany(e.target.value)}
+                                        placeholder="Company Name"
+                                        required
+                                    />
+                                </div>
+                                <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={handleSaveClient}
+                                        className="btn-primary"
+                                        style={{ 
+                                            flex: 1, 
+                                            height: '40px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '5px',
+                                            fontSize: '0.9rem'
+                                        }}
+                                        disabled={updatingClient}
+                                    >
+                                        {updatingClient ? <Loader size={16} className="spin" /> : <><Save size={16} /> Save</>}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingClient(false)}
+                                        className="btn-secondary"
+                                        style={{ 
+                                            flex: 1, 
+                                            height: '40px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '5px',
+                                            fontSize: '0.9rem',
+                                            border: '1px solid #cbd5e1'
+                                        }}
+                                        disabled={updatingClient}
+                                    >
+                                        <X size={16} /> Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                                <div style={infoRow}><Phone size={16} /> {lead.Phone}</div>
+                                <div style={infoRow}><Mail size={16} /> {lead.Email || 'No Email'}</div>
+                                <div style={infoRow}><Building size={16} /> {lead.CompanyName || 'No Company'}</div>
+                                <div style={{ padding: '15px', background: '#f8fafc', borderRadius: '12px', marginTop: '10px' }}>
+                                    <p style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '5px' }}>Original Call Note</p>
+                                    <p style={{ fontSize: '0.9rem', color: '#475569' }}>{lead.CallNote}</p>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <form className="glass-card" style={{ padding: '30px' }} onSubmit={handleUpdate}>
