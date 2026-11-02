@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, Menu } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -52,6 +52,8 @@ ipcMain.handle('save-pdf', async (event, { filename, base64Data }) => {
 });
 
 app.whenReady().then(() => {
+  // Remove the native menu bar (File, Edit, View, Window, etc.)
+  Menu.setApplicationMenu(null);
   createWindow();
 
   app.on('activate', () => {

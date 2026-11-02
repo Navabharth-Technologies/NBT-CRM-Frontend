@@ -5,6 +5,37 @@ import UserHeader from '../components/UserHeader';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
+const RESTRICTED_DUPLICATE_STATUSES = ['wrong number', 'direct visit'];
+const isRestrictedDuplicateStatus = (s) => {
+    if (!s) return false;
+    const norm = s.trim().toLowerCase();
+    return RESTRICTED_DUPLICATE_STATUSES.some(r => norm === r || norm.includes(r));
+};
+
+const checkDuplicateStatus = (candidateStatus, lead) => {
+    if (!candidateStatus || !isRestrictedDuplicateStatus(candidateStatus)) return null;
+    const pastStatuses = [
+        lead?.Status,
+        ...(lead?.callHistory?.map(h => h.Status) || [])
+    ].filter(Boolean);
+
+    const match = pastStatuses.find(ps => {
+        const pNorm = ps.trim().toLowerCase();
+        const rNorm = candidateStatus.trim().toLowerCase();
+        if (pNorm === rNorm) return true;
+        if (rNorm.includes('wrong number') && (pNorm.includes('wrong number') || pNorm.includes('contact number is wrong'))) return true;
+        if (rNorm.includes('direct visit') && (pNorm.includes('direct visit') || pNorm.includes('direct vist'))) return true;
+        return false;
+    });
+
+    if (match) {
+        const displayName = candidateStatus.toLowerCase().includes('wrong number') ? 'Wrong Number' : 'Direct Visit';
+        return `Status "${displayName}" has already been added for this lead. Duplicate entries for this status are not allowed.`;
+    }
+    return null;
+};
+
+
 const formatTo12Hr = (time24) => {
     if (!time24) return null;
     let [hours, minutes] = time24.split(':');
@@ -54,6 +85,19 @@ const formatTime24 = (hour12, minute, ampm) => {
     return `${hStr}:${minute || '00'}`;
 };
 
+const cleanPhoneNumber = (val) => {
+    if (!val) return '';
+    let cleaned = String(val).replace(/[\s\-\(\)]/g, '');
+    if (cleaned.startsWith('+91')) {
+        cleaned = cleaned.slice(3);
+    } else if (cleaned.startsWith('91') && cleaned.length === 12) {
+        cleaned = cleaned.slice(2);
+    } else if (cleaned.startsWith('0') && cleaned.length === 11) {
+        cleaned = cleaned.slice(1);
+    }
+    return cleaned;
+};
+
 const CallFollowupManage = ({ user }) => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -82,6 +126,8 @@ const CallFollowupManage = ({ user }) => {
     const [editPhone, setEditPhone] = useState('');
     const [editEmail, setEditEmail] = useState('');
     const [editCompany, setEditCompany] = useState('');
+    const [editSpecificCompany, setEditSpecificCompany] = useState('');
+    const [editAlternatePhone, setEditAlternatePhone] = useState('');
     const [updatingClient, setUpdatingClient] = useState(false);
 
     useEffect(() => {
@@ -162,8 +208,23 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
+            const resolvedStatus = status === 'other' 
+                ? (customStatus.trim().toLowerCase() === 'converted' || customStatus.trim().toLowerCase() === 'conversion' ? 'Converted' : customStatus.trim())
+                : status;
+
+            if (status === 'other' && !customStatus.trim()) {
+                setSavingNote(false);
+                return alert('Please enter a specific lead status.');
+            }
+
+            const dupError = checkDuplicateStatus(resolvedStatus, lead);
+            if (dupError) {
+                setSavingNote(false);
+                return alert(dupError);
+            }
+
             const payload = {
-                status: status === 'other' ? customStatus : status,
+                status: resolvedStatus,
                 callNote: callNote,
                 serviceInterested: serviceSummary,
                 followupDate: status === 'Follow-up' ? followupDate : null,
@@ -181,7 +242,10 @@ const CallFollowupManage = ({ user }) => {
                 body: JSON.stringify(payload)
             });
 
-            if (!res.ok) throw new Error('Failed to save call note');
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                throw new Error(errData?.message || 'Failed to save call note');
+            }
 
             // Invalidate cache storage keys
             localStorage.removeItem(`lead_cache_${id}`);
@@ -191,10 +255,16 @@ const CallFollowupManage = ({ user }) => {
             if (lead) {
                 setLead(prev => ({
                     ...prev,
-                    CallNote: callNote
+                    CallNote: callNote,
+                    Status: resolvedStatus,
+                    callHistory: [
+                        { Status: resolvedStatus, CallNote: callNote, CreatedAt: new Date().toISOString() },
+                        ...(prev.callHistory || [])
+                    ]
                 }));
             }
 
+            window.dispatchEvent(new Event('lead_updated'));
             alert('Call note saved successfully');
         } catch (err) {
             alert(err.message);
@@ -205,13 +275,25 @@ const CallFollowupManage = ({ user }) => {
 
     const handleSaveClient = async () => {
         if (!editPhone || !editEmail || !editCompany) {
-            return alert('Please fill all fields.');
+            return alert('Please fill all required fields (Primary Phone, Email, Company Type).');
         }
+
+        const cleanedPhone = cleanPhoneNumber(editPhone);
+        const cleanedAltPhone = cleanPhoneNumber(editAlternatePhone);
 
         // Phone: 10 digits, starts with 6-9
         const phoneRegex = /^[6-9][0-9]{9}$/;
-        if (!phoneRegex.test(editPhone)) {
-            return alert('Phone number must be 10 digits and start with 6, 7, 8, or 9.');
+        if (!phoneRegex.test(cleanedPhone)) {
+            return alert('Primary Phone number must be exactly 10 digits and start with 6, 7, 8, or 9.');
+        }
+
+        if (cleanedAltPhone) {
+            if (!phoneRegex.test(cleanedAltPhone)) {
+                return alert('Alternate Phone number must be exactly 10 digits and start with 6, 7, 8, or 9.');
+            }
+            if (cleanedAltPhone === cleanedPhone) {
+                return alert('Alternate Phone number cannot be the same as Primary Phone number.');
+            }
         }
 
         // Email validation (lowercase, must contain exactly one @ and end with .com)
@@ -221,15 +303,15 @@ const CallFollowupManage = ({ user }) => {
             return alert('Please enter a valid email address (lowercase ending in .com).');
         }
 
-        if (editCompany.trim().length < 3) {
-            return alert('Company Name must be at least 3 characters long.');
+        if (editCompany.trim().length < 2) {
+            return alert('Company Type must be at least 2 characters long.');
         }
         const companyRegex = /^[A-Za-z0-9\s.,&()'-]+$/;
         if (!companyRegex.test(editCompany)) {
-            return alert('Company Name should contain only letters, numbers, spaces, and standard punctuation (.,&()\'-).');
+            return alert('Company Type should contain only letters, numbers, spaces, and standard punctuation (.,&()\'-).');
         }
         if (/^\d+$/.test(editCompany.trim())) {
-            return alert('Company Name cannot be solely numeric.');
+            return alert('Company Type cannot be solely numeric.');
         }
 
         if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
@@ -240,9 +322,12 @@ const CallFollowupManage = ({ user }) => {
         try {
             const payload = {
                 fullName: lead.FullName,
-                phone: editPhone,
+                phone: cleanedPhone,
+                alternatePhone: cleanedAltPhone || null,
                 email: cleanedEmail,
-                companyName: editCompany,
+                companyName: editCompany.trim(),
+                companyType: editCompany.trim(),
+                specificCompanyName: editSpecificCompany ? editSpecificCompany.trim() : null,
                 address: lead.Address || ''
             };
 
@@ -267,9 +352,12 @@ const CallFollowupManage = ({ user }) => {
             // Update local state immediately
             setLead(prev => ({
                 ...prev,
-                Phone: editPhone,
+                Phone: cleanedPhone,
+                AlternatePhone: cleanedAltPhone || '',
                 Email: cleanedEmail,
-                CompanyName: editCompany
+                CompanyName: editCompany.trim(),
+                CompanyType: editCompany.trim(),
+                SpecificCompanyName: editSpecificCompany ? editSpecificCompany.trim() : ''
             }));
 
             setIsEditingClient(false);
@@ -292,8 +380,23 @@ const CallFollowupManage = ({ user }) => {
                 ? services.map(s => s.type === 'Other' ? s.custom : s.type).filter(Boolean).join(', ')
                 : '';
 
+            const resolvedStatus = status === 'other' 
+                ? (customStatus.trim().toLowerCase() === 'converted' || customStatus.trim().toLowerCase() === 'conversion' ? 'Converted' : customStatus.trim())
+                : status;
+
+            if (status === 'other' && !customStatus.trim()) {
+                setSubmitting(false);
+                return alert('Please enter a specific lead status.');
+            }
+
+            const dupError = checkDuplicateStatus(resolvedStatus, lead);
+            if (dupError) {
+                setSubmitting(false);
+                return alert(dupError);
+            }
+
             const payload = {
-                status: status === 'other' ? customStatus : status,
+                status: resolvedStatus,
                 callNote: callNote,
                 serviceInterested: serviceSummary,
                 followupDate: status === 'Follow-up' ? followupDate : null,
@@ -311,7 +414,10 @@ const CallFollowupManage = ({ user }) => {
                 body: JSON.stringify(payload)
             });
 
-            if (!res.ok) throw new Error('Failed to update lead');
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                throw new Error(errData?.message || 'Failed to update lead');
+            }
 
             // Clear any potential stale cached items in localStorage/sessionStorage
             localStorage.removeItem(`lead_cache_${id}`);
@@ -326,10 +432,15 @@ const CallFollowupManage = ({ user }) => {
                 setLead(prev => ({
                     ...prev,
                     CallNote: updatedCallNote,
-                    Status: updatedStatus
+                    Status: updatedStatus,
+                    callHistory: [
+                        { Status: updatedStatus, CallNote: updatedCallNote, CreatedAt: new Date().toISOString() },
+                        ...(prev.callHistory || [])
+                    ]
                 }));
             }
 
+            window.dispatchEvent(new Event('lead_updated'));
             alert('Lead updated successfully');
             navigate(backPath, { replace: true });
         } catch (err) {
@@ -367,10 +478,15 @@ const CallFollowupManage = ({ user }) => {
                 </button>
                 <div style={{ marginBottom: '30px' }}>
                     <h1 style={{ fontSize: '1.8rem', color: '#1e293b', marginBottom: '10px' }}>Update Follow-up: {lead.FullName}</h1>
-                    <p style={{ color: '#64748b' }}>{lead.CompanyName} • {lead.Phone}</p>
+                    <p style={{ color: '#64748b' }}>
+                        {lead.CompanyName || lead.CompanyType}
+                        {lead.SpecificCompanyName ? ` • ${lead.SpecificCompanyName}` : ''}
+                        {lead.Phone ? ` • ${lead.Phone}` : ''}
+                        {lead.AlternatePhone ? ` • Alt: ${lead.AlternatePhone}` : ''}
+                    </p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '30px' }}>
                     <div className="glass-card" style={{ padding: '30px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                             <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Client Overview</h3>
@@ -378,9 +494,11 @@ const CallFollowupManage = ({ user }) => {
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setEditPhone(lead.Phone || '');
+                                        setEditPhone(cleanPhoneNumber(lead.Phone) || lead.Phone || '');
+                                        setEditAlternatePhone(cleanPhoneNumber(lead.AlternatePhone) || lead.AlternatePhone || '');
                                         setEditEmail(lead.Email || '');
-                                        setEditCompany(lead.CompanyName || '');
+                                        setEditCompany(lead.CompanyName || lead.CompanyType || '');
+                                        setEditSpecificCompany(lead.SpecificCompanyName || '');
                                         setIsEditingClient(true);
                                     }}
                                     style={{
@@ -404,14 +522,26 @@ const CallFollowupManage = ({ user }) => {
                         {isEditingClient ? (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                                 <div>
-                                    <label style={labelStyle}><Phone size={14} style={{ marginRight: '5px' }} /> Phone *</label>
+                                    <label style={labelStyle}><Phone size={14} style={{ marginRight: '5px' }} /> Primary Phone *</label>
                                     <input
-                                        type="text"
+                                        type="tel"
+                                        maxLength={10}
                                         className="input-field"
                                         value={editPhone}
-                                        onChange={e => setEditPhone(e.target.value)}
-                                        placeholder="Phone Number"
+                                        onChange={e => setEditPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                                        placeholder="10-digit Primary Phone Number"
                                         required
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}><Phone size={14} style={{ marginRight: '5px' }} /> Alternate Phone Number</label>
+                                    <input
+                                        type="tel"
+                                        maxLength={10}
+                                        className="input-field"
+                                        value={editAlternatePhone}
+                                        onChange={e => setEditAlternatePhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                                        placeholder="10-digit Alternate Phone (Optional)"
                                     />
                                 </div>
                                 <div>
@@ -426,14 +556,24 @@ const CallFollowupManage = ({ user }) => {
                                     />
                                 </div>
                                 <div>
-                                    <label style={labelStyle}><Building size={14} style={{ marginRight: '5px' }} /> Company *</label>
+                                    <label style={labelStyle}><Building size={14} style={{ marginRight: '5px' }} /> Company Type *</label>
                                     <input
                                         type="text"
                                         className="input-field"
                                         value={editCompany}
                                         onChange={e => setEditCompany(e.target.value)}
-                                        placeholder="Company Name"
+                                        placeholder="e.g. Dental Clinic, Car Showroom"
                                         required
+                                    />
+                                </div>
+                                <div>
+                                    <label style={labelStyle}><Building size={14} style={{ marginRight: '5px' }} /> Specific Company Name</label>
+                                    <input
+                                        type="text"
+                                        className="input-field"
+                                        value={editSpecificCompany}
+                                        onChange={e => setEditSpecificCompany(e.target.value)}
+                                        placeholder="e.g. ABC Motors, Smile Dental Care"
                                     />
                                 </div>
                                 <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
@@ -476,9 +616,30 @@ const CallFollowupManage = ({ user }) => {
                             </div>
                         ) : (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                                <div style={infoRow}><Phone size={16} /> {lead.Phone}</div>
-                                <div style={infoRow}><Mail size={16} /> {lead.Email || 'No Email'}</div>
-                                <div style={infoRow}><Building size={16} /> {lead.CompanyName || 'No Company'}</div>
+                                <div style={infoRow}>
+                                    <Phone size={16} style={{ color: '#6366f1', flexShrink: 0 }} />
+                                    <span><strong style={{ color: '#475569' }}>Primary Phone:</strong> {lead.Phone}</span>
+                                </div>
+                                {lead.AlternatePhone && (
+                                    <div style={infoRow}>
+                                        <Phone size={16} style={{ color: '#6366f1', flexShrink: 0 }} />
+                                        <span><strong style={{ color: '#475569' }}>Alternate Phone:</strong> {lead.AlternatePhone}</span>
+                                    </div>
+                                )}
+                                <div style={infoRow}>
+                                    <Mail size={16} style={{ color: '#6366f1', flexShrink: 0 }} />
+                                    <span><strong style={{ color: '#475569' }}>Email:</strong> {lead.Email || 'No Email'}</span>
+                                </div>
+                                <div style={infoRow}>
+                                    <Building size={16} style={{ color: '#6366f1', flexShrink: 0 }} />
+                                    <span><strong style={{ color: '#475569' }}>Company Type:</strong> {lead.CompanyName || lead.CompanyType || 'No Company Type'}</span>
+                                </div>
+                                {lead.SpecificCompanyName && (
+                                    <div style={infoRow}>
+                                        <Building size={16} style={{ color: '#6366f1', flexShrink: 0 }} />
+                                        <span><strong style={{ color: '#475569' }}>Specific Company Name:</strong> {lead.SpecificCompanyName}</span>
+                                    </div>
+                                )}
                                 <div style={{ padding: '15px', background: '#f8fafc', borderRadius: '12px', marginTop: '10px' }}>
                                     <p style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '5px' }}>Original Call Note</p>
                                     <p style={{ fontSize: '0.9rem', color: '#475569' }}>{lead.CallNote}</p>

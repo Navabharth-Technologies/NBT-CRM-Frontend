@@ -21,6 +21,20 @@ const Dashboard = ({ user, onLogout }) => {
     const [startDate, setStartDate] = useState(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
     const [callDate, setCallDate] = useState(new Date().toISOString().split('T')[0]);
+
+    const handleStartDateChange = (val) => {
+        setStartDate(val);
+        if (val && endDate && val > endDate) {
+            setEndDate(val);
+        }
+    };
+
+    const handleEndDateChange = (val) => {
+        if (val && startDate && val < startDate) {
+            return;
+        }
+        setEndDate(val);
+    };
     const [timeData, setTimeData] = useState([]);
     const [loadingCharts, setLoadingCharts] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -90,6 +104,29 @@ const Dashboard = ({ user, onLogout }) => {
 
     useEffect(() => {
         fetchOverview(callDate, startDate, endDate);
+    }, [fetchOverview, callDate, startDate, endDate]);
+
+    // Auto-refresh dashboard stats when window regains focus, tab becomes visible, or lead status updates
+    useEffect(() => {
+        const handleAutoRefresh = () => {
+            fetchOverview(callDate, startDate, endDate);
+        };
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                handleAutoRefresh();
+            }
+        };
+
+        window.addEventListener('lead_updated', handleAutoRefresh);
+        window.addEventListener('focus', handleAutoRefresh);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            window.removeEventListener('lead_updated', handleAutoRefresh);
+            window.removeEventListener('focus', handleAutoRefresh);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [fetchOverview, callDate, startDate, endDate]);
 
     const fetchTimeSeries = useCallback(async () => {
@@ -283,9 +320,9 @@ const Dashboard = ({ user, onLogout }) => {
     };
 
     const statsConfig = [
-        { label: 'Total Leads', key: 'totalLeads', color: '#6366f1' },
-        { label: 'Conversions', key: 'conversions', color: '#10b981' },
-        { label: 'Pending', key: 'pending', color: '#f59e0b' },
+        { label: 'Total Leads', key: 'totalLeads', color: '#6366f1', filter: 'all' },
+        { label: 'Conversions', key: 'conversions', color: '#10b981', filter: 'conversions' },
+        { label: 'Pending', key: 'pending', color: '#f59e0b', filter: 'pending' },
         ...(user?.role !== 'Call Executive' && user?.role !== 'Field Executive' ? [
             { label: 'Revenue', key: 'totalRevenue', color: '#ec4899', isCurrency: true },
             { label: 'Due Revenue', key: 'dueRevenue', color: '#f43f5e', isCurrency: true },
@@ -453,9 +490,11 @@ const Dashboard = ({ user, onLogout }) => {
                                         <input
                                             type="date"
                                             className="input-field"
+                                            title="From Date"
+                                            max={endDate || undefined}
                                             style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
                                             value={startDate}
-                                            onChange={e => setStartDate(e.target.value)}
+                                            onChange={e => handleStartDateChange(e.target.value)}
                                         />
                                     </div>
                                 </div>
@@ -466,9 +505,11 @@ const Dashboard = ({ user, onLogout }) => {
                                         <input
                                             type="date"
                                             className="input-field"
+                                            title="To Date"
+                                            min={startDate || undefined}
                                             style={{ padding: '8px 8px 8px 30px', width: '100%', boxSizing: 'border-box', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem' }}
                                             value={endDate}
-                                            onChange={e => setEndDate(e.target.value)}
+                                            onChange={e => handleEndDateChange(e.target.value)}
                                         />
                                     </div>
                                 </div>
@@ -478,9 +519,47 @@ const Dashboard = ({ user, onLogout }) => {
 
                     <div className="dashboard-stats-grid">
                         {statsConfig.map((stat, i) => (
-                            <div key={i} className="glass-card" style={{ background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' }}>
+                            <div 
+                                key={i} 
+                                className="glass-card" 
+                                onClick={() => {
+                                    if (stat.filter) {
+                                        navigate('/leads', { state: { categoryFilter: stat.filter } });
+                                    }
+                                }}
+                                style={{ 
+                                    background: 'white', 
+                                    padding: '24px', 
+                                    borderRadius: '16px', 
+                                    border: '1px solid #e2e8f0', 
+                                    display: 'flex', 
+                                    flexDirection: 'column', 
+                                    justifyContent: 'space-between', 
+                                    position: 'relative',
+                                    cursor: stat.filter ? 'pointer' : 'default',
+                                    transition: 'all 0.2s ease',
+                                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                                }}
+                                onMouseEnter={e => {
+                                    if (stat.filter) {
+                                        e.currentTarget.style.transform = 'translateY(-2px)';
+                                        e.currentTarget.style.boxShadow = '0 6px 18px rgba(0,0,0,0.08)';
+                                    }
+                                }}
+                                onMouseLeave={e => {
+                                    if (stat.filter) {
+                                        e.currentTarget.style.transform = 'none';
+                                        e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)';
+                                    }
+                                }}
+                            >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                                     <p style={{ color: '#64748b', fontSize: '0.85rem', fontWeight: '600', margin: 0 }}>{stat.label}</p>
+                                    {stat.filter && (
+                                        <span style={{ fontSize: '0.75rem', color: stat.color, fontWeight: '700' }}>
+                                            View list →
+                                        </span>
+                                    )}
                                 </div>
                                 <h2 style={{ fontSize: '2.2rem', marginTop: '12px', color: stat.color, marginBottom: 0 }}>
                                     {loading ? '...' : (stat.isCurrency ? `₹${(overview?.stats?.[stat.key] || 0).toLocaleString()}` : (overview?.stats?.[stat.key] || 0))}

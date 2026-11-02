@@ -11,7 +11,7 @@ const Router = (isElectron || isCapacitor) ? HashRouter : BrowserRouter;
 
 // Global interceptors to bypass ngrok warning pages and avoid CORS errors
 const originalFetch = window.fetch;
-window.fetch = function (input, init) {
+window.fetch = async function (input, init) {
     let targetUrl = '';
     if (typeof input === 'string') {
         targetUrl = input;
@@ -35,7 +35,22 @@ window.fetch = function (input, init) {
             init.headers['ngrok-skip-browser-warning'] = 'true';
         }
     }
-    return originalFetch(input, init);
+
+    const res = await originalFetch(input, init);
+
+    // Global 401 interceptor: if an authenticated call fails with 401, handle session expiration
+    if (res && res.status === 401 && !targetUrl.includes('/api/auth/login') && !targetUrl.includes('/api/auth/admin/forgot-password') && !targetUrl.includes('/api/auth/admin/reset-password')) {
+        const hasToken = !!localStorage.getItem('crm_token');
+        if (hasToken) {
+            localStorage.removeItem('crm_token');
+            localStorage.removeItem('crm_user');
+            window.dispatchEvent(new CustomEvent('auth_expired', {
+                detail: { message: 'Your session has expired. Please log in again.' }
+            }));
+        }
+    }
+
+    return res;
 };
 
 const originalOpen = XMLHttpRequest.prototype.open;
@@ -59,4 +74,3 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         </Router>
     </React.StrictMode>,
 )
-

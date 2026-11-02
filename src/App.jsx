@@ -183,6 +183,19 @@ function App() {
         return () => window.removeEventListener('user_updated', handleStorageUpdate);
     }, []);
 
+    // Global auth expiration listener
+    useEffect(() => {
+        const handleAuthExpired = (e) => {
+            setUser(null);
+            setChatPartner(null);
+            toast.error(e.detail?.message || 'Session expired. Please log in again.');
+            const currentRole = localStorage.getItem('selected_role');
+            navigate(currentRole ? '/login' : '/', { replace: true });
+        };
+        window.addEventListener('auth_expired', handleAuthExpired);
+        return () => window.removeEventListener('auth_expired', handleAuthExpired);
+    }, [navigate]);
+
     // Sync latest user profile on mount (updates stale localStorage sessions with Nickname)
     useEffect(() => {
         const syncProfile = async () => {
@@ -193,6 +206,15 @@ function App() {
                 const res = await fetch(`${API_URL}/api/auth/me`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
+                if (res.status === 401) {
+                    localStorage.removeItem('crm_token');
+                    localStorage.removeItem('crm_user');
+                    setUser(null);
+                    toast.error('Session expired. Please log in again.');
+                    const currentRole = localStorage.getItem('selected_role');
+                    navigate(currentRole ? '/login' : '/', { replace: true });
+                    return;
+                }
                 if (res.ok) {
                     const data = await res.json();
                     if (data) {
@@ -417,11 +439,15 @@ function App() {
     };
 
     const ProtectedRoute = ({ element }) => {
+        const token = localStorage.getItem('crm_token');
         const currentUser = user || (() => {
             try { return JSON.parse(localStorage.getItem('crm_user')); } catch { return null; }
         })();
 
-        if (!currentUser) return <Navigate to="/" replace />;
+        if (!currentUser || !token) {
+            const currentRole = localStorage.getItem('selected_role');
+            return <Navigate to={currentRole ? "/login" : "/"} replace />;
+        }
         // Enforce password reset on first login for non-admins
         if (currentUser.role !== 'Admin' && currentUser.isFirstLogin) {
             return <Navigate to="/reset-password" replace />;

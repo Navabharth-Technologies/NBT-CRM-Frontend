@@ -274,7 +274,9 @@ const LeadForm = ({ user }) => {
                 followupTime: formData.status === 'Follow-up' ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
                 meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
-                status: formData.status === 'other' ? formData.customStatus : formData.status,
+                status: formData.status === 'other' 
+                    ? (formData.customStatus.trim().toLowerCase() === 'converted' || formData.customStatus.trim().toLowerCase() === 'conversion' ? 'Converted' : formData.customStatus)
+                    : formData.status,
                 createdBy: user?.id || user?.UserID || null
             };
             const res = await fetch(`${API_URL}/api/leads`, {
@@ -291,6 +293,7 @@ const LeadForm = ({ user }) => {
                 setSubmitting(false);
                 return;
             }
+            window.dispatchEvent(new Event('lead_updated'));
             alert('Lead created successfully!');
             navigate(getRedirectPath(), { replace: true });
         } catch (err) {
@@ -362,6 +365,7 @@ const LeadForm = ({ user }) => {
                             <option value="" disabled hidden>Select Status</option>
                             <option value="Interested">Interested</option>
                             <option value="Follow-up">Follow-up</option>
+                            <option value="Converted">Converted</option>
                             <option value="Not Interested">Not Interested</option>
                             <option value="Busy">Busy</option>
                             <option value="Hold">Hold</option>
