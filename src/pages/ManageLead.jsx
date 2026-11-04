@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Loader, AlertCircle, Phone, Mail, Building, MapPin, Calendar, Clock, FileText, CheckCircle2, Upload, Send, XCircle, CreditCard, RefreshCw, Edit, AlertTriangle, Trash2 } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
-import { stripEmojis } from '../utils/stringUtils';
+import { stripEmojis, validatePhoneNumber } from '../utils/stringUtils';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -212,7 +212,7 @@ const ManageLead = ({ user }) => {
         const activeItems = billingItems.filter(i => i.included);
         if (activeItems.length === 0) return alert('Please select at least one service to collect payment for.');
 
-        const anyEmpty = activeItems.some(i => !i.service || !i.total || !i.paid || !i.tenure);
+        const anyEmpty = activeItems.some(i => !i.service || !i.total || (i.paid === '' || i.paid === null || i.paid === undefined) || !i.tenure);
         if (anyEmpty || !paymentDate) return alert('Please fill in all details for each selected service.');
 
         const totalSum = activeItems.reduce((acc, i) => acc + parseFloat(i.total || 0), 0);
@@ -709,10 +709,10 @@ const ManageLead = ({ user }) => {
             return alert('Please fill all mandatory fields (marked with *).');
         }
 
-        // Phone: 10 digits, starts with 6-9
-        const phoneRegex = /^[6-9][0-9]{9}$/;
-        if (!phoneRegex.test(editFormData.phone)) {
-            return alert('Phone number must be 10 digits and start with 6, 7, 8, or 9.');
+        // Phone: 10 digits, starts with 6-9, no repetitive digits
+        const phoneValidation = validatePhoneNumber(editFormData.phone, 'Phone number');
+        if (!phoneValidation.isValid) {
+            return alert(phoneValidation.message);
         }
 
         // Name: Letters and spaces only
