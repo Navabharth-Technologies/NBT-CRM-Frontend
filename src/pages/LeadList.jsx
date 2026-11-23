@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, Download, ArrowLeft, Calendar, Trash2, AlertTriangle, CheckSquare, Square, X, FileSpreadsheet, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Check, RotateCcw } from 'lucide-react';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Eye, Edit, Search, Loader, RefreshCw, FileText, Upload, Download, ArrowLeft, Calendar, Trash2, AlertTriangle, CheckSquare, Square, X, FileSpreadsheet, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Check, RotateCcw, UserPlus } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { savePDF } from '../utils/pdfDownload';
 import UserHeader from '../components/UserHeader';
+import AssignModal from '../components/AssignModal';
 import { stripEmojis } from '../utils/stringUtils';
 import { formatCleanTime } from '../utils/notificationSync';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
@@ -222,6 +223,7 @@ const isPendingStatus = (status) => {
 const isInterestedStatus = (status) => {
     if (!status) return false;
     const s = status.trim().toLowerCase();
+    if (s.includes('not interested') || s === 'not interested') return false;
     return s === 'interested' || s.includes('interested') || s === 'requirement identified' || s === 'technical discussion required' || s === 'commercial discussion / negotiation';
 };
 
@@ -254,9 +256,25 @@ const matchesQuery = (targetStr, queryStr) => {
 };
 
 const getTodayDateStr = () => {
-    const pad = (n) => String(n).padStart(2, '0');
-    const d = new Date();
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    try {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch {
+        const pad = (n) => String(n).padStart(2, '0');
+        const d = new Date();
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+};
+
+const getFirstDayOfCurrentMonthStr = () => {
+    try {
+        const todayStr = getTodayDateStr();
+        const [year, month] = todayStr.split('-');
+        return `${year}-${month}-01`;
+    } catch {
+        const pad = (n) => String(n).padStart(2, '0');
+        const d = new Date();
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
+    }
 };
 
 const getLeadDateYMD = (dateVal) => {
@@ -413,6 +431,7 @@ const formatAddress = (addr) => {
 const LeadList = ({ user, isMyCreated }) => {
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const currentUserId = user?.id || user?.UserID;
     const currentRole = user?.role || user?.Role;
@@ -420,8 +439,9 @@ const LeadList = ({ user, isMyCreated }) => {
         leadsCache.userId === currentUserId &&
         leadsCache.role === currentRole;
 
+    const queryCategory = searchParams.get('category');
     const [categoryFilter, setCategoryFilter] = useState(() => {
-        const initial = location.state?.categoryFilter || 'all';
+        const initial = queryCategory || location.state?.categoryFilter || 'all';
         if (initial === 'new' || initial === 'followup') return 'all';
         return initial;
     });
@@ -434,17 +454,20 @@ const LeadList = ({ user, isMyCreated }) => {
     const [fromDate, setFromDate] = useState(location.state?.fromDate || '');
     const [toDate, setToDate] = useState(location.state?.toDate || '');
     const [singleDate, setSingleDate] = useState(location.state?.singleDate || '');
-    const [dateFilterMode, setDateFilterMode] = useState(() => {
-        if (location.state?.fromDate && location.state?.toDate && location.state.fromDate !== location.state.toDate) {
-            return 'range';
-        }
-        return 'single';
-    });
-
     const isFE = user?.role === 'Field Executive' || user?.Role === 'Field Executive';
     const isCE = user?.role === 'Call Executive' || user?.Role === 'Call Executive';
     const isTL = user?.role === 'Team Lead' || user?.Role === 'Team Lead';
     const isAdmin = user?.role === 'Admin' || user?.Role === 'Admin';
+
+    const [dateFilterMode, setDateFilterMode] = useState(() => {
+        if (location.state?.fromDate && location.state?.toDate && location.state.fromDate !== location.state.toDate) {
+            return 'range';
+        }
+        if (isFE && isMyCreated) {
+            return 'range';
+        }
+        return 'single';
+    });
 
     const isDateFilterActiveForCE = isCE && (
         (dateFilterMode === 'single' && !!singleDate) ||
@@ -474,6 +497,17 @@ const LeadList = ({ user, isMyCreated }) => {
     const [exportFormat, setExportFormat] = useState('excel');
     const [exportScope, setExportScope] = useState('filtered');
     const [exporting, setExporting] = useState(false);
+    const [assigningLead, setAssigningLead] = useState(null);
+
+    const handleAssignSuccess = (leadId, execId, execName, execRole) => {
+        setLeads(prev => prev.map(l => l.LeadID === leadId ? {
+            ...l,
+            AssignedTo: execId,
+            AssignedToName: execName,
+            AssignedToRole: execRole
+        } : l));
+        leadsCache.data = null;
+    };
 
     // Custom Record Range Selection state
     const [rangeInput, setRangeInput] = useState('');
@@ -664,14 +698,28 @@ const LeadList = ({ user, isMyCreated }) => {
             const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 
             const filePrefix = isMyCreated
-                ? 'My_Created_Leads'
+                ? (isFE ? 'Walk_in_Leads' : 'My_Created_Leads')
                 : (isFE ? 'Assigned_Meetings_Leads' : 'Leads');
             const reportTitle = isMyCreated
-                ? 'My Created Leads Report'
+                ? (isFE ? 'Walk-in Leads Report' : 'My Created Leads Report')
                 : (isFE ? 'Assigned Meetings Leads Report' : 'Lead Database Report');
+            const dateRangeLabel = (fromDate && toDate)
+                ? `Period: ${fromDate.split('-').reverse().join('-')} to ${toDate.split('-').reverse().join('-')}`
+                : (singleDate ? `Date: ${singleDate.split('-').reverse().join('-')}` : '');
+            const dateSuffix = (fromDate && toDate) ? `_${fromDate}_to_${toDate}` : (singleDate ? `_${singleDate}` : '');
 
             if (exportFormat === 'excel') {
-                const exportData = recordsToExport.map((lead, idx) => ({
+                const exportData = recordsToExport.map((lead, idx) => (isFE && isMyCreated) ? ({
+                    "S.No": idx + 1,
+                    "Client / Lead Name": lead.FullName || '',
+                    "Contact Number": lead.Phone || '',
+                    "Company Name": lead.CompanyName || lead.CompanyType || '',
+                    "Location / Address": lead.Address || '',
+                    "Visit Date": formatLeadCreationDate(lead.CreatedAt, lead.CallDate),
+                    "Visit Outcome": lead.Status || '',
+                    "Service Interested": lead.ServiceInterested || '',
+                    "Created Date": formatLeadCreationDate(lead.CreatedAt, lead.CallDate)
+                }) : ({
                     "S.No": idx + 1,
                     "Lead ID": lead.LeadID,
                     "Lead Name": lead.FullName || '',
@@ -699,9 +747,9 @@ const LeadList = ({ user, isMyCreated }) => {
                 worksheet['!cols'] = colWidths;
 
                 const workbook = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(workbook, worksheet, isMyCreated ? 'My Created Leads' : 'Leads');
+                XLSX.utils.book_append_sheet(workbook, worksheet, isMyCreated ? (isFE ? 'Walk-in Leads' : 'My Created Leads') : 'Leads');
 
-                const filename = `${filePrefix}_Export_${exportScope}_${dateStr}.xlsx`;
+                const filename = `${filePrefix}_Export_${exportScope}${dateSuffix}_${dateStr}.xlsx`;
                 XLSX.writeFile(workbook, filename);
                 setShowExportModal(false);
             } else {
@@ -715,9 +763,24 @@ const LeadList = ({ user, isMyCreated }) => {
 
                 doc.setFontSize(9);
                 doc.setTextColor(100, 116, 139);
-                doc.text(`Generated on: ${dateStr} ${timeStr} | Scope: ${exportScope.toUpperCase()} | Total: ${recordsToExport.length} records`, 14, 25);
+                const infoText = [
+                    dateRangeLabel,
+                    `Generated on: ${dateStr} ${timeStr}`,
+                    `Scope: ${exportScope.toUpperCase()}`,
+                    `Total: ${recordsToExport.length} records`
+                ].filter(Boolean).join(' | ');
+                doc.text(infoText, 14, 25);
 
-                const tableColumns = [
+                const tableColumns = (isFE && isMyCreated) ? [
+                    "S.No",
+                    "Client / Lead Name",
+                    "Contact Number",
+                    "Company Name",
+                    "Location / Address",
+                    "Visit Date",
+                    "Visit Outcome",
+                    "Service Interested"
+                ] : [
                     "S.No",
                     "Lead Name",
                     "Primary Phone",
@@ -729,7 +792,16 @@ const LeadList = ({ user, isMyCreated }) => {
                     "Follow-up / Meeting Date"
                 ];
 
-                const tableRows = recordsToExport.map((lead, idx) => [
+                const tableRows = recordsToExport.map((lead, idx) => (isFE && isMyCreated) ? [
+                    idx + 1,
+                    lead.FullName || '-',
+                    lead.Phone || '-',
+                    lead.CompanyName || lead.CompanyType || '-',
+                    lead.Address || '-',
+                    formatLeadCreationDate(lead.CreatedAt, lead.CallDate),
+                    lead.Status || '-',
+                    lead.ServiceInterested || '-'
+                ] : [
                     idx + 1,
                     lead.FullName || '-',
                     lead.Phone || '-',
@@ -754,7 +826,7 @@ const LeadList = ({ user, isMyCreated }) => {
                     margin: { top: 30, left: 10, right: 10 }
                 });
 
-                const filename = `${filePrefix}_Export_${exportScope}_${dateStr}.pdf`;
+                const filename = `${filePrefix}_Export_${exportScope}${dateSuffix}_${dateStr}.pdf`;
                 await savePDF(doc, filename);
                 setShowExportModal(false);
             }
@@ -909,9 +981,11 @@ const LeadList = ({ user, isMyCreated }) => {
     }, [fetchLeads]);
 
     useEffect(() => {
-        if (location.state?.categoryFilter) {
-            const cat = location.state.categoryFilter;
-            setCategoryFilter((cat === 'new' || cat === 'followup') ? 'all' : cat);
+        const qCat = searchParams.get('category');
+        const cat = qCat || location.state?.categoryFilter;
+        if (cat) {
+            const resolved = (cat === 'new' || cat === 'followup') ? 'all' : cat;
+            setCategoryFilter(resolved);
             setStatusFilter('All');
         }
         if (location.state?.fromDate !== undefined) {
@@ -920,7 +994,7 @@ const LeadList = ({ user, isMyCreated }) => {
         if (location.state?.toDate !== undefined) {
             setToDate(location.state.toDate);
         }
-    }, [location.state?.categoryFilter, location.state?.fromDate, location.state?.toDate]);
+    }, [searchParams, location.state?.categoryFilter, location.state?.fromDate, location.state?.toDate]);
 
     useEffect(() => {
         if ((isTL || isFE || isAdmin) && statusFilter === 'N/A Leads') {
@@ -1184,6 +1258,7 @@ const LeadList = ({ user, isMyCreated }) => {
                         {(isCE || isFE) && (
                             <button
                                 onClick={() => {
+                                    setExportFormat((isFE && isMyCreated) ? 'pdf' : 'excel');
                                     setExportScope((search || statusFilter !== 'All' || fromDate || toDate || singleDate) ? 'filtered' : 'all');
                                     setShowExportModal(true);
                                 }}
@@ -1242,7 +1317,15 @@ const LeadList = ({ user, isMyCreated }) => {
                     <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
                         <button
                             type="button"
-                            onClick={() => { setCategoryFilter('all'); setStatusFilter('All'); }}
+                            onClick={() => {
+                                setCategoryFilter('all');
+                                setStatusFilter('All');
+                                setSearchParams(prev => {
+                                    const next = new URLSearchParams(prev);
+                                    next.set('category', 'all');
+                                    return next;
+                                }, { replace: true });
+                            }}
                             style={{
                                 padding: '8px 18px',
                                 borderRadius: '20px',
@@ -1255,11 +1338,19 @@ const LeadList = ({ user, isMyCreated }) => {
                                 transition: 'all 0.15s ease'
                             }}
                         >
-                            {isCE ? 'Total Leads' : 'All Leads'} ({isMyCreated ? baseLeads.length : ((isTL || isAdmin) ? (singleDate ? allLeadsCount : leads.length) : (isCE ? (isDateFilterActiveForCE ? allLeadsCount : leads.length) : leads.length))})
+                            {isCE ? 'Total Leads' : 'All Leads'} ({isMyCreated ? ((singleDate || fromDate || toDate) ? allLeadsCount : baseLeads.length) : ((isTL || isAdmin) ? (singleDate ? allLeadsCount : leads.length) : (isCE ? (isDateFilterActiveForCE ? allLeadsCount : leads.length) : leads.length))})
                         </button>
                         <button
                             type="button"
-                            onClick={() => { setCategoryFilter('conversions'); setStatusFilter('All'); }}
+                            onClick={() => {
+                                setCategoryFilter('conversions');
+                                setStatusFilter('All');
+                                setSearchParams(prev => {
+                                    const next = new URLSearchParams(prev);
+                                    next.set('category', 'conversions');
+                                    return next;
+                                }, { replace: true });
+                            }}
                             style={{
                                 padding: '8px 18px',
                                 borderRadius: '20px',
@@ -1276,7 +1367,15 @@ const LeadList = ({ user, isMyCreated }) => {
                         </button>
                         <button
                             type="button"
-                            onClick={() => { setCategoryFilter('interested'); setStatusFilter('All'); }}
+                            onClick={() => {
+                                setCategoryFilter('interested');
+                                setStatusFilter('All');
+                                setSearchParams(prev => {
+                                    const next = new URLSearchParams(prev);
+                                    next.set('category', 'interested');
+                                    return next;
+                                }, { replace: true });
+                            }}
                             style={{
                                 padding: '8px 18px',
                                 borderRadius: '20px',
@@ -1293,7 +1392,15 @@ const LeadList = ({ user, isMyCreated }) => {
                         </button>
                         <button
                             type="button"
-                            onClick={() => { setCategoryFilter('pending'); setStatusFilter('All'); }}
+                            onClick={() => {
+                                setCategoryFilter('pending');
+                                setStatusFilter('All');
+                                setSearchParams(prev => {
+                                    const next = new URLSearchParams(prev);
+                                    next.set('category', 'pending');
+                                    return next;
+                                }, { replace: true });
+                            }}
                             style={{
                                 padding: '8px 18px',
                                 borderRadius: '20px',
@@ -1332,6 +1439,11 @@ const LeadList = ({ user, isMyCreated }) => {
                                 setStatusFilter(e.target.value);
                                 if (e.target.value !== 'All') {
                                     setCategoryFilter('all');
+                                    setSearchParams(prev => {
+                                        const next = new URLSearchParams(prev);
+                                        next.delete('category');
+                                        return next;
+                                    }, { replace: true });
                                 }
                             }}
                         >
@@ -1370,53 +1482,227 @@ const LeadList = ({ user, isMyCreated }) => {
                             })()}
                         </select>
                     </div>
-                    {/* Team Lead, Field Executive & Admin Single Date Picker */}
-                    {(isTL || isFE || isAdmin) && (
-                        <div style={{ position: 'relative', minWidth: '160px', flex: '0 1 auto', display: 'flex', alignItems: 'center' }}>
-                            <div style={{ position: 'relative', width: '100%' }}>
-                                <Calendar size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                <input
-                                    type="date"
+                    {/* Walk-in Leads (Field Executive) Date Range & Single Date Filter */}
+                    {(isFE && isMyCreated) ? (
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flex: '0 0 auto', flexWrap: 'wrap' }}>
+                            <div style={{ minWidth: '125px', flex: '0 0 auto' }}>
+                                <select
                                     className="input-field"
-                                    title="Filter by Date"
-                                    placeholder="Filter by Date"
-                                    style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '40px', paddingRight: singleDate ? '34px' : '14px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.85rem' }}
-                                    value={singleDate}
+                                    style={{
+                                        width: '100%',
+                                        boxSizing: 'border-box',
+                                        cursor: 'pointer',
+                                        background: 'white',
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                                        fontSize: '0.85rem',
+                                        fontWeight: '600',
+                                        color: '#334155',
+                                        padding: '9px 12px'
+                                    }}
+                                    value={dateFilterMode}
                                     onChange={e => {
-                                        setSingleDate(e.target.value);
-                                        if (e.target.value) {
+                                        const newMode = e.target.value;
+                                        setDateFilterMode(newMode);
+                                        if (newMode === 'single') {
+                                            if (fromDate && !singleDate) setSingleDate(fromDate);
                                             setFromDate('');
                                             setToDate('');
+                                        } else {
+                                            if (singleDate && !fromDate) {
+                                                setFromDate(singleDate);
+                                                setToDate(getTodayDateStr());
+                                            }
+                                            setSingleDate('');
                                         }
                                     }}
-                                />
-                                {singleDate && (
+                                >
+                                    <option value="range">Date Range</option>
+                                    <option value="single">Single Date</option>
+                                </select>
+                            </div>
+
+                            {dateFilterMode === 'range' && (
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flex: '0 0 auto' }}>
+                                    <div style={{ position: 'relative', width: '135px' }}>
+                                        <Calendar size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            title="From Date"
+                                            placeholder="From Date"
+                                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '30px', paddingRight: '6px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.82rem' }}
+                                            value={fromDate}
+                                            onChange={e => {
+                                                if (singleDate) setSingleDate('');
+                                                handleFromDateChange(e.target.value);
+                                            }}
+                                            max={toDate || getTodayDateStr()}
+                                        />
+                                    </div>
+                                    <span style={{ color: '#94a3b8', fontSize: '0.82rem', fontWeight: '700' }}>–</span>
+                                    <div style={{ position: 'relative', width: '135px' }}>
+                                        <Calendar size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            title="To Date"
+                                            placeholder="To Date"
+                                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '30px', paddingRight: '6px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.82rem' }}
+                                            value={toDate}
+                                            onChange={e => {
+                                                if (singleDate) setSingleDate('');
+                                                handleToDateChange(e.target.value);
+                                            }}
+                                            min={fromDate || undefined}
+                                            max={getTodayDateStr()}
+                                        />
+                                    </div>
+                                    {(fromDate || toDate) && (
+                                        <button
+                                            type="button"
+                                            onClick={() => { setFromDate(''); setToDate(''); }}
+                                            title="Clear date range"
+                                            style={{
+                                                background: '#f1f5f9',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                color: '#64748b',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                padding: '6px',
+                                                borderRadius: '50%',
+                                                transition: '0.2s'
+                                            }}
+                                            onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = '#fee2e2'; }}
+                                            onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; e.currentTarget.style.background = '#f1f5f9'; }}
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
-                                        onClick={() => setSingleDate('')}
-                                        title="Clear date filter"
-                                        style={{
-                                            position: 'absolute',
-                                            right: '10px',
-                                            top: '50%',
-                                            transform: 'translateY(-50%)',
-                                            background: 'none',
-                                            border: 'none',
-                                            cursor: 'pointer',
-                                            color: '#64748b',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            padding: 0
+                                        onClick={() => {
+                                            setSingleDate('');
+                                            setFromDate(getFirstDayOfCurrentMonthStr());
+                                            setToDate(getTodayDateStr());
                                         }}
-                                        onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; }}
-                                        onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; }}
+                                        title="Filter Current Month"
+                                        style={{
+                                            padding: '7px 12px',
+                                            background: (fromDate === getFirstDayOfCurrentMonthStr() && toDate === getTodayDateStr()) ? '#e0e7ff' : '#f8fafc',
+                                            color: (fromDate === getFirstDayOfCurrentMonthStr() && toDate === getTodayDateStr()) ? '#4338ca' : '#64748b',
+                                            border: `1px solid ${(fromDate === getFirstDayOfCurrentMonthStr() && toDate === getTodayDateStr()) ? '#c7d2fe' : '#cbd5e1'}`,
+                                            borderRadius: '8px',
+                                            cursor: 'pointer',
+                                            fontSize: '0.78rem',
+                                            fontWeight: '700',
+                                            whiteSpace: 'nowrap',
+                                            transition: 'all 0.15s ease'
+                                        }}
                                     >
-                                        <X size={15} />
+                                        This Month
                                     </button>
-                                )}
-                            </div>
+                                </div>
+                            )}
+
+                            {dateFilterMode === 'single' && (
+                                <div style={{ position: 'relative', width: '150px', flex: '0 0 auto', display: 'flex', alignItems: 'center' }}>
+                                    <div style={{ position: 'relative', width: '100%' }}>
+                                        <Calendar size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                        <input
+                                            type="date"
+                                            className="input-field"
+                                            title="Filter by Specific Date"
+                                            placeholder="Select Date"
+                                            style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '34px', paddingRight: singleDate ? '30px' : '10px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.85rem' }}
+                                            value={singleDate}
+                                            onChange={e => {
+                                                setSingleDate(e.target.value);
+                                                if (e.target.value) {
+                                                    setFromDate('');
+                                                    setToDate('');
+                                                }
+                                            }}
+                                            max={getTodayDateStr()}
+                                        />
+                                        {singleDate && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSingleDate('')}
+                                                title="Clear date filter"
+                                                style={{
+                                                    position: 'absolute',
+                                                    right: '8px',
+                                                    top: '50%',
+                                                    transform: 'translateY(-50%)',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    color: '#64748b',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    padding: 0
+                                                }}
+                                                onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; }}
+                                                onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; }}
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                         </div>
+                    ) : (
+                        (isTL || isFE || isAdmin) && (
+                            <div style={{ position: 'relative', minWidth: '160px', flex: '0 1 auto', display: 'flex', alignItems: 'center' }}>
+                                <div style={{ position: 'relative', width: '100%' }}>
+                                    <Calendar size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
+                                    <input
+                                        type="date"
+                                        className="input-field"
+                                        title="Filter by Date"
+                                        placeholder="Filter by Date"
+                                        style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '40px', paddingRight: singleDate ? '34px' : '14px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.85rem' }}
+                                        value={singleDate}
+                                        onChange={e => {
+                                            setSingleDate(e.target.value);
+                                            if (e.target.value) {
+                                                setFromDate('');
+                                                setToDate('');
+                                            }
+                                        }}
+                                    />
+                                    {singleDate && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSingleDate('')}
+                                            title="Clear date filter"
+                                            style={{
+                                                position: 'absolute',
+                                                right: '10px',
+                                                top: '50%',
+                                                transform: 'translateY(-50%)',
+                                                background: 'none',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                color: '#64748b',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                padding: 0
+                                            }}
+                                            onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; }}
+                                            onMouseLeave={e => { e.currentTarget.style.color = '#64748b'; }}
+                                        >
+                                            <X size={15} />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )
                     )}
                     {isTL && !singleDate && (fromDate || toDate) && (
                         <div style={{
@@ -1527,6 +1813,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                             style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '34px', paddingRight: singleDate ? '30px' : '10px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.85rem' }}
                                             value={singleDate}
                                             onChange={e => setSingleDate(e.target.value)}
+                                            min={(isFE && isMyCreated) ? getFirstDayOfCurrentMonthStr() : undefined}
+                                            max={(isFE && isMyCreated) ? getTodayDateStr() : undefined}
                                         />
                                         {singleDate && (
                                             <button
@@ -1570,6 +1858,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                             style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '30px', paddingRight: '6px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.82rem' }}
                                             value={fromDate}
                                             onChange={e => handleFromDateChange(e.target.value)}
+                                            min={(isFE && isMyCreated) ? getFirstDayOfCurrentMonthStr() : undefined}
+                                            max={(isFE && isMyCreated) ? (toDate || getTodayDateStr()) : undefined}
                                         />
                                     </div>
                                     <span style={{ color: '#94a3b8', fontSize: '0.82rem', fontWeight: '700' }}>–</span>
@@ -1583,6 +1873,8 @@ const LeadList = ({ user, isMyCreated }) => {
                                             style={{ width: '100%', boxSizing: 'border-box', paddingLeft: '30px', paddingRight: '6px', background: 'white', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', fontSize: '0.82rem' }}
                                             value={toDate}
                                             onChange={e => handleToDateChange(e.target.value)}
+                                            min={(isFE && isMyCreated) ? (fromDate || getFirstDayOfCurrentMonthStr()) : undefined}
+                                            max={(isFE && isMyCreated) ? getTodayDateStr() : undefined}
                                         />
                                     </div>
                                     {(fromDate || toDate) && (
@@ -2113,6 +2405,33 @@ const LeadList = ({ user, isMyCreated }) => {
                                                             onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: isMyCreated ? '/leads/my-created' : '/leads', label: isMyCreated ? 'My Created Leads' : 'Leads' } })}
                                                             title="Repeat Call Action"
                                                         />
+                                                    )}
+                                                    {isCE && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setAssigningLead(lead)}
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '5px',
+                                                                padding: '4px 10px',
+                                                                background: '#6366f1',
+                                                                color: 'white',
+                                                                border: 'none',
+                                                                borderRadius: '6px',
+                                                                fontSize: '0.78rem',
+                                                                fontWeight: '600',
+                                                                cursor: 'pointer',
+                                                                transition: 'all 0.15s ease',
+                                                                boxShadow: '0 1px 2px rgba(99, 102, 241, 0.2)'
+                                                            }}
+                                                            onMouseEnter={e => e.currentTarget.style.background = '#4f46e5'}
+                                                            onMouseLeave={e => e.currentTarget.style.background = '#6366f1'}
+                                                            title="Assign Lead to TL or Field Executive"
+                                                        >
+                                                            <UserPlus size={13} />
+                                                            <span>Assign</span>
+                                                        </button>
                                                     )}
                                                 </div>
                                             </td>
@@ -2664,6 +2983,15 @@ const LeadList = ({ user, isMyCreated }) => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {assigningLead && (
+                <AssignModal
+                    lead={assigningLead}
+                    onClose={() => setAssigningLead(null)}
+                    onAssign={handleAssignSuccess}
+                    allowedRoles={['Team Lead', 'Field Executive']}
+                />
             )}
 
             <style>{`
