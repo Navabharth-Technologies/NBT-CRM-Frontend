@@ -1,16 +1,15 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LayoutDashboard, UserPlus, List, Settings, LogOut, Loader, AlertCircle, BarChart, Calendar, Clock, FileText, CreditCard, Navigation, Activity, Users, TrendingUp, IndianRupee, Download, FileDown, MessageSquare, CheckCircle, PhoneCall, RotateCcw, Filter, Award, CheckCircle2, XCircle, Search, UserCheck, Eye, BarChart3, Phone, RefreshCw, X } from 'lucide-react';
 import {
     BarChart as ReBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, Legend, ResponsiveContainer,
     AreaChart, Area
 } from 'recharts';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import { savePDF } from '../utils/pdfDownload';
 import { Browser } from '@capacitor/browser';
 import UserHeader from '../components/UserHeader';
 import { formatCleanTime } from '../utils/notificationSync';
+import { deduplicateCallRecords, formatCallTimeIST } from '../utils/callDeduplication';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -109,34 +108,7 @@ const formatLeadCreationDate = (createdAt, callDate) => {
 };
 
 // Formats call history time accurately in Indian Standard Time (IST)
-const formatCallTime = (dateVal) => {
-    if (!dateVal) return '-';
-    try {
-        let d;
-        if (dateVal instanceof Date) {
-            d = dateVal;
-        } else if (typeof dateVal === 'string') {
-            const str = dateVal.trim();
-            const isoLike = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
-            if (isoLike.test(str)) {
-                d = new Date(str.replace(' ', 'T') + 'Z');
-            } else {
-                d = new Date(str);
-            }
-        } else {
-            d = new Date(dateVal);
-        }
-        if (isNaN(d.getTime())) return '-';
-        return d.toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true,
-            timeZone: 'Asia/Kolkata'
-        });
-    } catch {
-        return '-';
-    }
-};
+const formatCallTime = formatCallTimeIST;
 
 const addDaysToDate = (dateStr, days) => {
     if (!dateStr) return '';
@@ -395,9 +367,14 @@ const Dashboard = ({ user, onLogout }) => {
     };
 
     const isTLOrAdmin = user?.role === 'Admin' || user?.role === 'Team Lead';
+    const lastDashboardSyncRef = useRef(0);
+    const hasOverviewRef = useRef(false);
 
     const fetchOverview = useCallback(async (ceDate, adminDate, ceFilter, startD, endD) => {
-        setLoading(true);
+        lastDashboardSyncRef.current = Date.now();
+        if (!hasOverviewRef.current) {
+            setLoading(true);
+        }
         setError('');
         try {
             const isAdminOrTL = user?.role === 'Admin' || user?.role === 'Team Lead';
@@ -424,6 +401,7 @@ const Dashboard = ({ user, onLogout }) => {
             });
             if (!res.ok) throw new Error('Failed to load dashboard stats');
             const data = await res.json();
+            hasOverviewRef.current = true;
             setOverview(data);
         } catch (err) {
             setError(err.message);
@@ -438,28 +416,40 @@ const Dashboard = ({ user, onLogout }) => {
 
     // Auto-refresh dashboard stats when window regains focus, tab becomes visible, or call/lead status updates
     useEffect(() => {
-        const handleAutoRefresh = () => {
+        const handleImmediateRefresh = () => {
             fetchOverview(callDate, adminCallDate, adminCeFilter, startDate, endDate);
             fetchCeLeads();
         };
 
+        const handleThrottledFocusRefresh = () => {
+            if (Date.now() - lastDashboardSyncRef.current < 15000) return;
+            handleImmediateRefresh();
+        };
+
         const handleVisibilityChange = () => {
             if (document.visibilityState === 'visible') {
-                handleAutoRefresh();
+                handleThrottledFocusRefresh();
             }
         };
 
-        window.addEventListener('lead_created', handleAutoRefresh);
-        window.addEventListener('lead_updated', handleAutoRefresh);
-        window.addEventListener('call_logged', handleAutoRefresh);
-        window.addEventListener('focus', handleAutoRefresh);
+        window.addEventListener('lead_created', handleImmediateRefresh);
+        window.addEventListener('lead_updated', handleImmediateRefresh);
+        window.addEventListener('call_logged', handleImmediateRefresh);
+        window.addEventListener('focus', handleThrottledFocusRefresh);
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
+        const intervalId = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                handleImmediateRefresh();
+            }
+        }, 15000);
+
         return () => {
-            window.removeEventListener('lead_created', handleAutoRefresh);
-            window.removeEventListener('lead_updated', handleAutoRefresh);
-            window.removeEventListener('call_logged', handleAutoRefresh);
-            window.removeEventListener('focus', handleAutoRefresh);
+            clearInterval(intervalId);
+            window.removeEventListener('lead_created', handleImmediateRefresh);
+            window.removeEventListener('lead_updated', handleImmediateRefresh);
+            window.removeEventListener('call_logged', handleImmediateRefresh);
+            window.removeEventListener('focus', handleThrottledFocusRefresh);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [fetchOverview, callDate, adminCallDate, adminCeFilter, startDate, endDate]);
@@ -493,8 +483,10 @@ const Dashboard = ({ user, onLogout }) => {
             });
             setCeLeads(uniqueLeads);
 
-            // Also refresh overview stats so Total Leads, Conversions, and Pending counts stay in sync
-            fetchOverview(callDate, adminCallDate, adminCeFilter, startDate, endDate);
+            // Only trigger overview refresh when user manually clicks refresh (mount/interval/events already call fetchOverview)
+            if (isManualRefresh) {
+                fetchOverview(callDate, adminCallDate, adminCeFilter, startDate, endDate);
+            }
         } catch (err) {
             console.error('Failed to fetch CE leads:', err);
         } finally {
@@ -506,14 +498,14 @@ const Dashboard = ({ user, onLogout }) => {
         fetchCeLeads();
     }, [fetchCeLeads]);
 
-    // Real-time periodic auto-sync for Call Executive, Team Lead, and Admin (every 15s)
+    // Real-time periodic auto-sync for Call Executive, Team Lead, and Admin (every 60s)
     useEffect(() => {
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 fetchOverview(callDate, adminCallDate, adminCeFilter, startDate, endDate);
                 fetchCeLeads();
             }
-        }, 15000);
+        }, 60000);
         return () => clearInterval(interval);
     }, [fetchOverview, fetchCeLeads, callDate, adminCallDate, adminCeFilter, startDate, endDate]);
 
@@ -547,6 +539,10 @@ const Dashboard = ({ user, onLogout }) => {
     const handleDownloadPDF = async () => {
         setExporting(true);
         try {
+            const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+                import('jspdf'),
+                import('html2canvas')
+            ]);
             const doc = new jsPDF('p', 'mm', 'a4');
             const pageWidth = doc.internal.pageSize.getWidth();
 
@@ -802,8 +798,11 @@ const Dashboard = ({ user, onLogout }) => {
         return callStatusCards.filter(c => c.count > 0 || ['Interested', 'Not Interested', 'Follow-up'].includes(c.label));
     }, [callStatusCards, showAllStatuses]);
 
-    const callRecords = overview?.callRecords || [];
+    const callRecords = useMemo(() => deduplicateCallRecords(overview?.callRecords), [overview?.callRecords]);
     const totalPages = Math.ceil(callRecords.length / CALLS_PER_PAGE) || 1;
+    useEffect(() => {
+        if (callPage > totalPages) setCallPage(totalPages);
+    }, [callPage, totalPages]);
     const paginatedRecords = useMemo(() => {
         const start = (callPage - 1) * CALLS_PER_PAGE;
         return callRecords.slice(start, start + CALLS_PER_PAGE);
@@ -943,6 +942,24 @@ const Dashboard = ({ user, onLogout }) => {
 
     const TEAM_CALLS_PER_PAGE = 15;
     const teamCallRecords = overview?.callRecords || [];
+    const [showExecCallCountsModal, setShowExecCallCountsModal] = useState(false);
+    const executiveCallCounts = useMemo(() => {
+        const countsMap = new Map();
+        for (const r of teamCallRecords) {
+            const name = r.ExecutiveName || 'Call Executive';
+            const empId = r.ExecutiveEmpID || '';
+            const key = `${name}__${empId}`;
+            const status = r.CallStatus || r.Status || 'Other';
+            const existing = countsMap.get(key);
+            if (existing) {
+                existing.count += 1;
+                existing.statuses[status] = (existing.statuses[status] || 0) + 1;
+            } else {
+                countsMap.set(key, { name, empId, count: 1, statuses: { Interested: 0, [status]: 1 } });
+            }
+        }
+        return Array.from(countsMap.values()).sort((a, b) => b.count - a.count);
+    }, [teamCallRecords]);
     const filteredTeamCallRecords = useMemo(() => {
         if (!teamCallSearch.trim()) return teamCallRecords;
         const q = teamCallSearch.toLowerCase();
@@ -1086,7 +1103,6 @@ const Dashboard = ({ user, onLogout }) => {
                     {(user?.role === 'Team Lead' || user?.role === 'Call Executive') && (
                         <>
                             {user?.role === 'Team Lead' && <NavItem to="/leads/interested" active={location.pathname === '/leads/interested'}><BarChart size={20} /> Interested Leads</NavItem>}
-                            <NavItem to="/leads/lead-gen-followup" active={location.pathname === '/leads/lead-gen-followup'}><Clock size={20} /> Lead Gen Follow-up</NavItem>
                             {user?.role === 'Call Executive' && <NavItem to="/leads/assigned" active={location.pathname === '/leads/assigned'}><UserPlus size={20} /> Assigned Leads</NavItem>}
                             {user?.role === 'Team Lead' && (
                                 <>
@@ -2259,9 +2275,27 @@ const Dashboard = ({ user, onLogout }) => {
                                                 </span>
                                             )}
                                         </div>
-                                        <h2 style={{ fontSize: '2.2rem', marginTop: '12px', color: stat.color, marginBottom: 0 }}>
-                                            {loading ? '...' : (stat.isCurrency ? `₹${(overview?.stats?.[stat.key] || 0).toLocaleString()}` : (overview?.stats?.[stat.key] || 0))}
-                                        </h2>
+                                        {stat.key === 'conversions' && (user?.role === 'Team Lead' || user?.role === 'Field Executive') ? (
+                                            <div style={{ display: 'flex', gap: '16px', marginTop: '12px', alignItems: 'flex-end' }}>
+                                                <div style={{ flex: 1 }}>
+                                                    <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: '2px' }}>Monthly</div>
+                                                    <h2 style={{ fontSize: '1.85rem', margin: 0, color: stat.color, fontWeight: '800' }}>
+                                                        {loading ? '...' : (overview?.stats?.monthlyConversions ?? 0)}
+                                                    </h2>
+                                                </div>
+                                                <div style={{ width: '1px', height: '36px', background: '#e2e8f0' }} />
+                                                <div style={{ flex: 1 }}>
+                                                    <div style={{ fontSize: '0.72rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: '2px' }}>Overall</div>
+                                                    <h2 style={{ fontSize: '1.85rem', margin: 0, color: stat.color, fontWeight: '800' }}>
+                                                        {loading ? '...' : (overview?.stats?.lifetimeConversions ?? overview?.stats?.[stat.key] ?? 0)}
+                                                    </h2>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <h2 style={{ fontSize: '2.2rem', marginTop: '12px', color: stat.color, marginBottom: 0 }}>
+                                                {loading ? '...' : (stat.isCurrency ? `₹${(overview?.stats?.[stat.key] || 0).toLocaleString()}` : (overview?.stats?.[stat.key] || 0))}
+                                            </h2>
+                                        )}
                                         {stat.isCallCard && !loading && (
                                             <div style={{ display: 'flex', gap: '12px', marginTop: '10px', flexWrap: 'wrap' }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#f0fdf4', borderRadius: '8px', padding: '4px 10px' }}>
@@ -2460,6 +2494,8 @@ const Dashboard = ({ user, onLogout }) => {
                                     {/* Total Calls Made Card */}
                                     <div
                                         className="glass-card"
+                                        onClick={() => setShowExecCallCountsModal(true)}
+                                        title="Click to view individual Call Executive call counts"
                                         style={{
                                             background: 'linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%)',
                                             border: '2px solid #818cf8',
@@ -2468,7 +2504,8 @@ const Dashboard = ({ user, onLogout }) => {
                                             display: 'flex',
                                             flexDirection: 'column',
                                             justifyContent: 'space-between',
-                                            boxShadow: '0 2px 6px rgba(99, 102, 241, 0.12)'
+                                            boxShadow: '0 2px 6px rgba(99, 102, 241, 0.12)',
+                                            cursor: 'pointer'
                                         }}
                                     >
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -2520,6 +2557,130 @@ const Dashboard = ({ user, onLogout }) => {
                                             </span>
                                         </div>
                                     ))}
+                                </div>
+                            )}
+
+                            {/* Individual Call Count Modal */}
+                            {showExecCallCountsModal && (
+                                <div
+                                    onClick={() => setShowExecCallCountsModal(false)}
+                                    style={{
+                                        position: 'fixed',
+                                        inset: 0,
+                                        background: 'rgba(15, 23, 42, 0.45)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        zIndex: 1000,
+                                        padding: '16px'
+                                    }}
+                                >
+                                    <div
+                                        onClick={e => e.stopPropagation()}
+                                        style={{
+                                            background: 'white',
+                                            borderRadius: '16px',
+                                            width: '100%',
+                                            maxWidth: '480px',
+                                            maxHeight: '80vh',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            boxShadow: '0 20px 40px rgba(15, 23, 42, 0.2)',
+                                            overflow: 'hidden'
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid #e2e8f0' }}>
+                                            <div>
+                                                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: '800', color: '#1e293b' }}>
+                                                    Individual Call Count
+                                                </h3>
+                                                <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                                                    Call counts per Calling Executive ({adminCallDate})
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowExecCallCountsModal(false)}
+                                                style={{
+                                                    background: '#f1f5f9',
+                                                    border: 'none',
+                                                    borderRadius: '8px',
+                                                    padding: '6px 12px',
+                                                    fontSize: '0.8rem',
+                                                    fontWeight: '700',
+                                                    color: '#475569',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                Close
+                                            </button>
+                                        </div>
+                                        <div style={{ padding: '16px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                            {executiveCallCounts.length === 0 ? (
+                                                <p style={{ margin: 0, textAlign: 'center', color: '#64748b', fontSize: '0.88rem', padding: '20px 0' }}>
+                                                    No calls recorded for this date.
+                                                </p>
+                                            ) : (
+                                                executiveCallCounts.map((exec, idx) => (
+                                                    <div
+                                                        key={`${exec.name}-${exec.empId}-${idx}`}
+                                                        style={{
+                                                            display: 'flex',
+                                                            flexDirection: 'column',
+                                                            gap: '10px',
+                                                            padding: '12px 14px',
+                                                            borderRadius: '10px',
+                                                            background: '#f8fafc',
+                                                            border: '1px solid #e2e8f0'
+                                                        }}
+                                                    >
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                            <div>
+                                                                <div style={{ fontWeight: '700', color: '#1e293b', fontSize: '0.92rem' }}>
+                                                                    {exec.name}
+                                                                </div>
+                                                                {exec.empId && (
+                                                                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                                                                        {exec.empId}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            <span style={{
+                                                                background: '#eef2ff',
+                                                                color: '#4338ca',
+                                                                fontWeight: '800',
+                                                                fontSize: '0.95rem',
+                                                                padding: '4px 12px',
+                                                                borderRadius: '999px'
+                                                            }}>
+                                                                {exec.count} {exec.count === 1 ? 'call' : 'calls'}
+                                                            </span>
+                                                        </div>
+                                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                                            {Object.entries(exec.statuses)
+                                                                .sort((a, b) => b[1] - a[1])
+                                                                .map(([statusName, statusCount]) => (
+                                                                    <span
+                                                                        key={statusName}
+                                                                        style={{
+                                                                            fontSize: '0.75rem',
+                                                                            fontWeight: '600',
+                                                                            padding: '3px 9px',
+                                                                            borderRadius: '6px',
+                                                                            background: 'white',
+                                                                            border: '1px solid #e2e8f0',
+                                                                            color: '#334155'
+                                                                        }}
+                                                                    >
+                                                                        {statusName}: <strong>{statusCount}</strong>
+                                                                    </span>
+                                                                ))}
+                                                        </div>
+                                                    </div>
+                                                ))
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
                             )}
 

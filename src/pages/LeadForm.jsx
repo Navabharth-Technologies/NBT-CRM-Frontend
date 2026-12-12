@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Save, Loader, AlertCircle, Plus, Trash2, Calendar } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { stripEmojis, validatePhoneNumber } from '../utils/stringUtils';
 import { formatCleanTime } from '../utils/notificationSync';
+import { findDuplicateLeadEntry } from '../utils/callDeduplication';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -154,6 +155,7 @@ const LeadForm = ({ user }) => {
 
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
+    const submitLockRef = useRef(false);
 
     const formatTo12Hr = (time) => {
         if (!time) return null;
@@ -166,7 +168,7 @@ const LeadForm = ({ user }) => {
             ? (!formData.fullName || !formData.company || !formData.phone || !formData.address || !formData.callDate)
             : (isCE
                 ? (!formData.fullName || !formData.address || !formData.company || !formData.callDate)
-                : (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.company || !formData.callDate));
+                : (!formData.fullName || !formData.phone || !formData.address || !formData.company || !formData.callDate));
 
         if (isMandatoryMissing) {
             setSubmitError('Please fill all mandatory fields (marked with *).');
@@ -192,7 +194,7 @@ const LeadForm = ({ user }) => {
             return false;
         }
 
-        // Email: Mandatory for other roles; optional for FE/CE
+        // Email: Optional for all roles
         if (formData.email) {
             const cleanedEmail = formData.email.trim().replace(/\s/g, '');
             const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.com$/;
@@ -200,9 +202,6 @@ const LeadForm = ({ user }) => {
                 setSubmitError('Please enter a valid email address (lowercase ending in .com).');
                 return false;
             }
-        } else if (!isFEorCE) {
-            setSubmitError('Email is required.');
-            return false;
         }
 
         if (formData.company.trim().length < 3) {
@@ -352,6 +351,7 @@ const LeadForm = ({ user }) => {
 
     const handleSubmit = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (submitLockRef.current || submitting) return;
         if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
             setSubmitError('Please turn on online status to perform activities.');
             return;
@@ -360,8 +360,34 @@ const LeadForm = ({ user }) => {
 
         if (!validateForm()) return;
 
+        submitLockRef.current = true;
         setSubmitting(true);
         try {
+            if (isCE) {
+                const token = localStorage.getItem('crm_token') || '';
+                const dupCheckRes = await fetch(`${API_URL}/api/leads?_t=${Date.now()}`, {
+                    cache: 'no-store',
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (dupCheckRes.ok) {
+                    const existingLeads = await dupCheckRes.json();
+                    const duplicateLead = findDuplicateLeadEntry(existingLeads, {
+                        phone: formData.phone,
+                        fullName: formData.fullName,
+                        companyName: formData.company
+                    });
+                    if (duplicateLead) {
+                        setSubmitError(
+                            formData.phone
+                                ? `A lead with this phone number already exists (${duplicateLead.FullName || 'Existing Lead'} - ${duplicateLead.Status || 'Active'}). Duplicate entries are not allowed.`
+                                : `A lead with this name and company already exists (${duplicateLead.Status || 'Active'}). Duplicate entries are not allowed.`
+                        );
+                        submitLockRef.current = false;
+                        setSubmitting(false);
+                        return;
+                    }
+                }
+            }
             const serviceSummary = formData.services
                 .map(s => s.type === 'Other' ? s.custom : s.type)
                 .filter(Boolean)
@@ -409,6 +435,7 @@ const LeadForm = ({ user }) => {
             if (!res.ok) {
                 const msg = await res.text();
                 setSubmitError(msg || 'Failed to create lead');
+                submitLockRef.current = false;
                 setSubmitting(false);
                 return;
             }
@@ -417,6 +444,7 @@ const LeadForm = ({ user }) => {
         } catch (err) {
             setSubmitError('Cannot connect to server. Is the backend running?');
         }
+        submitLockRef.current = false;
         setSubmitting(false);
     };
 
@@ -492,7 +520,7 @@ const LeadForm = ({ user }) => {
                         />
                     </div>
                     <div>
-                        <div style={labelStyle}>Email {isFEorCE ? '' : '*'}</div>
+                        <div style={labelStyle}>Email</div>
                         <input
                             data-field="email"
                             name="crm_field_mail_entry"
@@ -574,7 +602,6 @@ const LeadForm = ({ user }) => {
                                 style={{ paddingLeft: '36px' }} 
                                 value={formData.callDate} 
                                 onChange={handleChange} 
-                                min={isFE ? getFirstDayOfCurrentMonthStr() : getTodayDateStr()} 
                                 max={isFE ? getTodayDateStr() : undefined}
                                 required 
                             />
@@ -757,7 +784,7 @@ const LeadForm = ({ user }) => {
                                 <div style={labelStyle}>Meeting Date *</div>
                                 <div style={{ position: 'relative' }}>
                                     <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                    <input type="date" name="meetingDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.meetingDate} onChange={handleChange} min={getTodayDateStr()} required />
+                                    <input type="date" name="meetingDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.meetingDate} onChange={handleChange} required />
                                 </div>
                             </div>
                             <div className="fade-in">
@@ -821,7 +848,7 @@ const LeadForm = ({ user }) => {
                                 <div style={labelStyle}>Next Date and Time *</div>
                                 <div style={{ position: 'relative' }}>
                                     <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                    <input type="date" name="followupDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.followupDate} onChange={handleChange} min={getTodayDateStr()} required />
+                                    <input type="date" name="followupDate" className="input-field" style={{ paddingLeft: '36px' }} value={formData.followupDate} onChange={handleChange} required />
                                 </div>
                             </div>
                             <div className="fade-in">

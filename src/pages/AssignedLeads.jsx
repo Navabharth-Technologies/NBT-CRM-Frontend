@@ -28,10 +28,12 @@ const AssignedLeads = ({ user }) => {
             const data = await res.json();
             
             // Filter leads assigned to this user and exclude meeting-stage leads
+            // For Call Executive, also include all Interested leads so they can track them
+            const isCallExecutive = user?.role === 'Call Executive';
+            const meetingStatuses = ['Interested', 'Meeting Attended', 'meetingFollowup', 'Quotation', 'Quotation Needed', 'Quotation Done', 'Due Payment', 'Paid'];
             const assigned = data.filter(l => {
+                if (isCallExecutive && l.Status === 'Interested') return true;
                 if (String(l.AssignedTo) !== String(user.id || user.UserID)) return false;
-                // Exclude 'Interested' and post-meeting statuses from the Call Leads view
-                const meetingStatuses = ['Interested', 'Meeting Attended', 'meetingFollowup', 'Quotation', 'Quotation Needed', 'Quotation Done', 'Due Payment', 'Paid'];
                 return !meetingStatuses.includes(l.Status);
             });
             setLeads(assigned);
@@ -154,7 +156,7 @@ const AssignedLeads = ({ user }) => {
                                         <td style={{ padding: '20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
                                         <td style={{ padding: '20px' }}>
                                             <button
-                                                onClick={() => navigate(`/leads/call-manage/${lead.LeadID}`, { state: { from: '/leads/assigned', label: 'Assigned Leads' } })}
+                                                onClick={() => navigate(`/leads/${lead.LeadID}`, { state: { from: '/leads/assigned', label: 'Assigned Leads' } })}
                                                 style={{
                                                     display: 'flex',
                                                     alignItems: 'center',
@@ -168,7 +170,7 @@ const AssignedLeads = ({ user }) => {
                                                     cursor: 'pointer'
                                                 }}
                                             >
-                                                <Eye size={14} /> Manage
+                                                <Eye size={14} /> View
                                             </button>
                                         </td>
                                     </tr>

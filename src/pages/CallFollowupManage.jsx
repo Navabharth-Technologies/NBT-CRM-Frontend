@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Loader, AlertCircle, Phone, Mail, Building, Save, Clock, Calendar, ArrowLeft, Edit, X, User, MapPin } from 'lucide-react';
 import UserHeader from '../components/UserHeader';
 import { cleanPhoneNumber, validatePhoneNumber, stripEmojis } from '../utils/stringUtils';
 import { formatCleanTime } from '../utils/notificationSync';
+import { hasLoggedCallToday } from '../utils/callDeduplication';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -14,25 +15,31 @@ const isRestrictedDuplicateStatus = (s) => {
     return RESTRICTED_DUPLICATE_STATUSES.some(r => norm === r || norm.includes(r));
 };
 
-const checkDuplicateStatus = (candidateStatus, lead) => {
-    if (!candidateStatus || !isRestrictedDuplicateStatus(candidateStatus)) return null;
-    const pastStatuses = [
-        lead?.Status,
-        ...(lead?.callHistory?.map(h => h.Status) || [])
-    ].filter(Boolean);
+const checkDuplicateStatus = (candidateStatus, lead, isCallExec = false) => {
+    if (!candidateStatus) return null;
+    if (isRestrictedDuplicateStatus(candidateStatus)) {
+        const pastStatuses = [
+            lead?.Status,
+            ...(lead?.callHistory?.map(h => h.Status) || [])
+        ].filter(Boolean);
 
-    const match = pastStatuses.find(ps => {
-        const pNorm = ps.trim().toLowerCase();
-        const rNorm = candidateStatus.trim().toLowerCase();
-        if (pNorm === rNorm) return true;
-        if (rNorm.includes('wrong number') && (pNorm.includes('wrong number') || pNorm.includes('contact number is wrong'))) return true;
-        if (rNorm.includes('direct visit') && (pNorm.includes('direct visit') || pNorm.includes('direct vist'))) return true;
-        return false;
-    });
+        const match = pastStatuses.find(ps => {
+            const pNorm = ps.trim().toLowerCase();
+            const rNorm = candidateStatus.trim().toLowerCase();
+            if (pNorm === rNorm) return true;
+            if (rNorm.includes('wrong number') && (pNorm.includes('wrong number') || pNorm.includes('contact number is wrong'))) return true;
+            if (rNorm.includes('direct visit') && (pNorm.includes('direct visit') || pNorm.includes('direct vist'))) return true;
+            return false;
+        });
 
-    if (match) {
-        const displayName = candidateStatus.toLowerCase().includes('wrong number') ? 'Wrong Number' : 'Direct Visit';
-        return `Status "${displayName}" has already been added for this lead. Duplicate entries for this status are not allowed.`;
+        if (match) {
+            const displayName = candidateStatus.toLowerCase().includes('wrong number') ? 'Wrong Number' : 'Direct Visit';
+            return `Status "${displayName}" has already been added for this lead. Duplicate entries for this status are not allowed.`;
+        }
+    }
+
+    if (isCallExec && hasLoggedCallToday(lead)) {
+        return 'A call entry has already been logged for this lead today. Duplicate entries are not allowed.';
     }
     return null;
 };
@@ -105,6 +112,9 @@ const CallFollowupManage = ({ user }) => {
     const [customStatus, setCustomStatus] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [savingNote, setSavingNote] = useState(false);
+    const submitLockRef = useRef(false);
+    const saveNoteLockRef = useRef(false);
+    const isCallExec = user?.role === 'Call Executive' || user?.Role === 'Call Executive';
 
     // Client Edit State
     const [isEditingClient, setIsEditingClient] = useState(false);
@@ -185,10 +195,11 @@ const CallFollowupManage = ({ user }) => {
     const removeService = (index) => setServices(services.filter((_, i) => i !== index));
 
     const handleSaveNoteOnly = async () => {
-        if (!callNote.trim()) return;
+        if (!callNote.trim() || saveNoteLockRef.current || savingNote) return;
         if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
             return alert('Please turn on online status to perform activities.');
         }
+        saveNoteLockRef.current = true;
         setSavingNote(true);
         try {
             const serviceSummary = status === 'Interested'
@@ -214,8 +225,9 @@ const CallFollowupManage = ({ user }) => {
                 return alert('Please enter a specific lead status.');
             }
 
-            const dupError = checkDuplicateStatus(resolvedStatus, lead);
+            const dupError = checkDuplicateStatus(resolvedStatus, lead, isCallExec);
             if (dupError) {
+                saveNoteLockRef.current = false;
                 setSavingNote(false);
                 return alert(dupError);
             }
@@ -266,6 +278,7 @@ const CallFollowupManage = ({ user }) => {
         } catch (err) {
             alert(err.message);
         } finally {
+            saveNoteLockRef.current = false;
             setSavingNote(false);
         }
     };
@@ -377,9 +390,11 @@ const CallFollowupManage = ({ user }) => {
 
     const handleUpdate = async (e) => {
         e.preventDefault();
+        if (submitLockRef.current || submitting) return;
         if ((user?.role === 'Call Executive' || user?.role === 'Field Executive') && !user?.IsOnline) {
             return alert('Please turn on online status to perform activities.');
         }
+        submitLockRef.current = true;
         setSubmitting(true);
         try {
             const serviceSummary = status === 'Interested'
@@ -405,8 +420,9 @@ const CallFollowupManage = ({ user }) => {
                 return alert('Please enter a specific lead status.');
             }
 
-            const dupError = checkDuplicateStatus(resolvedStatus, lead);
+            const dupError = checkDuplicateStatus(resolvedStatus, lead, isCallExec);
             if (dupError) {
+                submitLockRef.current = false;
                 setSubmitting(false);
                 return alert(dupError);
             }
@@ -468,6 +484,7 @@ const CallFollowupManage = ({ user }) => {
         } catch (err) {
             alert(err.message);
         } finally {
+            submitLockRef.current = false;
             setSubmitting(false);
         }
     };
@@ -757,6 +774,13 @@ const CallFollowupManage = ({ user }) => {
                                     <p style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '5px' }}>Original Call Note</p>
                                     <p style={{ fontSize: '0.9rem', color: '#475569' }}>{lead.CallNote}</p>
                                 </div>
+                                <div style={{ padding: '15px', background: '#f8fafc', borderRadius: '12px', marginTop: '10px' }}>
+                                    <p style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '5px' }}>Created By</p>
+                                    <p style={{ fontSize: '0.9rem', color: '#1e293b', fontWeight: '600', margin: 0 }}>
+                                        {lead.CreatorName || 'N/A'}{lead.CreatorRole ? ` (${lead.CreatorRole})` : ''}
+                                        {lead.CreatorEmployeeID ? ` • ${lead.CreatorEmployeeID}` : ''}
+                                    </p>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -920,7 +944,7 @@ const CallFollowupManage = ({ user }) => {
                                         <div style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Meeting Date *</div>
                                         <div style={{ position: 'relative' }}>
                                             <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                            <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={meetingDate} onChange={e => setMeetingDate(e.target.value)} min={new Date().toISOString().split('T')[0]} required={status === 'Interested'} />
+                                            <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={meetingDate} onChange={e => setMeetingDate(e.target.value)} required={status === 'Interested'} />
                                         </div>
                                     </div>
                                     <div>
@@ -985,7 +1009,7 @@ const CallFollowupManage = ({ user }) => {
                                     <div style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Next Date and Time *</div>
                                     <div style={{ position: 'relative' }}>
                                         <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                        <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={followupDate} onChange={e => setFollowupDate(e.target.value)} min={new Date().toISOString().split('T')[0]} required />
+                                        <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={followupDate} onChange={e => setFollowupDate(e.target.value)} required />
                                     </div>
                                 </div>
                                 <div>

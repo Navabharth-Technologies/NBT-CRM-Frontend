@@ -145,18 +145,46 @@ const LeadDetail = ({ user }) => {
                                         <span style={IR}><Phone size={13} /> {lead.Phone || 'N/A'}</span>
                                     </div>
                                 </div>
-                                <span style={{
-                                    padding: '6px 14px',
-                                    background: statusIsPaid ? 'rgba(16,185,129,0.1)' : 'rgba(99,102,241,0.1)',
-                                    color: statusIsPaid ? '#10b981' : '#6366f1',
-                                    borderRadius: '30px',
-                                    fontWeight: '800',
-                                    fontSize: '0.82rem',
-                                    flexShrink: 0,
-                                    alignSelf: 'flex-start'
-                                }}>
-                                    {lead.Status}
-                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, alignSelf: 'flex-start' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const isMeetingType = [
+                                                'Interested', 'Meeting Follow-up', 'Meeting Followup', 'meetingFollowup',
+                                                'Meeting Attended', 'Meeting Done', 'Meeting Scheduled',
+                                                'Interested – Follow-up Required', 'Requirement Identified',
+                                                'Technical Discussion Required', 'Commercial Discussion / Negotiation',
+                                                'Quotation', 'Quotation Needed', 'Quotation Done',
+                                                'Paid', 'Due Payment', 'Completed', 'Conversion / Deal Closed', 'Converted', 'Deal Closed'
+                                            ].includes(lead.Status) || !!lead.MeetingFollowupDate || !!lead.MeetingDate;
+                                            navigate(isMeetingType ? `/leads/manage/${lead.LeadID}` : `/leads/call-manage/${lead.LeadID}`, {
+                                                state: location.state
+                                            });
+                                        }}
+                                        style={{
+                                            padding: '6px 14px',
+                                            background: '#6366f1',
+                                            color: 'white',
+                                            border: 'none',
+                                            borderRadius: '30px',
+                                            fontWeight: '700',
+                                            fontSize: '0.82rem',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        Edit Lead
+                                    </button>
+                                    <span style={{
+                                        padding: '6px 14px',
+                                        background: statusIsPaid ? 'rgba(16,185,129,0.1)' : 'rgba(99,102,241,0.1)',
+                                        color: statusIsPaid ? '#10b981' : '#6366f1',
+                                        borderRadius: '30px',
+                                        fontWeight: '800',
+                                        fontSize: '0.82rem'
+                                    }}>
+                                        {lead.Status}
+                                    </span>
+                                </div>
                             </div>
 
                             {/* Step progress tracker */}
@@ -178,6 +206,41 @@ const LeadDetail = ({ user }) => {
                                         <span className="ld-step-label">{step.label}</span>
                                     </div>
                                 ))}
+                            </div>
+
+                            {/* Lead Information */}
+                            <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '20px', marginBottom: '20px' }}>
+                                <h3 style={{ marginBottom: '12px', fontSize: '1rem' }}>Lead Information</h3>
+                                <div className="ld-creation-row" style={{ marginBottom: '12px' }}>
+                                    <div>
+                                        <label style={LBL}>Service Interested</label>
+                                        <span style={{ fontWeight: '600', fontSize: '0.88rem', color: '#4f46e5' }}>{lead.ServiceInterested || 'N/A'}</span>
+                                    </div>
+                                    <div>
+                                        <label style={LBL}>Assigned To</label>
+                                        <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>
+                                            {lead.AssignedToName ? `${lead.AssignedToName}${lead.AssignedToEmpID ? ` (${lead.AssignedToEmpID})` : ''}` : 'Unassigned'}
+                                        </span>
+                                    </div>
+                                    {lead.FollowupDate && (
+                                        <div>
+                                            <label style={LBL}>Follow-up Date</label>
+                                            <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>
+                                                {new Date(lead.FollowupDate).toLocaleDateString('en-GB')}{lead.FollowupTime ? ` • ${lead.FollowupTime}` : ''}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                                <div style={{ marginBottom: '12px' }}>
+                                    <label style={LBL}>Location / Address</label>
+                                    <span style={{ fontWeight: '600', fontSize: '0.88rem', color: '#334155' }}>{lead.Address || 'N/A'}</span>
+                                </div>
+                                {lead.CallNote && (
+                                    <div style={{ padding: '12px 14px', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                                        <label style={LBL}>Call Note</label>
+                                        <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569' }}>{lead.CallNote}</p>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Creation Details */}
@@ -206,6 +269,28 @@ const LeadDetail = ({ user }) => {
                                             }
                                         </span>
                                     </div>
+                                    <div>
+                                        <label style={LBL}>Updated At</label>
+                                        <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>
+                                            {lead.UpdatedAt ? new Date(lead.UpdatedAt).toLocaleDateString('en-GB') : 'N/A'}
+                                        </span>
+                                    </div>
+                                    {lead.MeetingDate && (
+                                        <div>
+                                            <label style={LBL}>Meeting Date</label>
+                                            <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>
+                                                {new Date(lead.MeetingDate).toLocaleDateString('en-GB')}
+                                            </span>
+                                        </div>
+                                    )}
+                                    {lead.MeetingTime && (
+                                        <div>
+                                            <label style={LBL}>Meeting Time</label>
+                                            <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>
+                                                {lead.MeetingTime}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

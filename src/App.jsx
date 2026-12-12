@@ -1,6 +1,6 @@
 import { App as CapApp } from '@capacitor/app';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Toaster, toast } from 'react-hot-toast';
 import { MessageSquare, Bell, X } from 'lucide-react';
 import io from 'socket.io-client';
@@ -8,34 +8,34 @@ import useLocationTracker from './utils/useLocationTracker';
 import { formatNotificationMessage } from './utils/notificationSync';
 import EntryScreen from './pages/EntryScreen';
 import LoginScreen from './pages/LoginScreen';
-import Dashboard from './pages/Dashboard';
-import LeadForm from './pages/LeadForm';
-import LeadList from './pages/LeadList';
-import LeadDetail from './pages/LeadDetail';
-import AdminPanel from './pages/AdminPanel';
-import ResetPassword from './pages/ResetPassword';
-import Profile from './pages/Profile';
-import InterestedLeads from './pages/InterestedLeads';
-import ManageLead from './pages/ManageLead';
-import MeetingFollowupLeads from './pages/MeetingFollowupLeads';
-import LeadGenFollowupLeads from './pages/LeadGenFollowupLeads';
-import QuotationNeededLeads from './pages/QuotationNeededLeads';
-import EmployeeOperations from './pages/EmployeeOperations';
-import CallFollowupManage from './pages/CallFollowupManage';
-import PaymentPendingLeads from './pages/PaymentPendingLeads';
-import LiveTracking from './pages/LiveTracking';
-import LeadHistory from './pages/LeadHistory';
-import Notifications from './pages/Notifications';
-import ClientList from './pages/ClientList';
-import TimeLogs from './pages/TimeLogs';
-
-import Chat from './pages/Chat';
-import ChatBox from './components/ChatBox';
-import FinalizedLeads from './pages/FinalizedLeads';
-import AssignedLeads from './pages/AssignedLeads';
-import CallHistory from './pages/CallHistory';
-import RecycleBin from './pages/RecycleBin';
 import GlobalModal from './components/GlobalModal';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const LeadForm = lazy(() => import('./pages/LeadForm'));
+const LeadList = lazy(() => import('./pages/LeadList'));
+const LeadDetail = lazy(() => import('./pages/LeadDetail'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Profile = lazy(() => import('./pages/Profile'));
+const InterestedLeads = lazy(() => import('./pages/InterestedLeads'));
+const ManageLead = lazy(() => import('./pages/ManageLead'));
+const MeetingFollowupLeads = lazy(() => import('./pages/MeetingFollowupLeads'));
+const LeadGenFollowupLeads = lazy(() => import('./pages/LeadGenFollowupLeads'));
+const QuotationNeededLeads = lazy(() => import('./pages/QuotationNeededLeads'));
+const EmployeeOperations = lazy(() => import('./pages/EmployeeOperations'));
+const CallFollowupManage = lazy(() => import('./pages/CallFollowupManage'));
+const PaymentPendingLeads = lazy(() => import('./pages/PaymentPendingLeads'));
+const LiveTracking = lazy(() => import('./pages/LiveTracking'));
+const LeadHistory = lazy(() => import('./pages/LeadHistory'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const ClientList = lazy(() => import('./pages/ClientList'));
+const TimeLogs = lazy(() => import('./pages/TimeLogs'));
+const Chat = lazy(() => import('./pages/Chat'));
+const ChatBox = lazy(() => import('./components/ChatBox'));
+const FinalizedLeads = lazy(() => import('./pages/FinalizedLeads'));
+const AssignedLeads = lazy(() => import('./pages/AssignedLeads'));
+const CallHistory = lazy(() => import('./pages/CallHistory'));
+const RecycleBin = lazy(() => import('./pages/RecycleBin'));
 
 // Load persisted session
 const savedUser = (() => {
@@ -621,6 +621,7 @@ function App() {
             <LocationTracker user={user} />
             <Toaster position="top-right" />
             <GlobalModal />
+            <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.9rem' }}>Loading...</div>}>
             <Routes>
                 <Route path="/" element={<EntryScreen onSelectRole={handleSetRole} />} />
                 <Route path="/login" element={<LoginScreen key={selectedRole || 'login'} role={selectedRole} onLogin={handleLogin} />} />
@@ -654,12 +655,15 @@ function App() {
                 <Route path="/leads/call-history" element={<ProtectedRoute user={user} element={<CallHistory user={user} />} />} />
                 <Route path="/notifications" element={<ProtectedRoute user={user} element={<Notifications user={user} />} />} />
             </Routes>
+            </Suspense>
             {user && chatPartner && (
-                <ChatBox
-                    user={user}
-                    partner={chatPartner}
-                    onClose={() => setChatPartner(null)}
-                />
+                <Suspense fallback={null}>
+                    <ChatBox
+                        user={user}
+                        partner={chatPartner}
+                        onClose={() => setChatPartner(null)}
+                    />
+                </Suspense>
             )}
             {/* Global Chat Listener */}
             <ChatTrigger onOpenChat={openChat} />

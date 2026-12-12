@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, Loader, LogIn } from 'lucide-react';
 import { stripEmojis } from '../utils/stringUtils';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
+const API_URL = import.meta.env.VITE_API_URL || 'https://lead-crm-hyc4fag8evbacmaq.centralus-01.azurewebsites.net';
 
 const ROLE_INFO = {
     call_executive: {
@@ -51,6 +51,7 @@ const LoginScreen = ({ role, onLogin }) => {
     // Track user focus to prevent browser password managers from auto-filling saved passwords by default
     const [emailFocused, setEmailFocused] = useState(false);
     const [passFocused, setPassFocused] = useState(false);
+    const userInteractedRef = useRef(false);
 
     // If user already authenticated, restore session automatically
     useEffect(() => {
@@ -82,6 +83,7 @@ const LoginScreen = ({ role, onLogin }) => {
         setForgotMode(false);
         setEmailFocused(false);
         setPassFocused(false);
+        userInteractedRef.current = false;
 
         // Wipe any previously saved credential caches from localStorage
         try {
@@ -90,10 +92,16 @@ const LoginScreen = ({ role, onLogin }) => {
             });
         } catch (e) {}
 
-        // Active safety reset: if browser autofill forces values on mount, wipe them clean
-        const t1 = setTimeout(() => { setEmail(''); setPassword(''); }, 50);
-        const t2 = setTimeout(() => { setEmail(''); setPassword(''); }, 150);
-        const t3 = setTimeout(() => { setEmail(''); setPassword(''); }, 300);
+        // Active safety reset: if browser autofill forces values on mount, wipe them clean unless user started typing
+        const clearIfUntouched = () => {
+            if (!userInteractedRef.current) {
+                setEmail('');
+                setPassword('');
+            }
+        };
+        const t1 = setTimeout(clearIfUntouched, 50);
+        const t2 = setTimeout(clearIfUntouched, 150);
+        const t3 = setTimeout(clearIfUntouched, 300);
         return () => {
             clearTimeout(t1);
             clearTimeout(t2);
@@ -125,14 +133,47 @@ const LoginScreen = ({ role, onLogin }) => {
 
         setLoading(true);
         try {
-            const res = await fetch(`${API_URL}/api/auth/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: trimmedEmail, password, role: activeRoleKey })
-            });
-            const data = await res.json();
+            const maxAttempts = 3;
+            let res = null;
+            let data = null;
+            let lastErr = null;
+
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                try {
+                    res = await fetch(`${API_URL}/api/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: trimmedEmail, password, role: activeRoleKey })
+                    });
+                    const rawText = await res.text();
+                    try {
+                        data = rawText ? JSON.parse(rawText) : {};
+                    } catch {
+                        data = { message: res.status >= 500 ? 'Server error' : 'Invalid server response' };
+                    }
+
+                    // Retry transiently if backend/DB is waking up (5xx)
+                    if (res.status >= 500 && attempt < maxAttempts) {
+                        await new Promise(r => setTimeout(r, 2000));
+                        continue;
+                    }
+                    lastErr = null;
+                    break;
+                } catch (fetchErr) {
+                    lastErr = fetchErr;
+                    if (attempt < maxAttempts) {
+                        await new Promise(r => setTimeout(r, 2000));
+                        continue;
+                    }
+                }
+            }
+
+            if (lastErr) {
+                throw lastErr;
+            }
+
             if (!res.ok) {
-                setError(data.message || 'Login failed');
+                setError(data?.message || 'Login failed');
                 setLoading(false);
                 return;
             }
@@ -152,11 +193,7 @@ const LoginScreen = ({ role, onLogin }) => {
                 navigate(target, { replace: true });
             }
         } catch (err) {
-            if (API_URL.includes('ngrok-free.dev')) {
-                setError(`Connection failed. Please visit the backend link directly once in a new browser tab to authorize connection: ${API_URL}`);
-            } else {
-                setError('Cannot connect to server. Is the backend running?');
-            }
+            setError('Cannot connect to server. Please check your internet connection and try again.');
         } finally {
             setLoading(false);
         }
@@ -402,11 +439,20 @@ const LoginScreen = ({ role, onLogin }) => {
                                     placeholder="name@company.com"
                                     value={email}
                                     readOnly={!emailFocused}
-                                    onFocus={() => setEmailFocused(true)}
-                                    onChange={e => setEmail(stripEmojis(e.target.value).toLowerCase().replace(/\s/g, ''))}
+                                    onMouseDown={() => {
+                                        userInteractedRef.current = true;
+                                        setEmailFocused(true);
+                                    }}
+                                    onFocus={() => {
+                                        userInteractedRef.current = true;
+                                        setEmailFocused(true);
+                                    }}
+                                    onChange={e => {
+                                        userInteractedRef.current = true;
+                                        setEmail(stripEmojis(e.target.value).toLowerCase().replace(/\s/g, ''));
+                                    }}
                                     onKeyDown={e => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
                                     onBlur={() => {
-                                        setEmailFocused(false);
                                         setEmail(prev => prev.trim().replace(/\s/g, ''));
                                     }}
                                     autoComplete="off"
@@ -427,9 +473,18 @@ const LoginScreen = ({ role, onLogin }) => {
                                     placeholder="••••••••"
                                     value={password}
                                     readOnly={!passFocused}
-                                    onFocus={() => setPassFocused(true)}
-                                    onChange={e => setPassword(stripEmojis(e.target.value))}
-                                    onBlur={() => setPassFocused(false)}
+                                    onMouseDown={() => {
+                                        userInteractedRef.current = true;
+                                        setPassFocused(true);
+                                    }}
+                                    onFocus={() => {
+                                        userInteractedRef.current = true;
+                                        setPassFocused(true);
+                                    }}
+                                    onChange={e => {
+                                        userInteractedRef.current = true;
+                                        setPassword(stripEmojis(e.target.value));
+                                    }}
                                     autoComplete="new-password"
                                     required
                                 />
@@ -477,7 +532,6 @@ const LoginScreen = ({ role, onLogin }) => {
             </motion.div>
 
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
                 * { font-family: 'Outfit', sans-serif; box-sizing: border-box; }
                 
                 .mesh-bg {

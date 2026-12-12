@@ -71,9 +71,24 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "appx",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.png"
+    },
+    "appx": {
+      "applicationId": "NBTLMCRM",
+      "identityName": "NavabharathTechnologies.NBTLMCRM",
+      "publisher": "CN=82EB2836-F59D-440C-8F75-D5F9A543000A",
+      "publisherDisplayName": "Navabharath Technologies",
+      "displayName": "CRM Application",
+      "displayName": "NBT LM CRM",
+      "artifactName": "CRM Application.${ext}"
     },
     "nsis": {
       "oneClick": false,

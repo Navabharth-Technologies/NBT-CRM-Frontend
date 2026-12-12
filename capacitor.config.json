@@ -1,6 +1,6 @@
 {
   "appId": "com.navabharath.crm",
-  "appName": "LM CRM",
+  "appName": "CRM",
   "webDir": "dist",
   "server": {
     "androidScheme": "http",

@@ -4,6 +4,7 @@ import { Loader, RefreshCw, Search, Phone, Calendar, ArrowLeft } from 'lucide-re
 import UserHeader from '../components/UserHeader';
 import { stripEmojis } from '../utils/stringUtils';
 import { useDraggableScroll } from '../hooks/useDraggableScroll';
+import { deduplicateCallRecords } from '../utils/callDeduplication';
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://monogamy-reforest-boaster.ngrok-free.dev';
 
@@ -30,6 +31,7 @@ const statusColors = {
 const CallHistory = ({ user }) => {
     const navigate = useNavigate();
     const isAdminOrTL = user?.role === 'Admin' || user?.role === 'Team Lead';
+    const isCallExec = user?.role === 'Call Executive' || user?.Role === 'Call Executive';
     const [logs, setLogs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -72,7 +74,7 @@ const CallHistory = ({ user }) => {
             });
             if (res.ok) {
                 const data = await res.json();
-                setLogs(data);
+                setLogs(isCallExec ? deduplicateCallRecords(data) : data);
             } else {
                 console.error('Failed to fetch logs:', await res.text());
             }

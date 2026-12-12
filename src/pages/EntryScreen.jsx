@@ -4,6 +4,8 @@ import { Phone, Users, UserCheck, ShieldCheck, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 import logo from '../assets/logo.png';
 
+const API_URL = import.meta.env.VITE_API_URL || 'https://lead-crm-hyc4fag8evbacmaq.centralus-01.azurewebsites.net';
+
 const roles = [
     { id: 'call_executive', title: 'Call Executive', desc: 'Manage calls & lead entry', icon: <Phone size={32} />, color: '#6366f1', gradient: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' },
     { id: 'team_lead', title: 'Team Lead', desc: 'Drive field interest & events', icon: <Users size={32} />, color: '#ec4899', gradient: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)' },
@@ -29,6 +31,9 @@ const EntryScreen = ({ onSelectRole }) => {
             navigate(target, { replace: true });
             return;
         }
+
+        // Pre-warm backend server on portal open to avoid cold-start errors on login
+        fetch(`${API_URL}/`).catch(() => {});
     }, [navigate]);
 
     return (
@@ -77,8 +82,6 @@ const EntryScreen = ({ onSelectRole }) => {
             </div>
 
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
-
                 * { font-family: 'Outfit', sans-serif; }
 
                 body { margin: 0; background: #f8fafc; overflow-x: hidden; }
