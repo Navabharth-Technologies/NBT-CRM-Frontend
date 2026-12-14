@@ -414,11 +414,13 @@ const LeadForm = ({ user }) => {
                 serviceInterested: serviceSummary,
                 address: formData.address,
                 callDate: formData.callDate || getTodayDateStr(),
-                callNote: isFE ? (formData.callNote || `Walk-in Lead: ${resolvedStatus}`) : (isFollowupStatus && formData.status !== 'Follow-up' ? (isOther ? resolvedStatus : formData.status) : formData.callNote),
+                callNote: formData.status === 'Direct Visit'
+                    ? (formData.callNote ? `${formData.callNote} | Direct Visit Reason: ${(formData.directVisitReason || '').trim()}` : `Direct Visit Reason: ${(formData.directVisitReason || '').trim()}`)
+                    : (isFE ? (formData.callNote || `Walk-in Lead: ${resolvedStatus}`) : (isFollowupStatus && formData.status !== 'Follow-up' ? (isOther ? resolvedStatus : formData.status) : formData.callNote)),
                 followupDate: (formData.status === 'Follow-up' || formData.status === 'Interested – Follow-up Required') ? (formData.followupDate || null) : null,
                 followupTime: (formData.status === 'Follow-up' || formData.status === 'Interested – Follow-up Required') ? formatTo12Hr(formData.followupTime) : null,
                 meetingDate: formData.meetingDate || null,
-                meetingTime: formData.status === 'Interested' ? formatTo12Hr(formData.meetingTime) : null,
+                meetingTime: (formData.status === 'Interested' || formData.status === 'Direct Visit') ? formatTo12Hr(formData.meetingTime) : null,
                 reason: formData.reason || null,
                 status: resolvedStatus,
                 createdBy: user?.id || user?.UserID || null,
@@ -638,12 +640,27 @@ const LeadForm = ({ user }) => {
                                     <option value="Not Answering">Not Answering</option>
                                     <option value="Processing">Processing</option>
                                     <option value="Out of Service">Out of Service</option>
+                                    <option value="Direct Visit">Direct Visit</option>
                                     <option value="other">Other</option>
                                     <option value="Invalid">Invalid</option>
                                 </>
                             )}
                         </select>
                     </div>
+
+                    {formData.status === 'Direct Visit' && (
+                        <div style={{ gridColumn: 'span 2' }} className="fade-in">
+                            <div style={labelStyle}>Direct Visit Reason *</div>
+                            <textarea
+                                className="input-field"
+                                rows="3"
+                                placeholder="Enter reason for Direct Visit..."
+                                value={formData.directVisitReason || ''}
+                                onChange={e => setFormData(prev => ({ ...prev, directVisitReason: e.target.value }))}
+                                required
+                            />
+                        </div>
+                    )}
 
                     {formData.status === 'other' && (
                         <div style={{ gridColumn: 'span 2' }} className="fade-in">
@@ -778,7 +795,7 @@ const LeadForm = ({ user }) => {
                         </div>
                     )}
 
-                    {!isFE && formData.status === 'Interested' && (
+                    {!isFE && (formData.status === 'Interested' || formData.status === 'Direct Visit') && (
                         <>
                             <div className="fade-in">
                                 <div style={labelStyle}>Meeting Date *</div>

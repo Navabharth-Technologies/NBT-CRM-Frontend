@@ -110,6 +110,7 @@ const CallFollowupManage = ({ user }) => {
     const [meetingTime, setMeetingTime] = useState('');
     const [services, setServices] = useState([{ type: '', custom: '' }]);
     const [customStatus, setCustomStatus] = useState('');
+    const [directVisitReason, setDirectVisitReason] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [savingNote, setSavingNote] = useState(false);
     const submitLockRef = useRef(false);
@@ -232,14 +233,18 @@ const CallFollowupManage = ({ user }) => {
                 return alert(dupError);
             }
 
+            const finalCallNote = status === 'Direct Visit'
+                ? (callNote.trim() ? `${callNote.trim()} | Direct Visit Reason: ${directVisitReason.trim()}` : `Direct Visit Reason: ${directVisitReason.trim()}`)
+                : callNote;
+
             const payload = {
                 status: resolvedStatus,
-                callNote: callNote,
+                callNote: finalCallNote,
                 serviceInterested: serviceSummary,
                 followupDate: status === 'Follow-up' ? followupDate : null,
                 followupTime: status === 'Follow-up' ? formatTo12Hr(followupTime) : null,
-                meetingDate: status === 'Interested' ? meetingDate : null,
-                meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
+                meetingDate: (status === 'Interested' || status === 'Direct Visit') ? meetingDate : null,
+                meetingTime: (status === 'Interested' || status === 'Direct Visit') ? formatTo12Hr(meetingTime) : null
             };
 
             const res = await fetch(`${API_URL}/api/leads/${id}/call-update`, {
@@ -416,8 +421,15 @@ const CallFollowupManage = ({ user }) => {
                 : status;
 
             if (status === 'other' && !customStatus.trim()) {
+                submitLockRef.current = false;
                 setSubmitting(false);
                 return alert('Please enter a specific lead status.');
+            }
+
+            if (status === 'Direct Visit' && !directVisitReason.trim()) {
+                submitLockRef.current = false;
+                setSubmitting(false);
+                return alert('Please enter a reason for Direct Visit.');
             }
 
             const dupError = checkDuplicateStatus(resolvedStatus, lead, isCallExec);
@@ -427,14 +439,18 @@ const CallFollowupManage = ({ user }) => {
                 return alert(dupError);
             }
 
+            const finalCallNote = status === 'Direct Visit'
+                ? (callNote.trim() ? `${callNote.trim()} | Direct Visit Reason: ${directVisitReason.trim()}` : `Direct Visit Reason: ${directVisitReason.trim()}`)
+                : callNote;
+
             const payload = {
                 status: resolvedStatus,
-                callNote: callNote,
+                callNote: finalCallNote,
                 serviceInterested: serviceSummary,
                 followupDate: status === 'Follow-up' ? followupDate : null,
                 followupTime: status === 'Follow-up' ? formatTo12Hr(followupTime) : null,
-                meetingDate: status === 'Interested' ? meetingDate : null,
-                meetingTime: status === 'Interested' ? formatTo12Hr(meetingTime) : null
+                meetingDate: (status === 'Interested' || status === 'Direct Visit') ? meetingDate : null,
+                meetingTime: (status === 'Interested' || status === 'Direct Visit') ? formatTo12Hr(meetingTime) : null
             };
 
             const res = await fetch(`${API_URL}/api/leads/${id}/call-update`, {
@@ -852,10 +868,25 @@ const CallFollowupManage = ({ user }) => {
                                 <option value="Not Answering">Not Answering</option>
                                 <option value="Processing">Processing</option>
                                 <option value="Out of Service">Out of Service</option>
+                                <option value="Direct Visit">Direct Visit</option>
                                 <option value="other">Other</option>
                                 <option value="Invalid">Invalid</option>
                             </select>
                         </div>
+
+                        {status === 'Direct Visit' && (
+                            <div style={{ marginBottom: '20px' }} className="fade-in">
+                                <div style={labelStyle}>Direct Visit Reason *</div>
+                                <textarea
+                                    className="input-field"
+                                    rows="3"
+                                    placeholder="Enter reason for Direct Visit..."
+                                    value={directVisitReason}
+                                    onChange={e => setDirectVisitReason(e.target.value)}
+                                    required
+                                />
+                            </div>
+                        )}
 
                         {status === 'other' && (
                             <div style={{ marginBottom: '20px' }} className="fade-in">
@@ -891,7 +922,7 @@ const CallFollowupManage = ({ user }) => {
                             </div>
                         )}
 
-                        {status === 'Interested' && (
+                        {(status === 'Interested' || status === 'Direct Visit') && (
                             <>
                                 <div style={{ marginBottom: '20px' }} className="fade-in">
                                     <div style={labelStyle}>Services Interested</div>
@@ -944,7 +975,7 @@ const CallFollowupManage = ({ user }) => {
                                         <div style={labelStyle}><Calendar size={14} style={{ marginRight: '5px' }} /> Meeting Date *</div>
                                         <div style={{ position: 'relative' }}>
                                             <Calendar size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
-                                            <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={meetingDate} onChange={e => setMeetingDate(e.target.value)} required={status === 'Interested'} />
+                                            <input type="date" className="input-field" style={{ paddingLeft: '36px' }} value={meetingDate} onChange={e => setMeetingDate(e.target.value)} required={status === 'Interested' || status === 'Direct Visit'} />
                                         </div>
                                     </div>
                                     <div>
@@ -961,7 +992,7 @@ const CallFollowupManage = ({ user }) => {
                                                             const newTime = formatTime24(e.target.value, minute, ampm);
                                                             setMeetingTime(newTime);
                                                         }}
-                                                        required={status === 'Interested'}
+                                                        required={status === 'Interested' || status === 'Direct Visit'}
                                                     >
                                                         <option value="" disabled hidden>Hour</option>
                                                         {Array.from({ length: 12 }).map((_, i) => {

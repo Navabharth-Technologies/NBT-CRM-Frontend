@@ -32,7 +32,7 @@ const AssignedLeads = ({ user }) => {
             const isCallExecutive = user?.role === 'Call Executive';
             const meetingStatuses = ['Interested', 'Meeting Attended', 'meetingFollowup', 'Quotation', 'Quotation Needed', 'Quotation Done', 'Due Payment', 'Paid'];
             const assigned = data.filter(l => {
-                if (isCallExecutive && l.Status === 'Interested') return true;
+                if (isCallExecutive && (l.Status === 'Interested' || l.Status === 'Direct Visit')) return true;
                 if (String(l.AssignedTo) !== String(user.id || user.UserID)) return false;
                 return !meetingStatuses.includes(l.Status);
             });

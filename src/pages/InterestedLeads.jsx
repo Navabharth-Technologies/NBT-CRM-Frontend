@@ -23,12 +23,22 @@ const InterestedLeads = ({ user }) => {
         setLoading(true);
         setError('');
         try {
-            const res = await fetch(`${API_URL}/api/leads/status/Interested`, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` }
+            const headers = { Authorization: `Bearer ${localStorage.getItem('crm_token') || ''}` };
+            const [resInterested, resDirectVisit] = await Promise.all([
+                fetch(`${API_URL}/api/leads/status/Interested`, { headers }),
+                fetch(`${API_URL}/api/leads/status/Direct%20Visit`, { headers })
+            ]);
+            if (!resInterested.ok) throw new Error('Failed to fetch interested leads');
+            const interestedData = await resInterested.json();
+            const directVisitRaw = resDirectVisit.ok ? await resDirectVisit.json() : [];
+            const directVisitData = directVisitRaw.filter(l => {
+                if (l.CallNote && l.CallNote.includes('Direct Visit Reason:')) return true;
+                const d = new Date(l.UpdatedAt || l.CreatedAt || 0);
+                return d >= new Date('2026-12-14T00:00:00');
             });
-            if (!res.ok) throw new Error('Failed to fetch interested leads');
-            const data = await res.json();
-            setLeads(data);
+            const mergedMap = new Map();
+            [...interestedData, ...directVisitData].forEach(l => mergedMap.set(l.LeadID, l));
+            setLeads(Array.from(mergedMap.values()));
         } catch (err) {
             setError(err.message);
         } finally {
@@ -166,12 +176,20 @@ const InterestedLeads = ({ user }) => {
                             <tbody>
                                 {filtered.map((lead, index) => (
                                      <tr key={lead.LeadID} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                         <td style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a' }}>{lead.FullName}</td>
+                                         <td
+                                             onClick={() => navigate(`/leads/${lead.LeadID}`, { state: { from: '/leads/interested', label: 'Interested Leads' } })}
+                                             style={{ padding: '16px 20px', fontWeight: '800', color: '#0f172a', cursor: 'pointer' }}
+                                             title="Click to view full details"
+                                         >
+                                             {lead.FullName}
+                                         </td>
                                          <td style={{ padding: '16px 20px', color: '#1e293b', fontWeight: '800' }}>{lead.CompanyName || 'N/A'}</td>
                                          <td style={{ padding: '16px 20px', color: '#4f46e5', fontWeight: '800' }}>{lead.ServiceInterested || 'N/A'}</td>
                                          <td style={{ padding: '16px 20px', color: '#6366f1', fontWeight: '600' }}>{lead.CreatorName || 'N/A'}</td>
                                          <td style={{ padding: '16px 20px' }}>
-                                             {lead.AssignedToRole === 'Field Executive' ? (
+                                             {lead.Status === 'Direct Visit' ? (
+                                                 <span style={{ color: '#0ea5e9', fontSize: '0.85rem', fontWeight: '700', padding: '4px 10px', background: 'rgba(14, 165, 233, 0.12)', borderRadius: '20px' }}>Direct Visit</span>
+                                             ) : lead.AssignedToRole === 'Field Executive' ? (
                                                  <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '20px' }}>Assigned ({lead.AssignedToName})</span>
                                              ) : lead.CreatorRole === 'Field Executive' ? (
                                                  <span style={{ color: '#6366f1', fontSize: '0.85rem', fontWeight: '600', padding: '4px 10px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '20px' }}>Walk-in ({lead.CreatorName})</span>
